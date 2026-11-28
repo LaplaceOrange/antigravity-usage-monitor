@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { setImmediate } from 'node:timers/promises';
 
 import { createMockDom } from './mock-dom.mjs';
 import { CustomSelect, filterSelectOptionsByQuery } from '../src/components/ui/CustomSelect.js';
@@ -15,8 +16,78 @@ import { SettingsOtherTab } from '../src/views/settings/SettingsOtherTab.js';
 import { createTrendAreaChart } from '../src/components/charts/TrendAreaChart.js';
 import { backendHarness } from './backend-harness.mjs';
 import { i18nStore, setI18nLanguage } from '../src/i18n/index.js';
-import { telemetryStore } from '../src/store/telemetryStore.js';
+import {
+  selectConversation,
+  startAsyncTelemetryLoop,
+  stopAsyncTelemetryLoop,
+  telemetryStore,
+} from '../src/store/telemetryStore.js';
 import { uiStore } from '../src/store/uiStore.js';
+
+test('local telemetry slows idle polling and resumes promptly for visible windows, tasks, and rebuilds', async (t) => {
+  const { document, docListeners } = createMockDom();
+  const previousDocument = globalThis.document;
+  const previousState = telemetryStore.getState();
+  globalThis.document = document;
+  t.after(() => {
+    stopAsyncTelemetryLoop();
+    telemetryStore.setState(previousState, { sync: true });
+    globalThis.document = previousDocument;
+  });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+
+  const requests = [];
+  let backgroundTask = false;
+  let rebuild = false;
+  t.mock.method(globalThis, 'fetch', async (path) => {
+    const url = new URL(path, 'http://127.0.0.1');
+    requests.push(url.searchParams);
+    return {
+      ok: true,
+      json: async () => ({
+        activeConversation: { cascadeId: url.searchParams.get('conversationId') || '', agents: [] },
+        runningConversations: backgroundTask
+          ? [{ cascadeId: 'background', isBackgroundTaskOnly: true }]
+          : [],
+        cacheRebuild: { active: rebuild },
+      }),
+    };
+  });
+  const advance = async (ms, count) => {
+    t.mock.timers.tick(ms);
+    await setImmediate();
+    assert.equal(requests.length, count);
+  };
+
+  const stop = startAsyncTelemetryLoop();
+  await advance(0, 1);
+  await advance(6499, 1);
+  await advance(1, 2);
+
+  document.hidden = true;
+  document.dispatchEvent({ type: 'visibilitychange' });
+  await advance(6500, 3);
+  await advance(9999, 3);
+  document.hidden = false;
+  document.dispatchEvent({ type: 'visibilitychange' });
+  await advance(0, 4);
+
+  backgroundTask = true;
+  await selectConversation('background');
+  assert.equal(requests.length, 5);
+  assert.equal(requests[4].get('scope'), 'conversation');
+  assert.equal(requests[4].get('conversationId'), 'background');
+  await advance(1999, 5);
+  rebuild = true;
+  await advance(1, 6);
+  await advance(799, 6);
+  await advance(1, 7);
+
+  stop();
+  assert.equal(docListeners.get('visibilitychange')?.length, 0);
+  document.dispatchEvent({ type: 'visibilitychange' });
+  await advance(20_000, 7);
+});
 
 test('Feature 1: CustomSelect searchable mode filters by multi-term query, respects threshold, and handles keyboard flow', (t) => {
   const prevDoc = globalThis.document;

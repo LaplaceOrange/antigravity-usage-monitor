@@ -562,8 +562,8 @@ export function getHydratedTrajectoryEntryByLower(cascadeId) {
   return localTrajectoryCacheStore.getHydratedTrajectoryEntryByLower(cascadeId);
 }
 
-export function listCachedTrajectoryEntries() {
-  return localTrajectoryCacheStore.listCachedTrajectoryEntries();
+export function listCachedTrajectoryEntries(options) {
+  return localTrajectoryCacheStore.listCachedTrajectoryEntries(options);
 }
 
 export function setCachedTrajectory(cascadeId, entry) {

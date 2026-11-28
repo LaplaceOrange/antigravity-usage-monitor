@@ -24,6 +24,7 @@ import {
   CLI_STATUS_SNAPSHOT_FILE,
   computeRuntimeCodeVersion,
   inFlightRequests,
+  loadJson,
   loadSettings,
   localSummaryMemo,
   lsRuntimeEndpoint,
@@ -74,15 +75,14 @@ const MAX_RECENT_QUICK_STATS = 30;
 const MAX_CONVERSATION_ASSEMBLY_CACHE = 4;
 const MAX_CONVERSATION_ASSEMBLY_TOTAL_STEPS = 4000;
 const MAX_TELEMETRY_SNAPSHOT_ENDPOINTS = 8;
+const CLI_STATUS_SNAPSHOT_HEARTBEAT_MS = 8000;
 const POOL_PRIORITY_ORDER = ['Gemini', 'Argon', 'Carbon', 'Claude & GPT'];
 const inFlightTelemetrySources = new Map();
 const trajectoryModelFacts = new WeakMap();
-let agentStepPrepCache = new WeakMap();
 const conversationAssemblyCache = new Map();
 const lastCompletedTelemetrySnapshotsByEndpoint = new Map();
 
 export function clearTelemetryBuilderMemo(endpointId = null) {
-  agentStepPrepCache = new WeakMap();
   if (endpointId) {
     const epKey = String(endpointId);
     lastCompletedTelemetrySnapshotsByEndpoint.delete(epKey);
@@ -135,7 +135,7 @@ function findTrajectoryCacheEntry(cascadeId, cacheStore = null, { hydrate = fals
   const entry = store.getCachedTrajectory(cascadeId);
   if (entry) return entry;
   const targetLower = String(cascadeId).toLowerCase();
-  for (const [k, v] of store.listCachedTrajectoryEntries()) {
+  for (const [k, v] of store.listCachedTrajectoryEntries({ shared: true })) {
     if (k.toLowerCase() === targetLower) return v;
   }
   return null;
@@ -177,7 +177,7 @@ function readTrajectoryModelFacts(steps) {
 function buildKnownUpstreamModelMap(contextLimits, cacheStore = null) {
   const store = cacheStore || getEndpointCacheStore(null);
   const knownUpstreamByModelKey = new Map();
-  for (const [, entry] of store.listCachedTrajectoryEntries()) {
+  for (const [, entry] of store.listCachedTrajectoryEntries({ shared: true })) {
     if (!entry?.steps?.length) continue;
     const facts = readTrajectoryModelFacts(entry.steps);
     for (const [key, model] of facts.upstream) knownUpstreamByModelKey.set(key, model);
@@ -786,9 +786,10 @@ function prepareAgentSteps(
 ) {
   const facts = readTrajectoryModelFacts(rawSteps);
   for (const [key, model] of facts.upstream) upstream.set(key, model);
-  const canCache = Boolean(reuseInputs && Array.isArray(rawSteps));
+  const agentStepPrepCache = reuseInputs?.preparedAgentSteps;
+  const canCache = Boolean(agentStepPrepCache && Array.isArray(rawSteps));
   if (canCache) {
-    const previous = agentStepPrepCache.get(rawSteps);
+    const previous = agentStepPrepCache.get(rawSteps) || reuseInputs.previousPreparedAgentSteps?.get(rawSteps);
     if (
       previous &&
       isDeepStrictEqual(previous.agentFields, agentFields) &&
@@ -798,6 +799,7 @@ function prepareAgentSteps(
       isDeepStrictEqual(previous.fallbackStaticContext || null, fallbackStaticContext || null) &&
       sameFallbackUpstreams(previous.fallbackUpstreams, facts.fallbackModelKeys, upstream)
     ) {
+      agentStepPrepCache.set(rawSteps, previous);
       return previous.prepared;
     }
   }
@@ -818,7 +820,7 @@ function prepareAgentSteps(
     ),
     modelBreakdown: buildScopedModelBreakdown(taggedSteps, resolveStepModel),
   };
-  // 按 rawSteps 数组引用缓存各代理（含多代理子代理）步骤富化结果，步骤变更后由 WeakMap 自动淘汰。
+  // 代理的富化步骤随当前会话的组装缓存一起淘汰，轨迹热缓存不延长这些衍生数据的寿命。
   if (canCache) {
     agentStepPrepCache.set(rawSteps, {
       agentFields,
@@ -989,6 +991,7 @@ async function readTelemetrySources(
       : allTrajRes?.trajectorySummaries || {},
     summariesFromLocalDb: localSummaries.available,
     summariesAvailable: Boolean(localSummaries.available || allTrajRes?.trajectorySummaries),
+    localSummaryIndex: localSummaries.available ? localSummaries.byId : null,
     sideQuestionParents: localSummaries.available ? localSummaries.sideQuestionParents : {},
     currentAccountName: accountScope,
     requestedConvId,
@@ -1227,7 +1230,15 @@ function buildActiveConversationAssembly({
     return cachedAssembly.result;
   }
 
-  const agentReuseInputs = { ...modelInputs, endpointId: epKey, activeCascadeId, accountScope };
+  const preparedAgentSteps = new WeakMap();
+  const agentReuseInputs = {
+    ...modelInputs,
+    endpointId: epKey,
+    activeCascadeId,
+    accountScope,
+    preparedAgentSteps,
+    previousPreparedAgentSteps: cachedAssembly?.preparedAgentSteps,
+  };
   const mainUnit = buildAgentUnitTelemetry({
     agentId: 'main',
     cascadeId: activeCascadeId,
@@ -1641,6 +1652,7 @@ function buildActiveConversationAssembly({
   conversationAssemblyCache.set(cacheKey, {
     activeSteps,
     subRawStepsList,
+    preparedAgentSteps,
     assemblyMetaSig,
     catalogRevision: modelInputs.catalogRevision,
     phaseEpoch: modelInputs.phaseEpoch,
@@ -2694,7 +2706,7 @@ export async function buildTelemetryPayloadInternal(
 
     if (!isRemote && lsRuntimeEndpoint.addr !== 'test.invalid') {
       try {
-        saveJson(CLI_STATUS_SNAPSHOT_FILE, buildCliStatusSnapshot(finalPayload, Date.now()));
+        persistCliStatusSnapshot(finalPayload);
       } catch {
         // 快照落盘属于旁路辅助能力，任何异常绝不阻断主遥测响应
       }
@@ -3093,6 +3105,21 @@ function tryBuildConsumptionPresetsPayload(filterOpts = {}) {
     usageRevision: bundle.usageRevision,
     ranges: enrichedRanges,
   };
+}
+
+export function persistCliStatusSnapshot(finalPayload, updatedAtMs = Date.now()) {
+  const snapshot = buildCliStatusSnapshot(finalPayload, updatedAtMs);
+  const previous = loadJson(CLI_STATUS_SNAPSHOT_FILE, null);
+  const ageMs = updatedAtMs - previous?.updatedAtMs;
+  // 与磁盘上的快照比较，兼容同一数据目录下的其他写入者，并给 CLI 的 20 秒有效期留出轮询余量。
+  if (
+    ageMs >= 0 &&
+    ageMs < CLI_STATUS_SNAPSHOT_HEARTBEAT_MS &&
+    JSON.stringify({ ...previous, updatedAtMs }) === JSON.stringify(snapshot)
+  ) {
+    return;
+  }
+  saveJson(CLI_STATUS_SNAPSHOT_FILE, snapshot);
 }
 
 export function buildCliStatusSnapshot(finalPayload, updatedAtMs = Date.now()) {

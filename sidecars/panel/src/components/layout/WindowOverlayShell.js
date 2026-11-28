@@ -2033,7 +2033,6 @@ export function mountWindowOverlay() {
       uiStore.setState({ monitorVisible: popoverOpen });
       if (multiOpen) renderCapsuleTelemetry();
       syncHostRouteIfChanged();
-      void fetchTelemetry({ force: false });
     }
   };
 

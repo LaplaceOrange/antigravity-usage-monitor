@@ -216,6 +216,7 @@ export const telemetryStore = createReactiveStore({
 });
 
 let pollTimer = null;
+let pollDueAtMs = 0;
 let feedbackTimer = null;
 let deferredConvSyncTimer = null;
 let activeBundleVersion = 0;
@@ -236,9 +237,11 @@ const CONSUMPTION_PRESET_KEYS = ['cycle', 'today', '24h', '7d', '14d', '30d', 'a
 const consumptionRangeCache = new Map();
 const conversationViewCache = new Map();
 let lastReceivedSteps = null;
+let lastReceivedConversationList = null;
 let loopActive = false;
 let loopIntervalMs = 2000;
 let loopTickFn = null;
+let removePollVisibilityListener = null;
 let settingsRevision = 0;
 let settingsWriteChain = Promise.resolve();
 const pendingSettingsMutations = new Map();
@@ -1532,6 +1535,7 @@ export function resetTelemetryForEndpointSwitch() {
   latestConsumptionReqSeq += 1;
   latestConversationSwitchSeq += 1;
   lastReceivedSteps = null;
+  lastReceivedConversationList = null;
   inFlightTelemetryPoll = null;
   consecutivePollFailures = 0;
   consumptionCacheScopeSig = '';
@@ -1653,6 +1657,8 @@ async function requestTelemetry(params, force) {
   try {
     const previousSteps = lastReceivedSteps || readDisplaySteps(telemetryStore.getState().telemetry);
     params.set('stepRevision', previousSteps?.revision || '');
+    const previousList = force ? null : lastReceivedConversationList;
+    params.set('conversationsRevision', previousList?.revision || '');
     const payload = await callSidecarApi(`/api/telemetry?${params}`, {
       method: 'GET',
       abortKey: force ? 'telemetry-force' : 'telemetry-poll',
@@ -1669,10 +1675,20 @@ async function requestTelemetry(params, force) {
         if (steps) agent.recentSteps = steps;
       });
     }
+    if (payload?.conversationsUnchanged) {
+      if (!previousList || payload.conversationsRevision !== previousList.revision) {
+        if (reqSeq === latestRequestSeq) lastReceivedConversationList = null;
+        throw new Error('Telemetry conversations revision mismatch');
+      }
+      payload.conversations = previousList.conversations;
+    }
     if (reqSeq !== latestRequestSeq) {
       return payload;
     }
     lastReceivedSteps = readDisplaySteps(payload);
+    lastReceivedConversationList = payload?.conversationsRevision && Array.isArray(payload.conversations)
+      ? { revision: payload.conversationsRevision, conversations: payload.conversations }
+      : null;
 
     if (payload?.uiBundleVersion) {
       if (activeBundleVersion && activeBundleVersion !== payload.uiBundleVersion) {
@@ -1712,7 +1728,7 @@ async function requestTelemetry(params, force) {
           (reqStartMs === Number(latestSt.customStartMs || 0) &&
             reqEndMs === Number(latestSt.customEndMs || 0))));
 
-    // 常规 2 秒轮询在途期间若用户已通过前端缓存瞬切到其他时间段，保留用户当前选中的范围不回跳，
+    // 常规轮询在途期间若用户已通过前端缓存瞬切到其他时间段，保留用户当前选中的范围不回跳，
     // 若后端 usageRevision 已推进则静默补发一次轻量范围校准。
     let needsSilentRangeRevalidate = false;
     if (!force && !matchesCurrentRange && resolvedPayload?.consumption) {
@@ -1799,12 +1815,7 @@ async function requestTelemetry(params, force) {
   } finally {
     if (force) {
       activeForceCount = Math.max(0, activeForceCount - 1);
-      if (activeForceCount === 0 && loopActive && loopTickFn && !pollTimer) {
-        const nextDelay = telemetryStore.getState().telemetry?.cacheRebuild?.active
-          ? Math.min(loopIntervalMs, 800)
-          : loopIntervalMs;
-        pollTimer = setTimeout(loopTickFn, nextDelay);
-      }
+      scheduleNextTelemetryPoll();
     }
   }
 }
@@ -2063,6 +2074,10 @@ export async function selectConversation(
   } catch (err) {
     if (err?.name === 'AbortError' || switchSeq !== latestConversationSwitchSeq) return null;
     return null;
+  } finally {
+    if (switchSeq === latestConversationSwitchSeq && pollTimer) {
+      scheduleNextTelemetryPoll();
+    }
   }
 }
 
@@ -2878,50 +2893,74 @@ export async function triggerPluginUpdate() {
   return res;
 }
 
+function resolveTelemetryPollDelay() {
+  const telemetry = telemetryStore.getState().telemetry;
+  if (telemetry?.cacheRebuild?.active) {
+    return Math.min(loopIntervalMs, 800);
+  }
+  const hidden = typeof document !== 'undefined' && document.hidden;
+  const remote = isWindowOverlayMode() && readInjectedWindowBridge()?.isRemoteEndpoint;
+  if (remote && hidden) {
+    return Math.max(loopIntervalMs, 10000);
+  }
+  const active = telemetry?.activeConversation;
+  const hasRunning = active?.isRunning || active?.aggregated?.isRunning ||
+    active?.status === 'CASCADE_RUN_STATUS_RUNNING' || telemetry?.runningConversations?.length > 0;
+  if (!Array.isArray(telemetry?.runningConversations) || hasRunning || consecutivePollFailures > 0) {
+    return loopIntervalMs;
+  }
+  return Math.max(loopIntervalMs, hidden ? 10000 : remote ? 6000 : 6500);
+}
+
+function scheduleNextTelemetryPoll() {
+  if (!loopActive || !loopTickFn || activeForceCount > 0) return;
+  const delay = resolveTelemetryPollDelay();
+  const dueAtMs = Date.now() + delay;
+  if (pollTimer) {
+    if (pollDueAtMs <= dueAtMs) return;
+    clearTimeout(pollTimer);
+  }
+  pollDueAtMs = dueAtMs;
+  pollTimer = setTimeout(loopTickFn, delay);
+}
+
 export function startAsyncTelemetryLoop(intervalMs = 2000) {
   stopAsyncTelemetryLoop();
   loopActive = true;
   loopIntervalMs = intervalMs;
 
-  const resolveNextDelay = () => {
-    if (telemetryStore.getState().telemetry?.cacheRebuild?.active) {
-      return Math.min(loopIntervalMs, 800);
-    }
-    if (isWindowOverlayMode() && typeof document !== 'undefined' && document.hidden) {
-      return Math.max(loopIntervalMs, 10000);
-    }
-    if (isWindowOverlayMode() && readInjectedWindowBridge()?.isRemoteEndpoint) {
-      const tel = telemetryStore.getState().telemetry;
-      const hasRunning =
-        (Array.isArray(tel?.runningConversations) && tel.runningConversations.length > 0) ||
-        tel?.activeConversation?.status === 'CASCADE_RUN_STATUS_RUNNING';
-      if (!hasRunning) {
-        return Math.max(loopIntervalMs, 6000);
-      }
-    }
-    return loopIntervalMs;
-  };
-
   const tick = async () => {
+    if (loopTickFn !== tick) return;
     pollTimer = null;
-    if (!loopActive) return;
     await fetchTelemetry({ force: false });
-    if (!loopActive || activeForceCount > 0) return;
-    if (!pollTimer) {
-      pollTimer = setTimeout(tick, resolveNextDelay());
-    }
+    if (loopTickFn === tick) scheduleNextTelemetryPoll();
   };
   loopTickFn = tick;
 
-  tick();
+  if (typeof document !== 'undefined') {
+    const ownerDocument = document;
+    const onVisibilityChange = () => {
+      if (loopTickFn !== tick || ownerDocument.hidden || !pollTimer || activeForceCount > 0) return;
+      clearTimeout(pollTimer);
+      void tick();
+    };
+    ownerDocument.addEventListener?.('visibilitychange', onVisibilityChange);
+    removePollVisibilityListener = () => {
+      ownerDocument.removeEventListener?.('visibilitychange', onVisibilityChange);
+    };
+  }
+
+  void tick();
   return () => {
-    stopAsyncTelemetryLoop();
+    if (loopTickFn === tick) stopAsyncTelemetryLoop();
   };
 }
 
 export function stopAsyncTelemetryLoop() {
   loopActive = false;
   loopTickFn = null;
+  removePollVisibilityListener?.();
+  removePollVisibilityListener = null;
   if (pollTimer) {
     clearTimeout(pollTimer);
     pollTimer = null;

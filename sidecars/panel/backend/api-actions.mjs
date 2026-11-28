@@ -168,6 +168,7 @@ function projectDisplayStep(st) {
 const MAX_DISPLAY_STEP_CACHE_ENTRIES = 8;
 const MAX_DISPLAY_STEP_CACHE_TOTAL_STEPS = 6000;
 const displayStepsCache = new Map();
+const displayConversationLists = new Map();
 
 function countProjectedDisplaySteps(stepLists) {
   let total = 0;
@@ -293,6 +294,42 @@ function projectDisplayTelemetry(payload, requestedRevision) {
   };
 }
 
+function serializeDisplayTelemetry(payload, requestedListRevision) {
+  if (typeof requestedListRevision !== 'string' || !Array.isArray(payload.conversations)) {
+    return JSON.stringify(payload);
+  }
+  const key = payload.endpoint?.id || LOCAL_ENDPOINT_ID;
+  const previous = displayConversationLists.get(key);
+  let list = previous;
+  if (!previous?.comparable || !isDeepStrictEqual(previous.conversations, payload.conversations)) {
+    const json = JSON.stringify(payload.conversations);
+    if (previous?.json !== json) {
+      // 以实际发给客户端的数据为比较基准，避免共享对象随后被修改。
+      const conversations = JSON.parse(json);
+      list = {
+        json,
+        revision: randomUUID(),
+        conversations,
+        comparable: isDeepStrictEqual(conversations, payload.conversations),
+      };
+    }
+  }
+  displayConversationLists.delete(key);
+  displayConversationLists.set(key, list);
+  if (displayConversationLists.size > MAX_DISPLAY_STEP_CACHE_ENTRIES) {
+    displayConversationLists.delete(displayConversationLists.keys().next().value);
+  }
+  const conversationsUnchanged = requestedListRevision === list.revision;
+  const body = JSON.stringify({
+    ...payload,
+    conversations: undefined,
+    conversationsRevision: list.revision,
+    conversationsUnchanged,
+  });
+  // 列表有变化时复用上面已序列化的数组，避免再遍历整份列表。
+  return conversationsUnchanged ? body : `${body.slice(0, -1)},"conversations":${list.json}}`;
+}
+
 export async function executeTelemetryAction(data, opts = {}) {
   const { onRestart = null } = opts || {};
   const epCtx = resolveActionEndpoint(data, opts);
@@ -374,15 +411,17 @@ export async function executeTelemetryAction(data, opts = {}) {
   }
   const isScopedConsumptionPayload =
     payload?.scope === 'consumption' || payload?.scope === 'consumption-presets';
-  const responsePayload =
-    !isScopedConsumptionPayload && data?.stepDetails === 'display'
-      ? projectDisplayTelemetry(payload, data.stepRevision)
-      : payload;
+  const displayMode = !isScopedConsumptionPayload && data?.stepDetails === 'display';
+  const responsePayload = displayMode
+    ? projectDisplayTelemetry(payload, data.stepRevision)
+    : payload;
   return {
     status: 200,
     contentType: 'application/json',
     headers: { 'Cache-Control': 'no-store' },
-    body: JSON.stringify(responsePayload),
+    body: displayMode && !scope
+      ? serializeDisplayTelemetry(responsePayload, data?.conversationsRevision)
+      : JSON.stringify(responsePayload),
   };
 }
 
@@ -719,6 +758,7 @@ export function executeRebuildCacheAction(data = undefined, opts = {}) {
     };
   }
   inFlightRequests.clear();
+  displayConversationLists.delete(epCtx.id);
   const cachePrefix = `${epCtx.id}::`;
   for (const key of Array.from(displayStepsCache.keys())) {
     if (key.startsWith(cachePrefix)) {
@@ -1191,6 +1231,7 @@ export async function executeSessionsCleanupPreviewAction(data = undefined, opts
 }
 
 function invalidateLocalSessionDisplayCaches() {
+  displayConversationLists.delete(LOCAL_ENDPOINT_ID);
   const localPrefix = `${LOCAL_ENDPOINT_ID}::`;
   for (const key of Array.from(displayStepsCache.keys())) {
     if (key.startsWith(localPrefix)) {

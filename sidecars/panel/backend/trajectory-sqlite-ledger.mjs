@@ -295,13 +295,7 @@ export function computePrecomputedStepFlags(steps) {
   };
 }
 
-/**
- * Splits a full normalized step object into a compact 21-slot accounting tuple and an optional detail object.
- *
- * @param {object} step
- * @returns {{ accountingTuple: any[], detailObj: Record<string, any> | null }}
- */
-export function splitStepForStorage(step) {
+function buildStepAccountingTuple(step) {
   const s = step && typeof step === 'object' ? step : {};
   let flags = 0;
   if (s.isCompactionStep) flags |= TSL_FLAG_COMPACTION;
@@ -312,7 +306,7 @@ export function splitStepForStorage(step) {
   if (s.hasToolCalls) flags |= TSL_FLAG_TOOL_CALLS;
   if (s.isReverted) flags |= TSL_FLAG_REVERTED;
 
-  const accountingTuple = [
+  return [
     s.stepIndex ?? null,
     Number(s.createdAtMs || 0),
     flags,
@@ -337,7 +331,17 @@ export function splitStepForStorage(step) {
     s.accountName ?? null,
     s.anomaly ?? null,
   ];
+}
 
+/**
+ * Splits a full normalized step object into a compact 21-slot accounting tuple and an optional detail object.
+ *
+ * @param {object} step
+ * @returns {{ accountingTuple: any[], detailObj: Record<string, any> | null }}
+ */
+export function splitStepForStorage(step) {
+  const s = step && typeof step === 'object' ? step : {};
+  const accountingTuple = buildStepAccountingTuple(s);
   let detailObj = null;
   for (const key of Object.keys(s)) {
     if (TSL_CORE_STEP_KEYS.has(key)) continue;
@@ -385,8 +389,7 @@ function tslQuarantineCorruptDbFiles(sqliteFilePath) {
 export function buildSlimStepFromAccounting(rawAccounting, internFn = (v) => v || '') {
   if (!Array.isArray(rawAccounting)) {
     if (isPlainObject(rawAccounting)) {
-      const { accountingTuple } = splitStepForStorage(rawAccounting);
-      return buildSlimStepFromAccounting(accountingTuple, internFn);
+      return buildSlimStepFromAccounting(buildStepAccountingTuple(rawAccounting), internFn);
     }
     return {};
   }
@@ -396,12 +399,10 @@ export function buildSlimStepFromAccounting(rawAccounting, internFn = (v) => v |
     stepIndex: t[0] ?? null,
     createdAtMs: Number(t[1] || 0),
     isCompactionStep: Boolean(flags & TSL_FLAG_COMPACTION),
-    ...(flags & TSL_FLAG_IMAGE_GEN ? { isImageGenStep: true } : {}),
     isComplete: Boolean(flags & TSL_FLAG_COMPLETE),
     speedSampleEligible: Boolean(flags & TSL_FLAG_SPEED_ELIGIBLE),
     hasVisibleText: Boolean(flags & TSL_FLAG_VISIBLE_TEXT),
     hasToolCalls: Boolean(flags & TSL_FLAG_TOOL_CALLS),
-    ...(flags & TSL_FLAG_REVERTED ? { isReverted: true } : {}),
     modelKey: internFn(t[3] || ''),
     responseModel: internFn(t[4] || ''),
     apiProvider: internFn(t[5] || ''),
@@ -419,6 +420,12 @@ export function buildSlimStepFromAccounting(rawAccounting, internFn = (v) => v |
     speedReason: t[17] ? internFn(t[17]) : null,
     measurementVersion: t[18] ?? null,
   };
+  if (flags & TSL_FLAG_IMAGE_GEN) {
+    slim.isImageGenStep = true;
+  }
+  if (flags & TSL_FLAG_REVERTED) {
+    slim.isReverted = true;
+  }
   if (t[19]) {
     slim.accountName = internFn(t[19]);
   }
@@ -460,8 +467,7 @@ export function mergeStepFromStorage(accountingOrSlim, detailObj, internFn) {
  * @returns {object}
  */
 export function dehydrateStepForColdMemory(step, internFn) {
-  const { accountingTuple } = splitStepForStorage(step);
-  return buildSlimStepFromAccounting(accountingTuple, internFn);
+  return buildSlimStepFromAccounting(buildStepAccountingTuple(step), internFn);
 }
 
 function tslSerializeEntryHeader(entry) {
@@ -800,7 +806,7 @@ export function createTrajectorySqliteLedger({
       const nextChunkStmt = db.prepare(
         `SELECT cascade_id, pos, accounting_json
          FROM steps
-         WHERE cascade_id > ? OR (cascade_id = ? AND pos > ?)
+         WHERE (cascade_id, pos) > (?, ?)
          ORDER BY cascade_id ASC, pos ASC
          LIMIT ?`
       );
@@ -820,7 +826,7 @@ export function createTrajectorySqliteLedger({
         }
         if (chunk.length < HYDRATE_STEP_CHUNK_SIZE) break;
         const lastRow = chunk[chunk.length - 1];
-        chunk = nextChunkStmt.all(lastRow.cascade_id, lastRow.cascade_id, lastRow.pos, HYDRATE_STEP_CHUNK_SIZE);
+        chunk = nextChunkStmt.all(lastRow.cascade_id, lastRow.pos, HYDRATE_STEP_CHUNK_SIZE);
       }
     });
     lastSeenWalSig = computeSqliteWalSig(sqliteFilePath).sig;

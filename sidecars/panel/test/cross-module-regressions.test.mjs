@@ -580,6 +580,27 @@ test('BUG-20 & BUG-24: reactive store microtask deduplication, stripModuleSyntax
   assert.ok(appBundle.trimEnd().endsWith('})();'));
 });
 
+test('production bundle compaction preserves template content, line terminators, and token boundaries', () => {
+  const source = [
+    'const spaced = `first',
+    '    second  ${1 + +2}`;',
+    'function optional() {',
+    '  return',
+    '    { value: 3 };',
+    '}',
+    'const regex = /[ {},]+/;',
+    'const \\u{61} = [];',
+    'const result = [spaced, optional(), regex.test(" , "), 1 .toString(), 3 - -2, \\u{61} instanceof Array];',
+    'JSON.stringify(result);',
+  ].join('\n');
+  const compact = stripModuleSyntax(source, undefined, undefined, {
+    stripComments: true,
+    compactWhitespace: true,
+  });
+  assert.ok(compact.length < source.length);
+  assert.equal(vm.runInNewContext(compact), vm.runInNewContext(source));
+});
+
 test('bundle validation rejects incompatible imports and duplicate bindings before touching output', (t) => {
   const tempDir = fs.mkdtempSync(fileURLToPath(new URL('./.bundle-test-', import.meta.url)));
   t.after(() => fs.rmSync(tempDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }));
