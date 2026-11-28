@@ -243,7 +243,7 @@ test('local CLI/plugin detection handles Windows Path casing, disabled statusLin
     });
     assert.equal(enabledRes.updated, true);
     const afterEnable = readFileSync(join(tmpHome, '.vscode', 'argv.json'), 'utf8');
-    assert.match(afterEnable, /"remote-debugging-port": "0"/);
+    assert.match(afterEnable, /"remote-debugging-port" \/\* Added by Antigravity Usage Monitor \*\/: "0"/);
     assert.match(afterEnable, /\/\/ keep comment/);
 
     // When disabled (autoConfigureLaunch = false), cleanly strips managed "0"
@@ -260,6 +260,52 @@ test('local CLI/plugin detection handles Windows Path casing, disabled statusLin
   } finally {
     rmSync(tmpHome, { recursive: true, force: true });
   }
+});
+
+test('VS Code argv cleanup preserves pre-existing settings in Stable and Insiders', (t) => {
+  const homeDir = mkdtempSync(join(tmpdir(), 'um-vscode-argv-owned-'));
+  t.after(() => rmSync(homeDir, { recursive: true, force: true }));
+  const stable = join(homeDir, '.vscode');
+  const insiders = join(homeDir, '.vscode-insiders');
+  mkdirSync(join(stable, 'extensions', 'google.google-antigravity-1.13.0'), { recursive: true });
+  mkdirSync(insiders);
+  const stablePath = join(stable, 'argv.json');
+  const insidersPath = join(insiders, 'argv.json');
+  const stableText = '{\r\n\t// User chose a dynamic port\r\n\t"remote-debugging-port": "0",\r\n\t"locale": "en"\r\n}\r\n';
+  const insidersText = '{ "remote-debugging-port": 0 }\n';
+  writeFileSync(stablePath, stableText);
+  writeFileSync(insidersPath, insidersText);
+  const options = { env: {}, homeDir, enableRemoteSsh: false, stripUnsupported: true };
+
+  assert.equal(ensureVsCodeRemoteDebuggingArgv(options).updated, false);
+  assert.equal(ensureVsCodeRemoteDebuggingArgv({ ...options, enabled: false }).updated, false);
+  assert.equal(readFileSync(stablePath, 'utf8'), stableText);
+  assert.equal(readFileSync(insidersPath, 'utf8'), insidersText);
+
+  // VS Code only applies string ports. When eligible, normalize temporarily and restore the original token.
+  mkdirSync(join(insiders, 'extensions', 'google.google-antigravity-1.13.0'), { recursive: true });
+  for (const numericPort of ['0', '9.333e3']) {
+    const original = '{ "remote-debugging-port": /* user comment */ ' + numericPort + ' }\n';
+    writeFileSync(insidersPath, original);
+    assert.equal(ensureVsCodeRemoteDebuggingArgv(options).updated, true);
+    assert.match(
+      readFileSync(insidersPath, 'utf8'),
+      /Original port before Usage Monitor normalization/
+    );
+    assert.equal(ensureVsCodeRemoteDebuggingArgv(options).alreadyConfigured, true);
+    assert.equal(ensureVsCodeRemoteDebuggingArgv({ ...options, enabled: false }).updated, true);
+    assert.equal(readFileSync(insidersPath, 'utf8'), original);
+  }
+  writeFileSync(insidersPath, '{"remote-debugging-port": "9222"}');
+
+  rmSync(stablePath);
+  assert.equal(ensureVsCodeRemoteDebuggingArgv(options).updated, true);
+  const managed = readFileSync(stablePath, 'utf8');
+  assert.match(managed, /Added by Antigravity Usage Monitor/);
+  const custom = managed.replace('"0"', '"9333"');
+  writeFileSync(stablePath, custom);
+  assert.equal(ensureVsCodeRemoteDebuggingArgv({ ...options, enabled: false }).updated, false);
+  assert.equal(readFileSync(stablePath, 'utf8'), custom);
 });
 
 test('ide-remote-ssh capabilities section gates plain SSH hosts from spawning tunnels while supporting remote CLI-only tunnels', async () => {
@@ -905,7 +951,10 @@ test('disabled Remote-SSH blocks context-windows and host-i18n on VS Code chat f
       evalLog.filter((e) => e.wsUrl.includes('devc') && e.expr.includes('__MOCK_APP_JS__')).length,
       0
     );
-    assert.match(readFileSync(join(tmpHome, '.vscode', 'argv.json'), 'utf8'), /"remote-debugging-port": "0"/);
+    assert.match(
+      readFileSync(join(tmpHome, '.vscode', 'argv.json'), 'utf8'),
+      /"remote-debugging-port" \/\* Added by Antigravity Usage Monitor \*\/: "0"/
+    );
 
     // 2. Opening VS Code ext chat iframe on the SAME SSH host must NOT close active tunnel when ssh-cli endpoint is pruned
     currentTargets = [currentTargets[0], ...extSubTargets];
