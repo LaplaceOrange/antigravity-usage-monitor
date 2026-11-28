@@ -92,7 +92,7 @@ export { computeCapsuleLayoutMode };
 const FLOATING_CARD_WIDTH = 522;
 const POPOVER_BASE_WIDTH = 540;
 const POPOVER_MAX_AUTO_WIDTH = 960;
-const MULTI_PANEL_WIDTH = 376;
+const MULTI_PANEL_WIDTH = 522;
 const MULTI_PANEL_EMPTY_WIDTH = 256;
 
 

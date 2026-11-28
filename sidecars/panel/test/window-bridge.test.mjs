@@ -8466,8 +8466,18 @@ test('WindowOverlayShell enforces running_only visibility, right-sidebar multi-p
   const stylesCss = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(
     stylesCss,
-    /\.wm-multi-panel\s*\{[^}]*width:\s*min\(calc\(376px \* var\(--ui-panel-scale, 1\)\),\s*calc\(100vw - 24px\)\);/,
-    'Multi-session popover base width trimmed to 376px'
+    /\.wm-multi-panel\s*\{[^}]*width:\s*min\(calc\(522px \* var\(--ui-panel-scale, 1\)\),\s*calc\(100vw - 24px\)\);/,
+    'Multi-session popover preserves full 522px desktop width with right-sidebar clamping'
+  );
+  assert.match(
+    stylesCss,
+    /\.live-steps-list\s*\{[^}]*background:\s*transparent;/s,
+    'Expanded step checklist stays flat without a nested card background'
+  );
+  assert.match(
+    stylesCss,
+    /\[data-modern-ui="true"\]\s+\.live-steps-list,[\s\S]*?background:\s*transparent;/,
+    'Modern UI expanded step checklist avoids double-stacked background fills'
   );
   assert.match(
     stylesCss,
@@ -8618,7 +8628,7 @@ test('WindowOverlayShell enforces running_only visibility, right-sidebar multi-p
   multiBtn.getBoundingClientRect = () => ({ left: 740, right: 820, top: 6, bottom: 32, width: 80, height: 26 });
   multiPanelEl.getBoundingClientRect = () => {
     const isEmpty = multiPanelEl.classList.contains('is-empty');
-    return { left: 0, right: isEmpty ? 256 : 376, top: 0, bottom: isEmpty ? 88 : 280, width: isEmpty ? 256 : 376, height: isEmpty ? 88 : 280 };
+    return { left: 0, right: isEmpty ? 256 : 522, top: 0, bottom: isEmpty ? 88 : 280, width: isEmpty ? 256 : 522, height: isEmpty ? 88 : 280 };
   };
 
   // 2. Empty state in 'show' mode: .is-empty active, duplicate header meta hidden, clamped strictly left of auxSash (x=1000)
@@ -8630,12 +8640,12 @@ test('WindowOverlayShell enforces running_only visibility, right-sidebar multi-p
   assert.equal(multiPanelEl.style.maxWidth, '738px', 'maxWidth constrained to [minLeft=252, maxRight=990]');
   assert.ok(emptyLeft >= 252 && emptyLeft + 256 <= 990, `Empty multi-panel stays clear of right sidebar (left=${emptyLeft})`);
 
-  // 3. Running session arrives: .is-empty cleared, meta restored, 376px panel shifts left so left + 376 <= 990
+  // 3. Running session arrives: .is-empty cleared, meta restored, 522px panel shifts left so left + 522 <= 990
   telemetryStore.setState({ telemetry: mkPayload({ mode: 'show', running: runningFixture }) }, { sync: true });
   assert.equal(multiPanelEl.classList.contains('is-empty'), false);
   assert.equal(multiRunningMetaEl.hasAttribute('hidden'), false);
   const busyLeft = parseFloat(multiPanelEl.style.left);
-  assert.ok(busyLeft >= 252 && busyLeft + 376 <= 990, `Active 376px multi-panel clamped clear of right sidebar (left=${busyLeft})`);
+  assert.ok(busyLeft >= 252 && busyLeft + 522 <= 990, `Active 522px multi-panel clamped clear of right sidebar (left=${busyLeft})`);
 
   // 4. Switch to 'running_only' while running -> still visible & stays open; once idle -> button hides & pinned popover auto-closes
   telemetryStore.setState({ telemetry: mkPayload({ mode: 'running_only', running: runningFixture }) }, { sync: true });

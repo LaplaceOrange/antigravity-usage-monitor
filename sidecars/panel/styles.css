@@ -2156,10 +2156,10 @@ html[data-standalone="true"] .app-shell {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 6px 8px;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--border-hairline);
-  background: var(--surface-subtle);
+  padding: 2px 0 2px 10px;
+  margin-left: 6px;
+  border-left: 1.5px solid var(--border-hairline);
+  background: transparent;
   min-width: 0;
 }
 
@@ -9989,9 +9989,9 @@ html[data-standalone="true"] .app-shell {
   position: fixed;
   top: 42px;
   left: 12px;
-  width: min(calc(376px * var(--ui-panel-scale, 1)), calc(100vw - 24px));
+  width: min(calc(522px * var(--ui-panel-scale, 1)), calc(100vw - 24px));
   max-height: calc(100vh - 54px);
-  padding: 10px 12px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -10177,10 +10177,6 @@ html[data-standalone="true"] .app-shell {
 
 .wm-multi-panel .live-task-meta-row[hidden] {
   display: none !important;
-}
-
-.wm-multi-panel .live-sub-role {
-  max-width: 112px;
 }
 
 .wm-multi-panel .live-task-card:first-child {
@@ -10693,8 +10689,8 @@ html[data-standalone="true"][data-modern-ui="true"] .app-shell {
 
 [data-modern-ui="true"] .live-steps-list,
 :host([data-modern-ui="true"]) .live-steps-list {
-  border: none;
-  background: var(--modern-surface-subtle);
+  background: transparent;
+  border-left-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
 }
 
 [data-modern-ui="true"] .live-sub-scroll-host.is-sub-animating > .scrollbar-rail {

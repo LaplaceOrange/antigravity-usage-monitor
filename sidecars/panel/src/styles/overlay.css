@@ -647,14 +647,14 @@
   animation: wm-popover-in var(--dur-instant) var(--ease-fast);
 }
 
-/* 左侧在线多会话实时看板浮层（单层无套娃细线卡片，紧凑宽幅且受控避让右侧栏） */
+/* 左侧在线多会话实时看板浮层（单层无套娃细线卡片，宽幅对齐悬浮速览卡并自动避让右侧栏） */
 .wm-multi-panel {
   position: fixed;
   top: 42px;
   left: 12px;
-  width: min(calc(376px * var(--ui-panel-scale, 1)), calc(100vw - 24px));
+  width: min(calc(522px * var(--ui-panel-scale, 1)), calc(100vw - 24px));
   max-height: calc(100vh - 54px);
-  padding: 10px 12px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -841,10 +841,6 @@
 
 .wm-multi-panel .live-task-meta-row[hidden] {
   display: none !important;
-}
-
-.wm-multi-panel .live-sub-role {
-  max-width: 112px;
 }
 
 .wm-multi-panel .live-task-card:first-child {
