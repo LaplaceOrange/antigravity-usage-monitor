@@ -87,6 +87,47 @@ test('smIsStrictRateLimit429Line rejects timestamps/ports/UUIDs/csrf/runner reas
   assert.equal(smIsStrictRateLimit429Line('client.go', 'request failed with status code: 429'), true);
 });
 
+test('safety-monitor-scanner counts a split 429 once, including across a scanner restart', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'ag-sm-partial-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const nowMs = Date.now();
+  const ts = makeGlogTs(nowMs - 1000);
+  const rateLimit = `W${ts}   10001 http_helpers.go:748] HTTP 429 RESOURCE_EXHAUSTED\r\n`;
+  const firstPart = rateLimit.slice(0, rateLimit.indexOf('429') + 2);
+  const lastPart = rateLimit.slice(firstPart.length);
+  const previousLine = `I${ts}   10000 http_helpers.go:748] URL: streamGenerateContent\n`;
+  const refresh = (scanner) => scanner.refresh({ nowMs, force: true }).window5h;
+
+  for (const restart of [false, true]) {
+    const path = join(root, restart ? 'restart.log' : 'live.log');
+    let persisted = null;
+    const makeScanner = () => createSafetyMonitorScanner({
+      loadState: () => persisted,
+      saveState: (state) => { persisted = structuredClone(state); },
+      discoverSources: () => [{ path, key: 'desktop-log', kind: 'desktop' }],
+      scanMinIntervalMs: 0,
+      persistMinIntervalMs: 0,
+    });
+    let scanner = makeScanner();
+    writeFileSync(path, previousLine + firstPart);
+    assert.equal(refresh(scanner).rateLimit429Count, 0);
+    assert.equal(refresh(scanner).rateLimit429Count, 0);
+    assert.equal(persisted.files['desktop-log'].offset, Buffer.byteLength(previousLine));
+
+    appendFileSync(path, lastPart);
+    if (restart) scanner = makeScanner();
+    const complete = refresh(scanner);
+    assert.equal(complete.rateLimit429Count, 1);
+    assert.equal(complete.totalStreamGen, 1);
+    assert.equal(refresh(scanner).rateLimit429Count, 1);
+
+    appendFileSync(path, rateLimit.trimEnd());
+    assert.equal(refresh(scanner).rateLimit429Count, 1);
+    appendFileSync(path, '\r\n');
+    assert.equal(refresh(scanner).rateLimit429Count, 2);
+  }
+});
+
 test('safety-monitor-scanner parses Desktop funnel, conjoined Windows CLI lines, incremental append, and restart truncation', () => {
   const root = mkdtempSync(join(tmpdir(), 'ag-sm-scan-'));
   try {

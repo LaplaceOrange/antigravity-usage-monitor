@@ -408,7 +408,7 @@ export function createSafetyMonitorScanner({
   let lastPersistMs = 0;
   let cachedSnapshot = null;
 
-  /** @type {Map<string, { offset: number, size: number, mtimeMs: number, partialLine: string, activeByTid: Map<string, object> }>} */
+  /** @type {Map<string, { offset: number, completedOffset: number, size: number, mtimeMs: number, partialLine: string, skipPartialLine: boolean, decoder: TextDecoder, activeByTid: Map<string, object> }>} */
   const fileStates = new Map();
   /** @type {Record<string, ReturnType<typeof smCreateEmptyMinuteBucket>>} */
   let minuteBuckets = Object.create(null);
@@ -435,9 +435,12 @@ export function createSafetyMonitorScanner({
           const mtimeMs = Math.max(0, Number(rawF.mtimeMs) || 0);
           fileStates.set(k, {
             offset,
+            completedOffset: offset,
             size,
             mtimeMs,
             partialLine: '',
+            skipPartialLine: false,
+            decoder: new TextDecoder('utf-8'),
             activeByTid: new Map(),
           });
         }
@@ -720,19 +723,24 @@ export function createSafetyMonitorScanner({
       if (!fState) {
         fState = {
           offset: 0,
+          completedOffset: 0,
           size: 0,
           mtimeMs: 0,
           partialLine: '',
+          skipPartialLine: false,
+          decoder: new TextDecoder('utf-8'),
           activeByTid: new Map(),
         };
         fileStates.set(source.key, fState);
       }
 
       // 桌面端重启截断或日志轮转：重置文件偏移但完整保留已聚合的分钟桶与近期事件
-      let skippedPartialHead = false;
       if (liveSize < fState.offset) {
         fState.offset = 0;
+        fState.completedOffset = 0;
         fState.partialLine = '';
+        fState.skipPartialLine = false;
+        fState.decoder = new TextDecoder('utf-8');
         fState.activeByTid.clear();
         stats.mutated = true;
       }
@@ -745,27 +753,30 @@ export function createSafetyMonitorScanner({
 
       if (fState.offset === 0 && liveSize > maxInitialTailBytes) {
         fState.offset = liveSize - maxInitialTailBytes;
-        fState.partialLine = '';
-        skippedPartialHead = true;
+        fState.skipPartialLine = true;
       }
 
       const bytesRemaining = liveSize - fState.offset;
       const bytesBudget = Math.min(bytesRemaining, maxBytesPerScan);
       const chunkBuf = Buffer.allocUnsafe(Math.min(SM_READ_CHUNK_BYTES, bytesBudget));
-      const decoder = new TextDecoder('utf-8');
       let pos = fState.offset;
       let consumed = 0;
       let carry = fState.partialLine || '';
+      let skipPartialLine = fState.skipPartialLine;
+      let completedOffset = fState.completedOffset;
       const refMs = liveMtimeMs > 0 ? liveMtimeMs : nowMs;
 
       while (consumed < bytesBudget) {
         const toRead = Math.min(chunkBuf.length, bytesBudget - consumed);
         const bytesRead = readFn(fd, chunkBuf, 0, toRead, pos);
         if (!bytesRead || bytesRead <= 0) break;
+        const chunk = chunkBuf.subarray(0, bytesRead);
+        const lastNewline = chunk.lastIndexOf(10);
+        if (lastNewline >= 0) completedOffset = pos + lastNewline + 1;
         pos += bytesRead;
         consumed += bytesRead;
 
-        const text = carry + decoder.decode(chunkBuf.subarray(0, bytesRead), { stream: true });
+        const text = carry + fState.decoder.decode(chunk, { stream: true });
         let lineStart = 0;
         for (let i = 0; i < text.length; i += 1) {
           if (text.charCodeAt(i) === 10) {
@@ -773,8 +784,8 @@ export function createSafetyMonitorScanner({
             if (lineEnd > lineStart && text.charCodeAt(lineEnd - 1) === 13) {
               lineEnd -= 1;
             }
-            if (skippedPartialHead) {
-              skippedPartialHead = false;
+            if (skipPartialLine) {
+              skipPartialLine = false;
             } else if (lineEnd > lineStart) {
               processRawLine(text.slice(lineStart, lineEnd), fState, refMs, stats);
             }
@@ -783,22 +794,19 @@ export function createSafetyMonitorScanner({
         }
         carry = lineStart < text.length ? text.slice(lineStart) : '';
         if (carry.length > 512 * 1024) {
+          skipPartialLine = true;
+        }
+        if (skipPartialLine) {
           carry = '';
         }
       }
 
-      const trailing = decoder.decode();
-      if (trailing) carry += trailing;
-      // 若读取到文件末尾且最后一行无换行符，尝试处理已完整落盘的日志行并仅保留极短未完残片
-      if (pos >= liveSize && carry.length > 0 && SM_GLOG_HEADER_RE.test(carry)) {
-        processRawLine(carry, fState, refMs, stats);
-        carry = '';
-      }
-
       fState.offset = pos;
+      fState.completedOffset = completedOffset;
       fState.size = liveSize;
       fState.mtimeMs = liveMtimeMs;
       fState.partialLine = carry;
+      fState.skipPartialLine = skipPartialLine;
       pruneActiveTids(fState.activeByTid, refMs);
       return true;
     } catch {
@@ -818,7 +826,8 @@ export function createSafetyMonitorScanner({
     const serializedFiles = {};
     for (const [k, f] of fileStates.entries()) {
       serializedFiles[k] = {
-        offset: f.offset,
+        // Persist only complete records. A restarted scanner re-reads the pending bytes.
+        offset: f.completedOffset,
         size: f.size,
         mtimeMs: f.mtimeMs,
       };
