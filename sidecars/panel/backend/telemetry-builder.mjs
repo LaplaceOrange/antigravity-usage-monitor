@@ -2511,8 +2511,8 @@ export async function buildTelemetryPayloadInternal(
     hostPlatform: process.platform || 'unknown',
     endpoint: {
       id: endpointId,
-      isRemote,
-      label: endpointLabel,
+      isRemote: isRemote && !endpoint.isLocalVsCode,
+      label: endpoint?.isLocalVsCode ? '' : endpointLabel,
     },
     uiBundleVersion,
     windowBridge: getDefaultWindowBridgeStatus(),

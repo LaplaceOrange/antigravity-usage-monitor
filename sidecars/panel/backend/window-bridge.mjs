@@ -966,6 +966,7 @@ export function extractIdeExtensionCascadeId(rawUrl) {
 }
 
 const ALLOWED_IDE_CHAT_EXTENSION_ID_RE = /(?:antigravity|codeium|jetski|gemini)/i;
+const LOOPBACK_HUB_ORIGIN_RE = /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):(\d+)$/i;
 
 function hasStrongIdeChatSignal(rawUrl, lsAddr = '') {
   const url = String(rawUrl || '').trim();
@@ -1100,6 +1101,7 @@ export function associateIdeIframeRoutes(rawTargets, mainTargets, options = unde
 
     let matchedMainId = '';
     let ancestorRemoteAuthority = '';
+    let hasOfficialVsCodeAncestor = false;
     let isRejectedExtensionSubframe = false;
     let curId = String(t.parentId || '').trim();
     const visited = new Set();
@@ -1122,6 +1124,9 @@ export function associateIdeIframeRoutes(rawTargets, mainTargets, options = unde
         if (!ALLOWED_IDE_CHAT_EXTENSION_ID_RE.test(extId)) {
           isRejectedExtensionSubframe = true;
           break;
+        }
+        if (parentUrl.startsWith('vscode-webview://') && extId.toLowerCase() === 'google.google-antigravity') {
+          hasOfficialVsCodeAncestor = true;
         }
       }
       if (!ancestorRemoteAuthority && parentUrl) {
@@ -1174,6 +1179,7 @@ export function associateIdeIframeRoutes(rawTargets, mainTargets, options = unde
         origin,
         remoteKind,
         remoteAuthority: ancestorRemoteAuthority,
+        hasOfficialVsCodeAncestor,
         cascadeId: cascadeId || (fallbackUuidMatch ? fallbackUuidMatch[1] : ''),
         webSocketDebuggerUrl: wsUrl,
         isIdeChatFrame: true,
@@ -1492,7 +1498,7 @@ export function classifyWindowTargetEndpoint({
  * @param {number} [timeoutMs=5000]
  * @returns {string}
  */
-export function buildWindowRemoteRpcExpression(method, body = {}, timeoutMs = 5000) {
+export function buildWindowRemoteRpcExpression(method, body = {}, timeoutMs = 5000, expectedOrigin = '') {
   const safeTimeout = Math.max(1000, Math.min(30000, Number(timeoutMs) || 5000));
   return `(async () => {
     const methodName = ${JSON.stringify(String(method || ''))};
@@ -1503,6 +1509,10 @@ export function buildWindowRemoteRpcExpression(method, body = {}, timeoutMs = 50
     const origin = String(window.location?.origin || '').replace(/\\/+$/, '');
     if (!origin || !/^https?:\\/\\/(127\\.0\\.0\\.1|localhost|\\[::1\\]):\\d+$/i.test(origin)) {
       return { ok: false, status: 0, error: 'Non-loopback window origin' };
+    }
+    const expectedOrigin = ${JSON.stringify(expectedOrigin)};
+    if (expectedOrigin && origin !== expectedOrigin) {
+      return { ok: false, status: 0, error: 'Window hub origin changed' };
     }
     const csrfToken = String(
       window.__APP_CONFIG__?.csrfToken ||
@@ -3332,12 +3342,12 @@ export function createWindowBridgeController(options) {
     const probedByWsUrl = new Map();
     const desktopTargets = targets.filter((t) => !t.isIdeWorkbench && t.webSocketDebuggerUrl);
     const ideTargets = targets.filter((t) => t.isIdeWorkbench && t.webSocketDebuggerUrl);
-    const remoteIdeChatProbeTargets = [];
-    const seenRemoteIdeChatWs = new Set();
+    const ideChatProbeTargets = new Map();
+    const defaultHubPort = Number(LOOPBACK_HUB_ORIGIN_RE.exec(lsRuntimeEndpoint.baseUrl)?.[1]);
     for (const target of ideTargets) {
       const primaryChat = pickPrimaryIdeChatTarget(target);
       const chatWs = String(primaryChat?.webSocketDebuggerUrl || '').trim();
-      if (!chatWs || seenRemoteIdeChatWs.has(chatWs)) continue;
+      if (!chatWs) continue;
       const preliminaryCls = classifyWindowTargetEndpoint({
         target,
         probedInfo: null,
@@ -3346,11 +3356,16 @@ export function createWindowBridgeController(options) {
         enableRemoteSsh: remoteSshEnabled,
       });
       if (preliminaryCls.isRemote && preliminaryCls.isIdeRemoteSsh) {
-        seenRemoteIdeChatWs.add(chatWs);
-        remoteIdeChatProbeTargets.push({
-          webSocketDebuggerUrl: chatWs,
-          url: String(primaryChat?.url || primaryChat?.origin || ''),
-        });
+        ideChatProbeTargets.set(chatWs, primaryChat);
+      }
+      if (target.isVsCodeHost) {
+        for (const chat of target.ideChatTargets) {
+          const port = Number(LOOPBACK_HUB_ORIGIN_RE.exec(chat.origin)?.[1]);
+          if (chat.webSocketDebuggerUrl && port && port !== defaultHubPort &&
+              localHubInfo?.allPorts?.has(port)) {
+            ideChatProbeTargets.set(chat.webSocketDebuggerUrl, chat);
+          }
+        }
       }
     }
 
@@ -3417,7 +3432,7 @@ export function createWindowBridgeController(options) {
           if (cached?.info) probedByWsUrl.set(wsUrl, cached.info);
         }
       }),
-      ...remoteIdeChatProbeTargets.map(async (chatTarget) => {
+      ...Array.from(ideChatProbeTargets.values(), async (chatTarget) => {
         const wsUrl = String(chatTarget.webSocketDebuggerUrl || '');
         const cacheKey = `ide-chat::${wsUrl}::${chatTarget.url}`;
         const cached = targetClassifyCache.get(cacheKey);
@@ -3779,6 +3794,28 @@ export function createWindowBridgeController(options) {
           ct.endpointId = LOCAL_ENDPOINT_ID;
           ct.isRemoteEndpoint = false;
           ct.endpointLabel = '';
+          if (target.skipOverlayInjection || !ct.webSocketDebuggerUrl) continue;
+          const origin = ct.origin;
+          const hubPort = Number(LOOPBACK_HUB_ORIGIN_RE.exec(origin)?.[1]);
+          if (!hubPort || hubPort === defaultHubPort) continue;
+          const isKnownHub = Boolean(localHubInfo?.allPorts?.has(hubPort));
+          if (!isKnownHub && !ct.hasOfficialVsCodeAncestor) continue;
+
+          const probe = probedByWsUrl.get(ct.webSocketDebuggerUrl);
+          const csrfToken = isKnownHub && probe?.origin === origin
+            ? String(probe.csrfToken || probe.observedCsrfToken || '').trim()
+            : '';
+          // 不同本机 Hub 与 SSH 共用隔离缓存和只读 RPC 路径。没有本机守护记录时只走聊天同源 RPC。
+          const ep = registerRemoteEndpoint({
+            id: 'remote:vscode-local-' + origin.split(':')[0] + '-' + hubPort,
+            origin,
+            csrfToken,
+            wsUrl: ct.webSocketDebuggerUrl,
+            label: 'VS Code',
+            isLocalVsCode: true,
+          });
+          ct.endpointId = ep.id;
+          activeRemoteWsUrls.add(ct.webSocketDebuggerUrl);
         }
       } else {
         target.endpointId = LOCAL_ENDPOINT_ID;
@@ -4353,7 +4390,7 @@ export function createWindowBridgeController(options) {
           if (res && !res.error && !res.result?.exceptionDetails && val && typeof val === 'object') {
             const rawCid = typeof val.routeCascadeId === 'string' ? val.routeCascadeId.trim() : '';
             const cid = sanitizeRouteCascadeId(rawCid);
-            if (cid) return { resolved: true, routeId: cid };
+            if (cid) return { resolved: true, routeId: cid, chatWsUrl: probeUrls[0] };
             if (rawCid === '' && val.routeCascadeId === '') {
               return { resolved: true, routeId: '' };
             }
@@ -4372,25 +4409,25 @@ export function createWindowBridgeController(options) {
 
       return new Promise((resolve) => {
         const pickBest = () => {
-          let bestRouteId = '';
+          let best = null;
           let bestRank = 0;
           for (const item of results) {
             if (!item || !item.cid) continue;
             if (item.rank > bestRank) {
               bestRank = item.rank;
-              bestRouteId = item.cid;
+              best = item;
               if (bestRank === 3) break;
             }
           }
-          if (bestRouteId) {
-            return { resolved: true, routeId: bestRouteId };
+          if (best) {
+            return { resolved: true, routeId: best.cid, chatWsUrl: best.chatWsUrl };
           }
           return anyExplicitEmpty
             ? { resolved: true, routeId: '' }
             : { resolved: false, routeId: staticRouteId };
         };
 
-        const finishEarly = (routeId) => {
+        const finishEarly = (routeId, chatWsUrl) => {
           if (resolved) return;
           resolved = true;
           try {
@@ -4398,7 +4435,7 @@ export function createWindowBridgeController(options) {
           } catch {
             // 忽略中止异常
           }
-          resolve({ resolved: true, routeId });
+          resolve({ resolved: true, routeId, chatWsUrl });
         };
 
         probeUrls.forEach((chatWsUrl, idx) => {
@@ -4415,9 +4452,9 @@ export function createWindowBridgeController(options) {
                 const cid = sanitizeRouteCascadeId(rawCid);
                 if (cid) {
                   const rank = val.focused && val.visible ? 3 : val.visible ? 2 : 1;
-                  results[idx] = { cid, rank };
+                  results[idx] = { cid, rank, chatWsUrl };
                   if (rank === 3) {
-                    finishEarly(cid);
+                    finishEarly(cid, chatWsUrl);
                   }
                 } else if (rawCid === '' && val.routeCascadeId === '') {
                   anyExplicitEmpty = true;
@@ -4723,7 +4760,14 @@ export function createWindowBridgeController(options) {
         const routeState = target.isIdeWorkbench
           ? await resolveIdeWorkbenchRouteState(target)
           : { resolved: false, routeId: '' };
-        const syncedState = await syncSingleTarget(target, {
+        let overlayTarget = target;
+        if (target.isVsCodeHost && !target.isRemoteEndpoint) {
+          const chat = target.ideChatTargets?.find(
+            (ct) => routeState.chatWsUrl && ct.webSocketDebuggerUrl === routeState.chatWsUrl
+          ) || pickPrimaryIdeChatTarget(target);
+          if (chat?.endpointId) overlayTarget = { ...target, endpointId: chat.endpointId };
+        }
+        const syncedState = await syncSingleTarget(overlayTarget, {
           ideRouteOverride: routeState.routeId,
           ideRouteResolved: routeState.resolved,
           effectiveMountMode: targetMountMode,
@@ -4788,7 +4832,9 @@ export function createWindowBridgeController(options) {
     if (wsUrls.length === 0) {
       throw new Error(`No live CDP target for remote endpoint ${endpoint?.id || ''}`);
     }
-    const expr = buildWindowRemoteRpcExpression(method, body, timeoutMs);
+    const expr = buildWindowRemoteRpcExpression(
+      method, body, timeoutMs, endpoint.isLocalVsCode ? endpoint.origin : ''
+    );
     const evalTimeoutMs = Math.max(cdpTimeoutMs, (Number(timeoutMs) || 5000) + 1500);
     let lastError = null;
     for (const wsUrl of wsUrls) {

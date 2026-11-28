@@ -8,7 +8,9 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 
+import { lsRuntimeEndpoint, setLsRuntimeEndpoint } from '../backend/config.mjs';
 import {
   classifyDevToolsPortProduct,
   createDevToolsPortProber,
@@ -17,6 +19,7 @@ import {
   clearRemoteEndpointRegistry,
   getRegisteredRemoteEndpoint,
   registerRemoteEndpoint,
+  resolveEndpointContext,
   setRemoteWindowRpcInvoker,
 } from '../backend/endpoint-registry.mjs';
 import {
@@ -26,6 +29,7 @@ import {
 } from '../backend/ide-remote-ssh.mjs';
 import { callLsRpc } from '../backend/ls-rpc.mjs';
 import { normalizeFullSettings } from '../backend/settings-schema.mjs';
+import { buildTelemetryPayloadInternal } from '../backend/telemetry-builder.mjs';
 import {
   createWindowBridgeController,
   ensureVsCodeRemoteDebuggingArgv,
@@ -607,6 +611,137 @@ test('VS Code window gating: skips plain SSH/WSL, mounts remote/local CLI-only o
   }
   assert.equal(openedTunnels.length, 1);
   assert.equal(openedTunnels[0].closed, true);
+});
+
+test('local VS Code mounts use their own Hub for telemetry alongside Desktop', async (t) => {
+  const homeDir = mkdtempSync(join(tmpdir(), 'um-vscode-two-hubs-'));
+  const savedEndpoint = { ...lsRuntimeEndpoint };
+  t.after(() => {
+    clearRemoteEndpointRegistry();
+    setRemoteWindowRpcInvoker(null);
+    Object.assign(lsRuntimeEndpoint, savedEndpoint);
+    rmSync(homeDir, { recursive: true, force: true });
+  });
+
+  const listen = async (handler) => {
+    const server = http.createServer(handler);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    t.after(() => new Promise((resolve) => server.close(resolve)));
+    return server.address().port;
+  };
+  const openHub = (name) => listen((req, res) => {
+    const method = req.url.split('/').at(-1);
+    if (req.headers['x-codeium-csrf-token'] !== name) {
+      res.writeHead(403).end();
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(method === 'GetUserStatus' ? { userStatus: { name } } : {}));
+  });
+  const desktopPort = await openHub('desktop-fixture');
+  const vscodePort = await openHub('vscode-fixture');
+  const route = '11111111-2222-3333-4444-555555555555';
+  const vscodeOrigin = 'http://127.0.0.1:' + vscodePort;
+  const targets = [
+    { id: 'desktop', type: 'page', title: 'Antigravity', url: 'https://127.0.0.1:' + desktopPort },
+    {
+      id: 'workbench',
+      type: 'page',
+      url: 'vscode-file://vscode-app/usr/share/code/resources/app/out/vs/code/electron-browser/workbench/workbench.html',
+    },
+    { id: 'webview', type: 'iframe', parentId: 'workbench', url: 'vscode-webview://abc/?extensionId=google.google-antigravity' },
+    { id: 'chat', type: 'iframe', parentId: 'webview', url: vscodeOrigin + '/c/' + route + '?extensionVariant=vs-code' },
+  ];
+  const cdpPort = await listen((req, res) => {
+    const ws = 'ws://127.0.0.1:' + cdpPort + '/devtools/';
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(req.url === '/json/version'
+      ? { Browser: 'Electron', webSocketDebuggerUrl: ws + 'browser/fixture' }
+      : targets.map((target) => ({ ...target, webSocketDebuggerUrl: ws + 'page/' + target.id }))));
+  });
+
+  class FakeWS {
+    constructor(url) {
+      this.id = url.split('/').at(-1);
+      this.events = new EventTarget();
+      queueMicrotask(() => this.events.dispatchEvent(new Event('open')));
+    }
+    addEventListener(...args) { this.events.addEventListener(...args); }
+    close() {}
+    async send(raw) {
+      const req = JSON.parse(raw);
+      const expr = String(req.params?.expression || '');
+      let value = false;
+      if (expr.includes('__MOCK_APP_JS__')) {
+        value = { alive: true, visible: true, dockKind: this.id === 'chat' ? 'composer' : 'topbar' };
+      } else if (this.id === 'chat' && expr.includes('const methodName')) {
+        value = await runInNewContext(expr, {
+          window: {
+            location: new URL(vscodeOrigin),
+            __APP_CONFIG__: { csrfToken: 'vscode-fixture' },
+            fetch,
+          },
+          AbortSignal,
+        });
+      } else if (this.id === 'chat' && expr.includes('__APP_CONFIG__')) {
+        value = { origin: vscodeOrigin, csrfToken: 'vscode-fixture' };
+      } else if (this.id === 'chat' && expr.includes('const readRouteId')) {
+        value = { routeCascadeId: route, visible: true, focused: true };
+      }
+      this.events.dispatchEvent(new MessageEvent('message', {
+        data: JSON.stringify({ id: req.id, result: { result: { value } } }),
+      }));
+    }
+  }
+
+  let mountMode = 'composer';
+  let discoveredPorts = new Set([desktopPort, vscodePort]);
+  const reads = [];
+  setLsRuntimeEndpoint('http://127.0.0.1:' + desktopPort, 'desktop-fixture', { isDynamic: false });
+  const bridge = createWindowBridgeController({
+    env: { ANTIGRAVITY_DEVTOOLS_PORT: String(cdpPort) },
+    homeDir,
+    autoConfigureIdeArgv: false,
+    bindRemoteRpcInvoker: true,
+    getSettingsFn: () => ({
+      windowMountMode: 'dual',
+      enableWindowOverlay: true,
+      vsCodeMountMode: mountMode,
+      enableRemoteSshTelemetry: false,
+    }),
+    getBundleVersionFn: () => 'test-two-hubs',
+    readAssetFn: async (path) => path === 'app.js' ? '/* __MOCK_APP_JS__ */' : '',
+    getLocalHubPortsFn: () => ({ allPorts: discoveredPorts }),
+    WebSocketImpl: FakeWS,
+    handleApiRequest: async (path, _method, data, { endpointId }) => {
+      assert.equal(path, '/api/telemetry');
+      const { endpoint } = resolveEndpointContext(endpointId);
+      const body = await buildTelemetryPayloadInternal(data.conversationId, false, {
+        endpoint,
+        range: 'today',
+      });
+      reads.push({ route: data.conversationId, endpoint: body.endpoint, account: body.account.name });
+      return { status: 200, body: JSON.stringify(body) };
+    },
+  });
+  try {
+    for (const mode of ['composer', 'dual', 'composer']) {
+      if (mode === 'dual') {
+        // An official Webview without a matching local daemon record still has same-origin RPC.
+        discoveredPorts = new Set([desktopPort]);
+      }
+      mountMode = mode;
+      reads.length = 0;
+      await bridge.syncAllWindows({ forceReinject: true });
+      const codeRead = reads.find((read) => read.route === route);
+      assert.equal(codeRead?.account, 'vscode-fixture', mountMode);
+      assert.notEqual(codeRead.endpoint.id, 'local');
+      assert.equal(codeRead.endpoint.isRemote, false);
+      assert.equal(reads.find((read) => read.endpoint.id === 'local')?.account, 'desktop-fixture');
+    }
+  } finally {
+    await bridge.stop();
+  }
 });
 
 test('extractHostRouteCascadeId prefers live DOM over stale pathname inside VS Code extension chat iframes', () => {
