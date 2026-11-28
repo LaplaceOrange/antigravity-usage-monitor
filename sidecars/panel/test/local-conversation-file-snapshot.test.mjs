@@ -151,3 +151,20 @@ test('native watcher reports a WAL creation, append and deletion without touchin
   await waitForWalChange();
   assert.deepEqual(read(), initial);
 });
+
+test('darwin defaults to direct statSync without FSEvents watcher caching', () => {
+  const dir = join(tmpdir(), 'conversation-file-snapshot-darwin');
+  const db = join(dir, 'session.db');
+  const files = new Map([
+    [dir, { dev: 1, ino: 1, birthtimeMs: 1 }],
+    [db, { size: 4096, mtimeMs: 10 }],
+  ]);
+  const snapshot = createLocalConversationFileSnapshot({
+    platform: 'darwin',
+    statSyncFn: (path) => files.get(path),
+  });
+  assert.equal(snapshot.updateDirectories(new Set([dir])), false);
+  assert.equal(snapshot.read(db).mtimeMs, 10);
+  files.set(db, { size: 8192, mtimeMs: 25 });
+  assert.equal(snapshot.read(db).mtimeMs, 25);
+});

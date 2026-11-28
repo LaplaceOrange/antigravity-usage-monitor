@@ -3050,9 +3050,11 @@ export async function enumerateAndSyncConversations({
     ? { map: new Map(), complete: true, readableDirs: new Set() }
     : scanLocalConversationFiles();
   if (!isRemote) {
-    localConversationFileSnapshot.updateDirectories(diskScan.readableConversationDirs);
+    const hasActiveWatchers = localConversationFileSnapshot.updateDirectories(
+      diskScan.readableConversationDirs
+    );
     // 先处理已就绪的文件监听事件，再使用历史会话的文件元数据。
-    if (!forceRefresh && diskScan.readableConversationDirs.size > 0) await lsScanYieldMacrotask();
+    if (!forceRefresh && hasActiveWatchers) await lsScanYieldMacrotask();
   }
   const diskConvMap = diskScan.map;
 

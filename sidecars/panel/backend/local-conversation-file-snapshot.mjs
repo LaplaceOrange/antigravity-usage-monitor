@@ -10,11 +10,14 @@ const MAX_LOCAL_FILE_STATS_PER_DIR = 4096;
 
 export function createLocalConversationFileSnapshot({
   statSyncFn = statSync,
-  watchFn = typeof watch === 'function' ? watch : null,
+  platform = process.platform,
+  // macOS FSEvents 存在异步启动与 ~50ms 批处理延迟，无法保证紧邻写入后的单轮扫描一致性，
+  // 因此 darwin 默认走直接 statSync，仅在显式注入 watchFn（如单测）或 Windows/Linux 上启用。
+  watchFn = platform !== 'darwin' && typeof watch === 'function' ? watch : null,
   nowMs = Date.now,
 } = {}) {
   const roots = new Map();
-  const filenameKey = process.platform === 'win32' ? (name) => name.toLowerCase() : (name) => name;
+  const filenameKey = platform === 'win32' ? (name) => name.toLowerCase() : (name) => name;
   const readDirect = (path) => statSyncFn(path, { throwIfNoEntry: false });
 
   function stopWatching(root) {
@@ -25,7 +28,7 @@ export function createLocalConversationFileSnapshot({
   }
 
   function updateDirectories(dirs) {
-    if (!watchFn) return;
+    if (!watchFn) return false;
     for (const [dir, root] of roots) {
       if (!dirs.has(dir)) {
         stopWatching(root);
@@ -74,6 +77,10 @@ export function createLocalConversationFileSnapshot({
         stopWatching(root);
       }
     }
+    for (const root of roots.values()) {
+      if (root.watcher) return true;
+    }
+    return false;
   }
 
   function read(path, fresh) {
