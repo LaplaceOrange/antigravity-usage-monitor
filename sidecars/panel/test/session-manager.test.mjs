@@ -2182,6 +2182,9 @@ test('SessionManagerCard reflects online deletion mode, generating/indexOnly gua
   const { document: doc } = createMockDom();
   globalThis.document = doc;
   globalThis.window = { document: doc };
+  const { i18nStore, setI18nLanguage } = await import('../src/i18n/index.js');
+  const prevLanguage = i18nStore.getState().language;
+  setI18nLanguage('en-US');
 
   try {
     const { SessionManagerCard } = await import('../src/components/settings/SessionManagerCard.js');
@@ -2320,6 +2323,7 @@ test('SessionManagerCard reflects online deletion mode, generating/indexOnly gua
 
     card.destroy();
   } finally {
+    setI18nLanguage(prevLanguage);
     globalThis.document = prevDoc;
     globalThis.window = prevWin;
   }
