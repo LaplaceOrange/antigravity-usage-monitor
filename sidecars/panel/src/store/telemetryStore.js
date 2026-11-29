@@ -255,6 +255,7 @@ const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
   'enableWindowOverlay',
   'autoConfigureLaunch',
   'enableRemoteSshTelemetry',
+  'detectExternalQuotaUsage',
   'showStepSafetyReview',
 ]);
 
@@ -843,6 +844,9 @@ export function isEquivalentTelemetry(prev, next) {
     normalizeEnableRemoteSshTelemetry(pSet?.enableRemoteSshTelemetry) !==
     normalizeEnableRemoteSshTelemetry(nSet?.enableRemoteSshTelemetry)
   ) {
+    return false;
+  }
+  if (Boolean(pSet?.detectExternalQuotaUsage) !== Boolean(nSet?.detectExternalQuotaUsage)) {
     return false;
   }
   if (!sameArr(pSet?.topbarCapsuleSlots, nSet?.topbarCapsuleSlots)) return false;
@@ -2497,6 +2501,9 @@ export async function saveSettingsPatch(patch) {
     safePatch.enableRemoteSshTelemetry = normalizeEnableRemoteSshTelemetry(
       safePatch.enableRemoteSshTelemetry
     );
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'detectExternalQuotaUsage')) {
+    safePatch.detectExternalQuotaUsage = Boolean(safePatch.detectExternalQuotaUsage);
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'windowMountMode')) {
     const normMount = normalizeClientWindowMountMode(

@@ -3094,11 +3094,13 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.oth.modelShort': '精简代号 (如 argon-4-high)',
 'settings.oth.modelUpstream': '原始模型 ID (如 gemini-3.8-flash-n)',
 'settings.oth.modelUpstreamCompact': '去前缀原始 ID (如 3.8-flash-n / sonnet-4-6 / 5.4-mini)',
-'settings.oth.hostTitle': '宿主启动与远端连接',
+'settings.oth.hostTitle': '运行设置',
 'settings.oth.autoLaunchLabel': '自动维护宿主启动参数',
 'settings.oth.autoLaunchDesc': '自动为 Antigravity Desktop 与 IDE 维护调试端口参数',
 'settings.oth.remoteSshLabel': 'IDE Remote-SSH 远端遥测',
 'settings.oth.remoteSshDesc': '自动识别 IDE Remote-SSH 窗口',
+'settings.oth.detectExternalQuotaLabel': '检测非自用额度',
+'settings.oth.detectExternalQuotaDesc': '检测同账号多设备或共享池的非本机额度消耗，并在可用额度进度条中以虚线分段标出（独享账号建议关闭）',
 'settings.oth.macWrapperLabel': 'macOS 受管启动器 (.app)',
 'settings.oth.macWrapperDesc': '当前已在 ~/Applications 下创建带参启动器，可在此随时一键清理',
 'settings.oth.macRemoveWrapperBtn': '移除 macOS 启动器',
@@ -4415,11 +4417,13 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.oth.modelShort": "精簡代號 (如 argon-4-high)",
 "settings.oth.modelUpstream": "原始模型 ID (如 gemini-3.8-flash-n)",
 "settings.oth.modelUpstreamCompact": "去前綴原始 ID (隱藏 gemini- / claude- / gpt-)",
-"settings.oth.hostTitle": "宿主啟動與遠端 SSH 連線",
+"settings.oth.hostTitle": "執行設定",
 "settings.oth.autoLaunchLabel": "自動維護宿主啟動參數",
 "settings.oth.autoLaunchDesc": "自動為 Antigravity Desktop 與 IDE 維護偵錯連接埠參數",
 "settings.oth.remoteSshLabel": "IDE Remote-SSH 遠端遙測",
 "settings.oth.remoteSshDesc": "自動辨識 IDE Remote-SSH 視窗",
+"settings.oth.detectExternalQuotaLabel": "偵測非自用額度",
+"settings.oth.detectExternalQuotaDesc": "偵測同帳號多裝置或共享池的非本機額度消耗，並在可用額度進度條中以虛線分段標示（獨享帳號建議關閉）",
 "settings.oth.macWrapperLabel": "macOS 受管啟動器 (.app)",
 "settings.oth.macWrapperDesc": "目前已於 ~/Applications 下安裝受管偵錯連接埠啟動器，可隨時在此一鍵移除",
 "settings.oth.macRemoveWrapperBtn": "移除 macOS 啟動器",
@@ -5753,11 +5757,13 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.oth.modelShort': 'Short Alias (e.g. argon-4-high)',
 'settings.oth.modelUpstream': 'Raw Upstream ID (e.g. gemini-3.8-flash-n)',
 'settings.oth.modelUpstreamCompact': 'Trimmed Raw ID (hide gemini- / claude- / gpt-)',
-'settings.oth.hostTitle': 'Host Launch & Remote SSH',
+'settings.oth.hostTitle': 'Runtime Settings',
 'settings.oth.autoLaunchLabel': 'Auto-Maintain Host Launch Flags',
 'settings.oth.autoLaunchDesc': 'Automatically maintain debug-port flags for Antigravity Desktop and IDE',
 'settings.oth.remoteSshLabel': 'IDE Remote-SSH Telemetry',
 'settings.oth.remoteSshDesc': 'Automatically detect IDE Remote-SSH windows',
+'settings.oth.detectExternalQuotaLabel': 'Detect Non-Self Quota Usage',
+'settings.oth.detectExternalQuotaDesc': 'Detect quota consumption from other devices or shared pools on the same account and highlight it with a dashed bar segment (leave off for solo accounts)',
 'settings.oth.macWrapperLabel': 'Managed macOS Launcher (.app)',
 'settings.oth.macWrapperDesc': 'A managed debug-port launcher is currently installed in ~/Applications and can be removed anytime',
 'settings.oth.macRemoveWrapperBtn': 'Remove macOS Launcher',
@@ -7074,11 +7080,13 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.oth.modelShort": "短縮エイリアス (例: argon-4-high)",
 "settings.oth.modelUpstream": "元のモデル ID (例: gemini-3.8-flash-n)",
 "settings.oth.modelUpstreamCompact": "接頭辞省略 ID (gemini- / claude- / gpt- を省略)",
-"settings.oth.hostTitle": "ホスト起動と Remote-SSH",
+"settings.oth.hostTitle": "実行設定",
 "settings.oth.autoLaunchLabel": "ホスト起動引数を自動管理",
 "settings.oth.autoLaunchDesc": "Antigravity Desktop と IDE のデバッグポート引数を自動管理します",
 "settings.oth.remoteSshLabel": "IDE Remote-SSH リモート計測",
 "settings.oth.remoteSshDesc": "IDE Remote-SSH ウィンドウを自動検出します",
+"settings.oth.detectExternalQuotaLabel": "非自用クォータ消費を検出",
+"settings.oth.detectExternalQuotaDesc": "同一アカウントの別端末や共有プールによる非ローカル消費を検出し、クォータバーに破線セグメントで表示します（個人利用時はオフ推奨）",
 "settings.oth.macWrapperLabel": "管理下の macOS ランチャー (.app)",
 "settings.oth.macWrapperDesc": "~/Applications にデバッグポート付きランチャーが作成済みです。いつでも削除できます",
 "settings.oth.macRemoveWrapperBtn": "macOS ランチャーを削除",
@@ -8391,11 +8399,13 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.oth.modelShort": "짧은 별칭 (예: argon-4-high)",
 "settings.oth.modelUpstream": "원본 업스트림 ID (예: gemini-3.8-flash-n)",
 "settings.oth.modelUpstreamCompact": "접두사 생략 원본 ID (gemini- / claude- / gpt- 숨김)",
-"settings.oth.hostTitle": "호스트 실행 및 원격 SSH",
+"settings.oth.hostTitle": "실행 설정",
 "settings.oth.autoLaunchLabel": "호스트 실행 플래그 자동 유지",
 "settings.oth.autoLaunchDesc": "Antigravity Desktop 및 IDE의 디버그 포트 플래그를 자동 유지",
 "settings.oth.remoteSshLabel": "IDE Remote-SSH 원격 텔레메트리",
 "settings.oth.remoteSshDesc": "IDE Remote-SSH 창을 자동 감지",
+"settings.oth.detectExternalQuotaLabel": "비자체 할당량 사용 감지",
+"settings.oth.detectExternalQuotaDesc": "동일 계정의 다른 기기나 공유 풀에서 발생한 외부 소비를 감지해 할당량 막대에 점선 구간으로 표시합니다 (단독 사용 시 끄기 권장)",
 "settings.oth.macWrapperLabel": "macOS 관리형 런처 (.app)",
 "settings.oth.macWrapperDesc": "현재 ~/Applications에 디버그 포트 관리형 런처가 설치되어 있으며 언제든 제거할 수 있습니다",
 "settings.oth.macRemoveWrapperBtn": "macOS 런처 제거",
@@ -9708,11 +9718,13 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.oth.modelShort": "Kurzer Alias (z. B. argon-4-high)",
 "settings.oth.modelUpstream": "Originale Upstream-ID (z. B. gemini-3.8-flash-n)",
 "settings.oth.modelUpstreamCompact": "Gekürzte Roh-ID (ohne gemini- / claude- / gpt-)",
-"settings.oth.hostTitle": "Host-Start & Remote-SSH",
+"settings.oth.hostTitle": "Laufzeiteinstellungen",
 "settings.oth.autoLaunchLabel": "Host-Startflags automatisch pflegen",
 "settings.oth.autoLaunchDesc": "Debug-Port-Flags für Antigravity Desktop und IDE automatisch pflegen",
 "settings.oth.remoteSshLabel": "IDE-Remote-SSH-Telemetrie",
 "settings.oth.remoteSshDesc": "IDE-Remote-SSH-Fenster automatisch erkennen",
+"settings.oth.detectExternalQuotaLabel": "Fremd-Kontingentverbrauch erkennen",
+"settings.oth.detectExternalQuotaDesc": "Erkennt Kontingentverbrauch anderer Geräte oder geteilter Pools desselben Kontos und markiert ihn gestrichelt in der Leiste (für Einzelkonten aus lassen)",
 "settings.oth.macWrapperLabel": "Verwalteter macOS-Launcher (.app)",
 "settings.oth.macWrapperDesc": "Ein verwalteter Debug-Port-Launcher ist derzeit in ~/Applications installiert und kann jederzeit entfernt werden",
 "settings.oth.macRemoveWrapperBtn": "macOS-Launcher entfernen",
@@ -11025,11 +11037,13 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.oth.modelShort": "Alias court (ex. argon-4-high)",
 "settings.oth.modelUpstream": "ID amont brut (ex. gemini-3.8-flash-n)",
 "settings.oth.modelUpstreamCompact": "ID brut court (masquer gemini- / claude- / gpt-)",
-"settings.oth.hostTitle": "Lancement hôte & SSH distant",
+"settings.oth.hostTitle": "Paramètres d'exécution",
 "settings.oth.autoLaunchLabel": "Maintien auto des options de lancement",
 "settings.oth.autoLaunchDesc": "Maintient automatiquement les options de port de débogage pour Antigravity Desktop et l'IDE",
 "settings.oth.remoteSshLabel": "Télémétrie IDE Remote-SSH",
 "settings.oth.remoteSshDesc": "Détecte automatiquement les fenêtres IDE Remote-SSH",
+"settings.oth.detectExternalQuotaLabel": "Détecter la consommation externe",
+"settings.oth.detectExternalQuotaDesc": "Détecte la consommation de quota d'autres appareils ou pools partagés du même compte et l'affiche en segment pointillé (désactivé conseillé en usage solo)",
 "settings.oth.macWrapperLabel": "Lanceur macOS géré (.app)",
 "settings.oth.macWrapperDesc": "Un lanceur géré avec port de débogage est installé dans ~/Applications et peut être supprimé à tout moment",
 "settings.oth.macRemoveWrapperBtn": "Supprimer le lanceur macOS",
@@ -12363,11 +12377,13 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.oth.modelShort': 'Tên rút gọn (vd: argon-4-high)',
 'settings.oth.modelUpstream': 'ID gốc đầy đủ (vd: gemini-3.8-flash-n)',
 'settings.oth.modelUpstreamCompact': 'ID gốc rút gọn (ẩn gemini- / claude- / gpt-)',
-'settings.oth.hostTitle': 'Khởi chạy Host & Remote SSH',
+'settings.oth.hostTitle': 'Cài đặt vận hành',
 'settings.oth.autoLaunchLabel': 'Tự động duy trì cờ khởi chạy Host',
 'settings.oth.autoLaunchDesc': 'Tự động duy trì cờ debug-port cho Antigravity Desktop và IDE',
 'settings.oth.remoteSshLabel': 'Đo lường IDE Remote-SSH',
 'settings.oth.remoteSshDesc': 'Tự động phát hiện các cửa sổ IDE Remote-SSH',
+'settings.oth.detectExternalQuotaLabel': 'Phát hiện hạn mức ngoài máy',
+'settings.oth.detectExternalQuotaDesc': 'Phát hiện lượng tiêu thụ từ thiết bị khác hoặc nhóm dùng chung cùng tài khoản và đánh dấu bằng đoạn nét đứt trên thanh hạn mức (khuyên tắt khi dùng cá nhân)',
 'settings.oth.macWrapperLabel': 'Trình khởi chạy macOS (.app)',
 'settings.oth.macWrapperDesc': 'Trình khởi chạy có cờ debug-port hiện đang cài trong ~/Applications và có thể gỡ bất kỳ lúc nào',
 'settings.oth.macRemoveWrapperBtn': 'Gỡ trình khởi chạy macOS',
@@ -16665,6 +16681,7 @@ normField('cliStatusLineSlots',normalizeCliStatusLineSlots),
 normField('standalonePort',normalizeStandalonePort),
 normField('autoConfigureLaunch',normalizeAutoConfigureLaunch),
 normField('enableRemoteSshTelemetry',normalizeEnableRemoteSshTelemetry),
+boolField('detectExternalQuotaUsage',false),
 {
 exportTo:(src,out)=>{
 const mode = normalizeTopbarMultiSessionMode(
@@ -19539,6 +19556,7 @@ const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
 'enableWindowOverlay',
 'autoConfigureLaunch',
 'enableRemoteSshTelemetry',
+'detectExternalQuotaUsage',
 'showStepSafetyReview',
 ]);
 function makeConsumptionRangeCacheKey(
@@ -20088,6 +20106,9 @@ if(
 normalizeEnableRemoteSshTelemetry(pSet?.enableRemoteSshTelemetry)!==
 normalizeEnableRemoteSshTelemetry(nSet?.enableRemoteSshTelemetry)
 ){
+return false;
+}
+if(Boolean(pSet?.detectExternalQuotaUsage)!== Boolean(nSet?.detectExternalQuotaUsage)){
 return false;
 }
 if(!sameArr(pSet?.topbarCapsuleSlots,nSet?.topbarCapsuleSlots))return false;
@@ -21664,6 +21685,9 @@ if(Object.prototype.hasOwnProperty.call(safePatch,'enableRemoteSshTelemetry')){
 safePatch.enableRemoteSshTelemetry = normalizeEnableRemoteSshTelemetry(
 safePatch.enableRemoteSshTelemetry
 );
+}
+if(Object.prototype.hasOwnProperty.call(safePatch,'detectExternalQuotaUsage')){
+safePatch.detectExternalQuotaUsage = Boolean(safePatch.detectExternalQuotaUsage);
 }
 if(Object.prototype.hasOwnProperty.call(safePatch,'windowMountMode')){
 const normMount = normalizeClientWindowMountMode(
@@ -32765,6 +32789,7 @@ minuteTick = 0,
 {
 isPending = false,
 showReserved = false,
+showExternal = false,
 quotaDisplayMode = 'used',
 } ={}
 ){
@@ -32796,6 +32821,7 @@ isActivePool,
 minuteTick,
 isPending,
 showReserved: Boolean(showReserved),
+showExternal: Boolean(showExternal),
 quotaDisplayMode: effDisplayMode,
 };
 });
@@ -33047,6 +33073,7 @@ fallbackWeekly,
 isActivePool,
 isPending,
 showReserved,
+showExternal = false,
 quotaDisplayMode = 'used',
 } = item;
 patchClasses(rowEl,{'quota-pool-row': true,'has-divider': idx > 0});
@@ -33074,6 +33101,7 @@ refs.rowWk.hidden = hideWk;
 refs.rowWk.style.display = hideWk ? 'none' : 'flex';
 const fallbackMetaText = isPending ? t('quota.loading'): t('quota.failed');
 const allowReserved = Boolean(showReserved && !isPending);
+const allowExternal = Boolean(showExternal && !isPending);
 patchText(refs.title5h,`5h (${poolLabel})`);
 const c5h = poolData?.cycle5h;
 const est = poolData?.rateEstimate;
@@ -33110,7 +33138,7 @@ fallbackMetaText,
 showReserved: allowReserved,
 rawReservedPct: poolData?.reservedPct,
 leaseCount: poolData?.reservedLeaseCount,
-showExternal: !isPending,
+showExternal: allowExternal,
 rawExternalPct: poolData?.externalUsedPct,
 showSafetyReview: !isPending,
 rawSafetyReviewPct: poolData?.safetyReviewUsedPct,
@@ -33165,7 +33193,7 @@ fallbackMetaText,
 showReserved: allowReserved && !useCustomWeekly,
 rawReservedPct: poolData?.weeklyReservedPct,
 leaseCount: poolData?.weeklyReservedLeaseCount,
-showExternal: !isPending && !useCustomWeekly,
+showExternal: allowExternal && !useCustomWeekly,
 rawExternalPct: poolData?.weeklyExternalUsedPct,
 showSafetyReview: !isPending && !useCustomWeekly,
 rawSafetyReviewPct: poolData?.weeklySafetyReviewUsedPct,
@@ -33181,7 +33209,7 @@ const c5h = item.poolData?.cycle5h;
 const cWk = item.poolData?.cycleWeekly;
 const est = item.poolData?.rateEstimate;
 const fw = item.fallbackWeekly;
-return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${item.quotaDisplayMode || 'used'}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
+return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showExternal)}:${item.quotaDisplayMode || 'used'}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
 }
 
 function formatAccountTierBadge(account){
@@ -33367,11 +33395,12 @@ return h('div',{className: `quota-rate-model-row${isFallback ? ' is-fallback' : 
 function buildRatePopoverSig(data){
 const locale = getEffectiveLocale();
 const acct = String(data?.account?.email || data?.account?.name || '').trim();
+const allowExternal = data?.settings?.detectExternalQuotaUsage === true;
 const pools = Array.isArray(data?.quotas?.pools)? data.quotas.pools :[];
 const poolSig = pools
 .map((p)=> `${p.poolKey || ''}:${p.poolLabel || ''}:${JSON.stringify(p.rateEstimate || null)}`)
 .join('|');
-return `${locale}|${acct}|${poolSig}`;
+return `${locale}|${acct}|${allowExternal ? 1 : 0}|${poolSig}`;
 }
 const QuotaPoolsWidget = defineComponent({
 name: 'QuotaPoolsWidget',
@@ -33479,6 +33508,7 @@ while(ratePopBodyEl.firstChild){
 ratePopBodyEl.removeChild(ratePopBodyEl.firstChild);
 }
 const rawPools = Array.isArray(data?.quotas?.pools)? data.quotas.pools :[];
+const allowExternal = data?.settings?.detectExternalQuotaUsage === true;
 const populatedGroups =[];
 for(const p of rawPools){
 const est = p?.rateEstimate;
@@ -33487,7 +33517,10 @@ const models = Array.isArray(est.models)? est.models :[];
 const hasPoolFallback =
 models.length === 0 &&
 (Number.isFinite(est.rate5hPctPerUsd)|| Number.isFinite(est.rateWeeklyPctPerUsd));
-const ext = est.externalUsage && est.externalUsage.detected ? est.externalUsage : null;
+const ext =
+allowExternal && est.externalUsage && est.externalUsage.detected
+? est.externalUsage
+: null;
 if(models.length === 0 && !hasPoolFallback && !ext)continue;
 const poolLabel = p.poolLabel || p.family || p.poolKey || 'Pool';
 const fallbackPrimaryIs5h = est.rate5hPctPerUsd != null;
@@ -33679,12 +33712,16 @@ return;
 }
 const quotas = data.quotas ||{};
 const showReserved = data.settings?.experimentalQuotaReservation !== false;
+const showExternal = data.settings?.detectExternalQuotaUsage === true;
 const effTick = Number.isFinite(minuteTick)? minuteTick : Math.floor(Date.now()/ 30000);
 const poolItems = buildQuotaPoolItems(quotas,effTick,{
 showReserved,
+showExternal,
 quotaDisplayMode,
 });
-const hasExternal = poolItems.some((item)=>{
+const hasExternal =
+showExternal &&
+poolItems.some((item)=>{
 if(item.isPending)return false;
 const pd = item.poolData;
 const has5hExt = pd?.usedPct != null && Number(pd?.externalUsedPct || 0)>= 0.05;
@@ -50067,6 +50104,7 @@ setup({onCleanup,getProps}){
 let draftModelDisplayMode = 'short';
 let draftAutoConfigureLaunch = true;
 let draftEnableRemoteSshTelemetry = true;
+let draftDetectExternalQuotaUsage = false;
 let draftExperimentalQuotaReservation = true;
 let draftDeveloperModeEnabled = false;
 let draftRiskyFeaturesEnabled = false;
@@ -50277,6 +50315,32 @@ showHostFeedback(t('settings.saveFailed'),2500);
 }
 },
 });
+const detectExternalQuotaLabelEl = h('span',{
+className: 'settings-action-title',
+text: t('settings.oth.detectExternalQuotaLabel'),
+});
+const detectExternalQuotaDescEl = h('span',{
+className: 'settings-action-desc',
+text: t('settings.oth.detectExternalQuotaDesc'),
+});
+const detectExternalQuotaToggle = ToggleSwitch({
+modelValue: 'off',
+ariaLabelKey: 'settings.oth.detectExternalQuotaLabel',
+preset: 'enable',
+onUpdateModelValue: async(val)=>{
+const nextEnabled = val === 'on';
+draftDetectExternalQuotaUsage = nextEnabled;
+detectExternalQuotaToggle.setProps({modelValue: nextEnabled ? 'on' : 'off'});
+showHostFeedback(t('settings.saving'),0);
+try{
+await saveSettingsPatch({detectExternalQuotaUsage: nextEnabled});
+showHostFeedback(t('settings.saved'),1500);
+} catch{
+if(latestSettings)renderSettings(latestSettings);
+showHostFeedback(t('settings.saveFailed'),2500);
+}
+},
+});
 const macWrapperLabelEl = h('span',{
 className: 'settings-action-title',
 text: t('settings.oth.macWrapperLabel'),
@@ -50341,7 +50405,7 @@ patchAttr(macWrapperCleanRow,'hidden',!showMacClean);
 const hostIntegrationPanel = h('section',{className: 'panel'},[
 h('div',{className: 'panel-header settings-panel-header'},[
 h('span',{className: 'panel-title'},[
-createSvgIcon('terminal',{size: 13}),
+createSvgIcon('bolt',{size: 13}),
 hostPanelTitleEl,
 ]),
 hostStatusText,
@@ -50353,6 +50417,13 @@ autoLaunchToggle.el,
 h('div',{className: 'settings-action-block'},[
 h('div',{className: 'settings-action-info'},[remoteSshLabelEl,remoteSshDescEl]),
 remoteSshToggle.el,
+]),
+h('div',{className: 'settings-action-block'},[
+h('div',{className: 'settings-action-info'},[
+detectExternalQuotaLabelEl,
+detectExternalQuotaDescEl,
+]),
+detectExternalQuotaToggle.el,
 ]),
 macWrapperCleanRow,
 ]);
@@ -51197,6 +51268,7 @@ draftAutoConfigureLaunch = normalizeClientAutoConfigureLaunch(settings.autoConfi
 draftEnableRemoteSshTelemetry = normalizeClientEnableRemoteSshTelemetry(
 settings.enableRemoteSshTelemetry
 );
+draftDetectExternalQuotaUsage = settings.detectExternalQuotaUsage === true;
 draftExperimentalQuotaReservation = normalizeClientExperimentalQuotaReservation(
 settings.experimentalQuotaReservation
 );
@@ -51229,6 +51301,9 @@ modelValue: draftAutoConfigureLaunch ? 'on' : 'off',
 remoteSshToggle.setProps({
 modelValue: draftEnableRemoteSshTelemetry ? 'on' : 'off',
 });
+detectExternalQuotaToggle.setProps({
+modelValue: draftDetectExternalQuotaUsage ? 'on' : 'off',
+});
 syncHostIntegrationRows();
 quotaReserveToggle.setProps({
 modelValue: draftExperimentalQuotaReservation ? 'on' : 'off',
@@ -51243,6 +51318,8 @@ patchText(autoLaunchLabelEl,t('settings.oth.autoLaunchLabel'));
 patchText(autoLaunchDescEl,t('settings.oth.autoLaunchDesc'));
 patchText(remoteSshLabelEl,t('settings.oth.remoteSshLabel'));
 patchText(remoteSshDescEl,t('settings.oth.remoteSshDesc'));
+patchText(detectExternalQuotaLabelEl,t('settings.oth.detectExternalQuotaLabel'));
+patchText(detectExternalQuotaDescEl,t('settings.oth.detectExternalQuotaDesc'));
 patchText(macWrapperLabelEl,t('settings.oth.macWrapperLabel'));
 patchText(macWrapperDescEl,t('settings.oth.macWrapperDesc'));
 patchText(macWrapperRemoveBtnText,t('settings.oth.macRemoveWrapperBtn'));
@@ -51251,6 +51328,9 @@ modelValue: draftAutoConfigureLaunch ? 'on' : 'off',
 });
 remoteSshToggle.setProps({
 modelValue: draftEnableRemoteSshTelemetry ? 'on' : 'off',
+});
+detectExternalQuotaToggle.setProps({
+modelValue: draftDetectExternalQuotaUsage ? 'on' : 'off',
 });
 syncHostIntegrationRows();
 patchText(expTitleEl,t('settings.oth.expTitle'));
@@ -51302,6 +51382,7 @@ if(resetConfirmTimer)clearTimeout(resetConfirmTimer);
 stepModelSelect.destroy();
 autoLaunchToggle.destroy();
 remoteSshToggle.destroy();
+detectExternalQuotaToggle.destroy();
 quotaReserveToggle.destroy();
 developerModeToggle.destroy();
 riskyFeaturesToggle.destroy();
@@ -51317,6 +51398,7 @@ refs:{
 stepModelSelect,
 autoLaunchToggle,
 remoteSshToggle,
+detectExternalQuotaToggle,
 macWrapperRemoveBtn,
 quotaReserveToggle,
 exportReserveLogBtn,

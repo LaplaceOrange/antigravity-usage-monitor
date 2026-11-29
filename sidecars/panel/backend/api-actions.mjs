@@ -562,6 +562,7 @@ export function executeSettingsAction(data) {
     updated.weeklyLimitMode !== current.weeklyLimitMode ||
     updated.weeklyTokenBudget !== current.weeklyTokenBudget ||
     updated.weeklyCostBudget !== current.weeklyCostBudget ||
+    (updated.detectExternalQuotaUsage === true) !== (current.detectExternalQuotaUsage === true) ||
     updated.enableWindowOverlay !== (current.enableWindowOverlay !== false) ||
     updated.windowMountMode !== prevMountMode ||
     updated.vsCodeMountMode !== prevVsCodeMountMode ||

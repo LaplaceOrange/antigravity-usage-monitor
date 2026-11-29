@@ -2278,6 +2278,7 @@ export async function buildTelemetryPayloadInternal(
     runningPoolKeys,
     hasUnknownRunningPool,
     localScanIncomplete,
+    detectExternalUsage: settings.detectExternalQuotaUsage === true,
     safetyMonitor: safetyMonitorSnapshot,
     quotaFetchedAtMs: officialQuotaInfo?.fetchedAtMs || 0,
     nowMs,

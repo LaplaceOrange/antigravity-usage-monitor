@@ -219,6 +219,7 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
   normField('standalonePort', normalizeStandalonePort),
   normField('autoConfigureLaunch', normalizeAutoConfigureLaunch),
   normField('enableRemoteSshTelemetry', normalizeEnableRemoteSshTelemetry),
+  boolField('detectExternalQuotaUsage', false),
   {
     exportTo: (src, out) => {
       const mode = normalizeTopbarMultiSessionMode(
