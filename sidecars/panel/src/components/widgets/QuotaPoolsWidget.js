@@ -37,7 +37,6 @@ export function buildQuotaPoolItems(
   {
     isPending = false,
     showReserved = false,
-    showSafetyMonitor = false,
     quotaDisplayMode = 'used',
   } = {}
 ) {
@@ -69,7 +68,6 @@ export function buildQuotaPoolItems(
       minuteTick,
       isPending,
       showReserved: Boolean(showReserved),
-      showSafetyMonitor: Boolean(showSafetyMonitor),
       quotaDisplayMode: effDisplayMode,
     };
   });
@@ -339,7 +337,6 @@ export function syncPoolQuotaRow(refs, item, idx, rowEl) {
     isActivePool,
     isPending,
     showReserved,
-    showSafetyMonitor = false,
     quotaDisplayMode = 'used',
   } = item;
   patchClasses(rowEl, { 'quota-pool-row': true, 'has-divider': idx > 0 });
@@ -410,7 +407,7 @@ export function syncPoolQuotaRow(refs, item, idx, rowEl) {
     leaseCount: poolData?.reservedLeaseCount,
     showExternal: !isPending,
     rawExternalPct: poolData?.externalUsedPct,
-    showSafetyReview: !isPending && Boolean(showSafetyMonitor),
+    showSafetyReview: !isPending,
     rawSafetyReviewPct: poolData?.safetyReviewUsedPct,
     metaEl: refs.meta5h,
     trackEl: refs.track5h,
@@ -466,7 +463,7 @@ export function syncPoolQuotaRow(refs, item, idx, rowEl) {
     leaseCount: poolData?.weeklyReservedLeaseCount,
     showExternal: !isPending && !useCustomWeekly,
     rawExternalPct: poolData?.weeklyExternalUsedPct,
-    showSafetyReview: !isPending && !useCustomWeekly && Boolean(showSafetyMonitor),
+    showSafetyReview: !isPending && !useCustomWeekly,
     rawSafetyReviewPct: poolData?.weeklySafetyReviewUsedPct,
     metaEl: refs.metaWk,
     trackEl: refs.trackWk,
@@ -481,7 +478,7 @@ export function quotaPoolRowSig(item, idx) {
   const cWk = item.poolData?.cycleWeekly;
   const est = item.poolData?.rateEstimate;
   const fw = item.fallbackWeekly;
-  return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showSafetyMonitor)}:${item.quotaDisplayMode || 'used'}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
+  return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${item.quotaDisplayMode || 'used'}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
 }
 
 /**
@@ -1031,11 +1028,9 @@ export const QuotaPoolsWidget = defineComponent({
 
       const quotas = data.quotas || {};
       const showReserved = data.settings?.experimentalQuotaReservation !== false;
-      const showSafetyMonitor = data.settings?.enableSafetyMonitor === true;
       const effTick = Number.isFinite(minuteTick) ? minuteTick : Math.floor(Date.now() / 30000);
       const poolItems = buildQuotaPoolItems(quotas, effTick, {
         showReserved,
-        showSafetyMonitor,
         quotaDisplayMode,
       });
       const hasExternal = poolItems.some((item) => {

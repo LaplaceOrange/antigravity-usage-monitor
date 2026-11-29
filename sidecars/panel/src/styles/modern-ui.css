@@ -257,7 +257,6 @@ html[data-standalone="true"][data-modern-ui="true"] .app-shell {
 [data-modern-ui="true"] .status-tag.state-synced,
 [data-modern-ui="true"] .status-tag.state-warn,
 [data-modern-ui="true"] .safety-monitor-panel .status-tag.state-danger,
-[data-modern-ui="true"] .safety-monitor-advice,
 [data-modern-ui="true"] .endpoint-ssh-badge,
 [data-modern-ui="true"] .update-badge-btn,
 [data-modern-ui="true"] .wm-update-btn,
@@ -1121,7 +1120,8 @@ html[data-standalone="true"][data-modern-ui="true"] .app-shell {
 [data-modern-ui="true"] .turn-prompt-tip,
 [data-modern-ui="true"] .step-anomaly-tip,
 [data-modern-ui="true"] .quota-rate-popover,
-:host([data-modern-ui="true"]) .quota-rate-popover {
+:host([data-modern-ui="true"]) .quota-rate-popover,
+[data-modern-ui="true"] .safety-help-popover {
   border: none;
   background: var(--modern-surface-card);
   box-shadow: var(--shadow-popover);

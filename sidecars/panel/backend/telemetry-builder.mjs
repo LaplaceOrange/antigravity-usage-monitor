@@ -28,7 +28,6 @@ import {
   loadSettings,
   localSummaryMemo,
   lsRuntimeEndpoint,
-  normalizeEnableSafetyMonitor,
   roundMetric,
   saveJson,
 } from './config.mjs';
@@ -55,7 +54,12 @@ import { getCloudStatus, getPricingPhaseEpoch, pricingCatalogRevision } from './
 import { getFxStatus } from './fx-rates.mjs';
 import { buildOfficialQuotaPools } from './quota-pools.mjs';
 import { recordAccountQuotaSnapshot } from './account-quota-history.mjs';
-import { refreshSafetyMonitorTelemetry } from './safety-monitor-scanner.mjs';
+import {
+  SM_DAY_MS,
+  SM_RETENTION_MS,
+  refreshSafetyMonitorTelemetry,
+  summarizeSafetyMonitorForRange,
+} from './safety-monitor-scanner.mjs';
 import { updatePoolQuotaReservationEstimates } from './quota-reservation.mjs';
 import { getDefaultCloudCodeProxyStatus } from './cloudcode-proxy.mjs';
 import { getEffectiveHostTheme } from './host-theme-store.mjs';
@@ -2119,9 +2123,7 @@ export async function buildTelemetryPayloadInternal(
               .slice(0, 32);
 
   const nowMs = Date.now();
-  const safetyMonitorEnabled = normalizeEnableSafetyMonitor(settings?.enableSafetyMonitor);
-  const safetyMonitorSnapshot =
-    !isRemote && safetyMonitorEnabled ? refreshSafetyMonitorTelemetry({ nowMs }) : null;
+  const safetyMonitorSnapshot = !isRemote ? refreshSafetyMonitorTelemetry({ nowMs }) : null;
 
   updatePoolQuotaReservationEstimates({
     endpointId,
@@ -2509,14 +2511,22 @@ export async function buildTelemetryPayloadInternal(
   });
 
   const hasSafetyMonitorData = Boolean(
-    safetyMonitorEnabled &&
-      safetyMonitorSnapshot &&
+    safetyMonitorSnapshot &&
       (safetyMonitorSnapshot.hasActiveSources ||
         (safetyMonitorSnapshot.window5h?.flashLiteCalls || 0) > 0 ||
         (safetyMonitorSnapshot.window5h?.heavyCalls || 0) > 0 ||
         (safetyMonitorSnapshot.window24h?.flashLiteCalls || 0) > 0 ||
-        (safetyMonitorSnapshot.window24h?.heavyCalls || 0) > 0)
+        (safetyMonitorSnapshot.window24h?.heavyCalls || 0) > 0 ||
+        (safetyMonitorSnapshot.window7d?.flashLiteCalls || 0) > 0 ||
+        (safetyMonitorSnapshot.window7d?.heavyCalls || 0) > 0)
   );
+  const selectedSafetyRange = hasSafetyMonitorData
+    ? summarizeSafetyMonitorForRange(
+        safetyMonitorSnapshot,
+        { key: selectedWindow.key, startMs: trendStartMs, endMs: trendEndMs },
+        nowMs
+      )
+    : null;
 
   const finalPayload = {
     timestamp: new Date().toISOString(),
@@ -2536,10 +2546,13 @@ export async function buildTelemetryPayloadInternal(
           safetyMonitor: {
             scannedAtMs: safetyMonitorSnapshot.scannedAtMs,
             sourceCount: safetyMonitorSnapshot.sourceCount,
+            retentionDays: Math.round(SM_RETENTION_MS / SM_DAY_MS),
             window5h: safetyMonitorSnapshot.window5h,
             window24h: safetyMonitorSnapshot.window24h,
+            window7d: safetyMonitorSnapshot.window7d,
             lastHeavyEventAtMs: safetyMonitorSnapshot.lastHeavyEventAtMs,
             lastFallbackAtMs: safetyMonitorSnapshot.lastFallbackAtMs,
+            last429AtMs: safetyMonitorSnapshot.last429AtMs,
             alerts: safetyMonitorSnapshot.alerts,
           },
         }
@@ -2630,6 +2643,7 @@ export async function buildTelemetryPayloadInternal(
       sourcesBreakdown,
       topConversations: enrichTopConversationTitles(topConversations, conversations),
       topWorkspaces: enrichTopWorkspaces(topWorkspaces, conversations),
+      ...(selectedSafetyRange ? { safetyRange: selectedSafetyRange } : {}),
       monthlyYear: currentYear,
       monthlySeries,
     },
@@ -2691,6 +2705,7 @@ export async function buildTelemetryPayloadInternal(
         quotaWeekBucket,
         poolsWeeklySummary,
       },
+      safetyMonitorSnapshot: hasSafetyMonitorData ? safetyMonitorSnapshot : null,
       aggContext: {
         cycleAnchors,
         isCustomWeeklyMode,
@@ -3042,14 +3057,22 @@ function tryBuildFastConsumptionPayload(filterOpts = {}) {
   const endpoint = filterOpts?.endpoint && filterOpts.endpoint.isRemote ? filterOpts.endpoint : null;
   const snap = resolveValidFastSnapshot(endpoint);
   if (!snap) return null;
+  const nowMs = Date.now();
   const agg = aggregateSelectedWindowUsage({
     filterOpts,
     ...snap.aggContext,
     endpoint,
   });
+  const safetyRange = snap.safetyMonitorSnapshot
+    ? summarizeSafetyMonitorForRange(
+        snap.safetyMonitorSnapshot,
+        { key: agg.selectedWindow.key, startMs: agg.trendStartMs, endMs: agg.trendEndMs },
+        nowMs
+      )
+    : null;
   return {
     scope: 'consumption',
-    timestamp: new Date().toISOString(),
+    timestamp: new Date(nowMs).toISOString(),
     endpoint: snap.basePayload.endpoint,
     uiBundleVersion: snap.basePayload.uiBundleVersion || computeRuntimeCodeVersion(),
     usageRevision: agg.usageRevision,
@@ -3073,6 +3096,7 @@ function tryBuildFastConsumptionPayload(filterOpts = {}) {
         snap.sessions?.conversations
       ),
       topWorkspaces: enrichTopWorkspaces(agg.topWorkspaces, snap.sessions?.conversations),
+      ...(safetyRange ? { safetyRange } : {}),
     },
     modelBreakdown: agg.modelBreakdown,
   };
@@ -3082,12 +3106,24 @@ function tryBuildConsumptionPresetsPayload(filterOpts = {}) {
   const endpoint = filterOpts?.endpoint && filterOpts.endpoint.isRemote ? filterOpts.endpoint : null;
   const snap = resolveValidFastSnapshot(endpoint);
   if (!snap) return null;
+  const nowMs = Date.now();
   const bundle = aggregateConsumptionPresetBundle({
     ...snap.aggContext,
     endpoint,
   });
   const enrichedRanges = {};
   for (const [rangeKey, entry] of Object.entries(bundle.ranges || {})) {
+    const safetyRange = snap.safetyMonitorSnapshot
+      ? summarizeSafetyMonitorForRange(
+          snap.safetyMonitorSnapshot,
+          {
+            key: entry?.selectedRange?.key || rangeKey,
+            startMs: entry?.selectedRange?.startMs || 0,
+            endMs: entry?.selectedRange?.endMs || 0,
+          },
+          nowMs
+        )
+      : null;
     enrichedRanges[rangeKey] = {
       ...entry,
       topConversations: enrichTopConversationTitles(
@@ -3095,11 +3131,12 @@ function tryBuildConsumptionPresetsPayload(filterOpts = {}) {
         snap.sessions?.conversations
       ),
       topWorkspaces: enrichTopWorkspaces(entry?.topWorkspaces, snap.sessions?.conversations),
+      ...(safetyRange ? { safetyRange } : {}),
     };
   }
   return {
     scope: 'consumption-presets',
-    timestamp: new Date().toISOString(),
+    timestamp: new Date(nowMs).toISOString(),
     endpoint: snap.basePayload.endpoint,
     uiBundleVersion: snap.basePayload.uiBundleVersion || computeRuntimeCodeVersion(),
     usageRevision: bundle.usageRevision,
