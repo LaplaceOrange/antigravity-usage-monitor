@@ -1926,6 +1926,13 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
       'Direct capsule drag does not spam settings API before pointerup'
     );
     mockDocument.dispatchEvent({ type: 'pointerup', clientX: 210, clientY: 24 });
+    // Real browsers dispatch a synthetic click immediately after pointerup; verify the 140ms suppressor consumes it cleanly
+    previewCapsuleSlots[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.equal(
+      strCanvasMenuEl.hasAttribute('hidden'),
+      true,
+      'Post-drag synthetic click is suppressed without opening CanvasSlotMenu'
+    );
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(previewCapsuleBar.classList.contains('is-dragging-capsule'), false);
     assert.deepEqual(
