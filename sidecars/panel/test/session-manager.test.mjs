@@ -238,14 +238,14 @@ test('agy Hub behind an unknown value-taking flag is never reported as not runni
   const ideAndCli = { desktop: false, cli: true, ide_legacy: true };
   const cli = { desktop: false, cli: true, ide_legacy: false };
   for (const [cmd, expected] of [
-    // 无法分辨 `/Users/me/proj` 是 `--add-dir` 的取值还是 CLI 提示词：两端都按运行中处理
+    // Ambiguous token after an unknown flag: mark both Hub target and CLI running
     ['agy --add-dir /Users/me/proj --hub --app_data_dir=antigravity', desktopAndCli],
     ['agy --log-level debug --hub --app_data_dir antigravity-ide', ideAndCli],
     ['agy --verbose explain --hub --app_data_dir=antigravity', desktopAndCli],
-    // 没有 --hub，或 Hub 指向 CLI 自己的存储时仍然只是 CLI
+    // No --hub, or Hub targeting CLI storage itself
     ['agy --add-dir /Users/me/proj', cli],
     ['agy --add-dir /Users/me/proj --hub --app_data_dir=antigravity-cli', cli],
-    // 不紧跟在 flag 后面的词是确定的提示词
+    // Leading positional argument is unambiguously a CLI prompt
     ['agy explain --add-dir /Users/me/proj --hub --app_data_dir=antigravity', cli],
   ]) {
     assert.deepEqual(classifyRunningClientsFromProcesses([{ name: 'agy', cmd }]), expected, cmd);

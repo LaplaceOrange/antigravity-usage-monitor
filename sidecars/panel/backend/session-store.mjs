@@ -670,7 +670,7 @@ function readAgyArgs(proc, cmdNorm, exeNorm) {
   if (Array.isArray(proc.argv)) {
     return proc.argv.slice(1).map((arg) => arg.replace(/\\/g, '/').toLowerCase());
   }
-  // ps can flatten argv[0] even when the executable path contains spaces.
+  // ps 输出中含空格的可执行路径可能无引号，优先按 exeNorm 前缀剥离 argv[0]
   let args = cmdNorm.trim();
   if (exeNorm && args.startsWith(exeNorm + ' ')) {
     args = args.slice(exeNorm.length);
@@ -682,10 +682,8 @@ function readAgyArgs(proc, cmdNorm, exeNorm) {
 }
 
 /**
- * 判定一个 `agy` 进程占用了哪些客户端存储。
- *
- * 命令行有歧义时（`--hub` 之前出现了可能只是未知 flag 取值的词）同时返回 Hub 所属客户端与 CLI：
- * 运行守卫宁可多拦一次删除，也不能把正在运行的 Hub 漏判成未运行。
+ * 判定 `agy` 进程占用的客户端存储。
+ * 若 `--hub` 前存在未知选项值与位置参数歧义，保守同时返回对应 Hub 客户端与 `cli`。
  *
  * @returns {Array<'desktop'|'cli'|'ide_legacy'>}
  */
@@ -791,7 +789,7 @@ export function classifyRunningClientsFromProcesses(processes = []) {
       continue;
     }
 
-    // 2. CLI 主进程；`agy --hub --app_data_dir=<store>` 是对应存储的 Hub 守护进程，按其声明的存储归属
+    // 2. CLI 主进程或各端 `agy --hub` 守护进程
     if (name === 'agy' || name === 'antigravity-cli') {
       for (const owner of resolveAgyOwners(proc, cmdNorm, exeNorm)) state[owner] = true;
       continue;
