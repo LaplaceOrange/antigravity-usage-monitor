@@ -666,6 +666,79 @@ export function isForkSession({ parentConversationId = '', nestingDepth = 0, isS
 // 跨平台按客户端进程守卫
 // ---------------------------------------------------------------------------
 
+function readAgyArgs(proc, cmdNorm, exeNorm) {
+  if (Array.isArray(proc.argv)) {
+    return proc.argv.slice(1).map((arg) => arg.replace(/\\/g, '/').toLowerCase());
+  }
+  // ps 输出中含空格的可执行路径可能无引号，优先按 exeNorm 前缀剥离 argv[0]
+  let args = cmdNorm.trim();
+  if (exeNorm && args.startsWith(exeNorm + ' ')) {
+    args = args.slice(exeNorm.length);
+  } else if (!args.startsWith('-')) {
+    args = args.replace(/^(?:"[^"]*"|'[^']*'|\S+)\s*/, '');
+  }
+  const words = args.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) || [];
+  return words.map((word) => word.replace(/["']/g, ''));
+}
+
+/**
+ * 判定 `agy` 进程占用的客户端存储。
+ * 若 `--hub` 前存在未知选项值与位置参数歧义，保守同时返回对应 Hub 客户端与 `cli`。
+ *
+ * @returns {Array<'desktop'|'cli'|'ide_legacy'>}
+ */
+function resolveAgyOwners(proc, cmdNorm, exeNorm) {
+  const argv = readAgyArgs(proc, cmdNorm, exeNorm);
+  let hub = false;
+  let dir = '';
+  let ambiguous = false;
+  let mayBeOptionValue = false;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--') break;
+    if (!hub && !arg.startsWith('-')) {
+      // ps 会把单个目录参数中的空格原样输出，后续单词仍可能属于同一个值。
+      if (!mayBeOptionValue) return ['cli'];
+      ambiguous = true;
+      mayBeOptionValue = proc.argsFlattened === true;
+      continue;
+    }
+    if (/^(?:--print|-p)(?:=|$)/.test(arg)) return ['cli'];
+    if (/^--(?:hub[-_]port|http[-_]port|csrf[-_]token)$/.test(arg)) {
+      i++;
+      mayBeOptionValue = false;
+      continue;
+    }
+    if (arg === '--hub') hub = true;
+    if (arg === '--app_data_dir' || arg.startsWith('--app_data_dir=')) {
+      dir = arg === '--app_data_dir' ? argv[++i] || '' : arg.slice('--app_data_dir='.length);
+      if (!Array.isArray(proc.argv) && dir.includes('/')) {
+        while (i + 1 < argv.length && !argv[i + 1].startsWith('-')) dir += ' ' + argv[++i];
+      }
+      mayBeOptionValue = false;
+      continue;
+    }
+    mayBeOptionValue = !hub && (proc.argsFlattened === true || !arg.includes('='));
+  }
+  if (hub) {
+    const leaf = dir.replace(/\/+$/, '').split('/').pop();
+    const owner = leaf === 'antigravity' ? 'desktop' : leaf === 'antigravity-ide' ? 'ide_legacy' : '';
+    if (owner) return ambiguous ? [owner, 'cli'] : [owner];
+  }
+  return ['cli'];
+}
+
+function needsCmdlineDisambiguation(procName) {
+  const n = String(procName || '');
+  return (
+    n.startsWith('language_server') ||
+    n === 'agentapi' ||
+    n.startsWith('agentapi-') ||
+    n === 'agy' ||
+    n === 'antigravity-cli'
+  );
+}
+
 function normalizeProcName(rawName, rawExe) {
   const fromName = String(rawName || '').trim();
   const fromExe = String(rawExe || '').trim();
@@ -677,7 +750,7 @@ function normalizeProcName(rawName, rawExe) {
  * 纯函数：根据进程快照列表精准归类本机三个 Antigravity 客户端的运行状态。
  * 严格排除 Usage Monitor 插件自身进程，避免误将面板守护进程判定为桌面端运行中。
  *
- * @param {Array<{ name?: string, exe?: string, cmd?: string }>} processes
+ * @param {Array<{ name?: string, exe?: string, cmd?: string, argv?: string[], argsFlattened?: boolean }>} processes
  * @returns {{ desktop: boolean, cli: boolean, ide_legacy: boolean }}
  */
 export function classifyRunningClientsFromProcesses(processes = []) {
@@ -716,9 +789,9 @@ export function classifyRunningClientsFromProcesses(processes = []) {
       continue;
     }
 
-    // 2. CLI 主进程
+    // 2. CLI 主进程或各端 `agy --hub` 守护进程
     if (name === 'agy' || name === 'antigravity-cli') {
-      state.cli = true;
+      for (const owner of resolveAgyOwners(proc, cmdNorm, exeNorm)) state[owner] = true;
       continue;
     }
 
@@ -789,7 +862,7 @@ const WIN_WMI_ARGS = [
   '-NoProfile',
   '-NonInteractive',
   '-Command',
-  "Get-CimInstance Win32_Process -Filter \"Name LIKE 'language_server%' OR Name LIKE 'agentapi%'\" | Select-Object Name,ExecutablePath,CommandLine | ConvertTo-Json -Compress",
+  "Get-CimInstance Win32_Process -Filter \"Name LIKE 'language_server%' OR Name LIKE 'agentapi%' OR Name = 'agy.exe' OR Name = 'antigravity-cli.exe'\" | Select-Object Name,ExecutablePath,CommandLine | ConvertTo-Json -Compress",
 ];
 
 function parseWmiProcessRows(raw) {
@@ -817,18 +890,14 @@ function parseTasklistCsvRows(csv) {
 
 function mergeTasklistWithWmiRows(taskRows, detailedLsRows) {
   if (!Array.isArray(detailedLsRows) || detailedLsRows.length === 0) return taskRows;
-  const nonLsRows = taskRows.filter((r) => {
-    const n = normalizeProcName(r.name, '');
-    return !(n.startsWith('language_server') || n === 'agentapi' || n.startsWith('agentapi-'));
-  });
-  return [...nonLsRows, ...detailedLsRows];
+  // 仅替换 WMI 确实返回了详情的进程名，避免 WMI 部分受阻时丢掉 tasklist 已看到的进程
+  const detailedNames = new Set(detailedLsRows.map((r) => normalizeProcName(r.name, r.exe)));
+  const keptRows = taskRows.filter((r) => !detailedNames.has(normalizeProcName(r.name, '')));
+  return [...keptRows, ...detailedLsRows];
 }
 
 function needsLsDisambiguation(taskRows) {
-  return taskRows.some((r) => {
-    const n = normalizeProcName(r.name, '');
-    return n.startsWith('language_server') || n === 'agentapi' || n.startsWith('agentapi-');
-  });
+  return taskRows.some((r) => needsCmdlineDisambiguation(normalizeProcName(r.name, '')));
 }
 
 function enumerateWindowsWmiDisambiguation() {
@@ -947,40 +1016,70 @@ async function enumerateWindowsProcessesAsync() {
   return parseWmiProcessRows(stdout);
 }
 
-function parsePosixPsRows(raw) {
-  const rows = [];
+const POSIX_PS_COMM_ARGS = ['-axww', '-o', 'pid=', '-o', 'comm='];
+const POSIX_PS_ARGS_ARGS = ['-axww', '-o', 'pid=', '-o', 'args='];
+
+function parsePosixPidColumn(raw) {
+  const byPid = new Map();
   for (const line of String(raw || '').split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    const spaceIdx = trimmed.search(/\s/);
-    if (spaceIdx < 0) {
-      rows.push({ name: basename(trimmed), exe: trimmed, cmd: trimmed });
-    } else {
-      const comm = trimmed.slice(0, spaceIdx).trim();
-      const args = trimmed.slice(spaceIdx + 1).trim();
-      rows.push({ name: basename(comm), exe: comm, cmd: args });
+    const m = line.match(/^\s*(\d+)\s+(.*\S)\s*$/);
+    if (m) byPid.set(m[1], m[2]);
+  }
+  return byPid;
+}
+
+/**
+ * 合并 `ps -o pid=,comm=` 与 `ps -o pid=,args=` 两份快照。
+ *
+ * 不能在一次 `ps -o comm=,args=` 里同时取两列：macOS 上非末列的 comm 会被截断为 16 个字符，
+ * 且可执行路径本身可能含空格（如 `Antigravity Helper (Renderer)`），按首个空白切分会得到错误的进程名。
+ *
+ * @param {string} commRaw
+ * @param {string} argsRaw
+ * @returns {Array<{ name: string, exe: string, cmd: string, argsFlattened: boolean }>}
+ */
+export function parsePosixPsSnapshots(commRaw, argsRaw) {
+  const commByPid = parsePosixPidColumn(commRaw);
+  const argsByPid = parsePosixPidColumn(argsRaw);
+  const rows = [];
+  for (const pid of new Set([...commByPid.keys(), ...argsByPid.keys()])) {
+    const comm = commByPid.get(pid) || '';
+    const args = argsByPid.get(pid) || '';
+    const firstArg = args.split(/\s+/)[0] || '';
+    let exe = comm || firstArg;
+    // Linux 的 comm 只是最长 15 字符的短名：argv[0] 与之吻合时改用更完整的 argv[0]
+    if (comm && !comm.includes('/') && firstArg && basename(firstArg).startsWith(comm)) {
+      exe = firstArg;
     }
+    if (!exe) continue;
+    rows.push({ name: basename(exe), exe, cmd: args || comm, argsFlattened: true });
   }
   return rows;
 }
 
 function enumeratePosixPsProcesses() {
-  const raw = execFileSync('ps', ['-axo', 'comm=,args='], {
+  const opts = {
     encoding: 'utf8',
     timeout: 3500,
     maxBuffer: 8 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'ignore'],
-  });
-  return parsePosixPsRows(raw);
+  };
+  const commRaw = execFileSync('ps', POSIX_PS_COMM_ARGS, opts);
+  const argsRaw = execFileSync('ps', POSIX_PS_ARGS_ARGS, opts);
+  return parsePosixPsSnapshots(commRaw, argsRaw);
 }
 
 async function enumeratePosixPsProcessesAsync() {
-  const { stdout } = await execFileAsync('ps', ['-axo', 'comm=,args='], {
+  const opts = {
     encoding: 'utf8',
     timeout: 3500,
     maxBuffer: 8 * 1024 * 1024,
-  });
-  return parsePosixPsRows(stdout);
+  };
+  const [commRes, argsRes] = await Promise.all([
+    execFileAsync('ps', POSIX_PS_COMM_ARGS, opts),
+    execFileAsync('ps', POSIX_PS_ARGS_ARGS, opts),
+  ]);
+  return parsePosixPsSnapshots(commRes.stdout, argsRes.stdout);
 }
 
 function enumerateLinuxProcProcesses() {
@@ -989,22 +1088,21 @@ function enumerateLinuxProcProcesses() {
   for (const pid of entries) {
     if (!/^\d+$/.test(pid)) continue;
     let exe = '';
-    let cmd = '';
+    let argv = [];
     try {
-      exe = readlinkSync(`/proc/${pid}/exe`);
+      exe = readlinkSync(`/proc/${pid}/exe`).replace(/ \(deleted\)$/, '');
     } catch {
       // 权限不足时忽略 exe
     }
     try {
       const rawCmd = readFileSync(`/proc/${pid}/cmdline`);
-      cmd = rawCmd.toString('utf8').replace(/\0+/g, ' ').trim();
+      argv = rawCmd.toString('utf8').split('\0');
+      if (argv.at(-1) === '') argv.pop();
     } catch {
       // 进程可能已退出
     }
-    if (!exe && !cmd) continue;
-    const firstArg = cmd.split(/\s+/)[0] || '';
-    const name = basename(exe || firstArg);
-    rows.push({ name, exe, cmd });
+    if (!exe && !argv[0]) continue;
+    rows.push({ name: basename(exe || argv[0]), exe, argv, cmd: argv.join(' ') });
   }
   return rows;
 }
