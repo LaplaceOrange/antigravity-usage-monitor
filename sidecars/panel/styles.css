@@ -5778,6 +5778,15 @@ html[data-standalone="true"] .app-shell {
   background: color-mix(in srgb, var(--metric-danger) 22%, transparent);
 }
 
+.data-table tbody tr.is-safety-light:not(.is-anomaly-warn):not(.is-anomaly-danger):not(.is-compaction):not(.is-reverted) td:first-child > :not(.agent-badge):not(.turn-rail) {
+  color: var(--metric-warn);
+}
+
+.data-table tbody tr.is-safety-heavy:not(.is-anomaly-warn):not(.is-anomaly-danger):not(.is-compaction):not(.is-reverted) td:first-child > :not(.agent-badge):not(.turn-rail) {
+  color: var(--metric-danger);
+  font-weight: 600;
+}
+
 .step-anomaly-tip {
   position: absolute;
   z-index: 46;

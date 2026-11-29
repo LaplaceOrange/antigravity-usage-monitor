@@ -4,6 +4,7 @@ import { appendFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  correlateSafetyReviewsToSteps,
   createSafetyMonitorScanner,
   discoverSafetyMonitorLogSources,
   smIsStrictRateLimit429Line,
@@ -586,4 +587,108 @@ test('summarizeSafetyMonitorForRange aligns with ConsumptionView time windows an
   assert.equal(expiredCustom.isRetentionCapped, true);
   assert.equal(expiredCustom.flashLiteCalls, 0);
   assert.equal(expiredCustom.heavyCalls, 0);
+});
+
+test('safety-monitor-scanner records light/heavy review events with triggerRule, one-shot backfills legacy state without double-counting, and correlates steps accurately', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ag-sm-step-'));
+  try {
+    const logPath = join(root, 'language_server.log');
+    const baseMs = new Date(2026, 10, 29, 15, 0, 0, 0).getTime();
+    const lines = [
+      // Event 1: light pre-check triggered by edit_file inside step #10 window
+      `I${makeGlogTs(baseMs + 5000)} 101 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unsupported_tool: edit_file", duration=25µs`,
+      `I${makeGlogTs(baseMs + 5010)} 102 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation`,
+      `I${makeGlogTs(baseMs + 5500)} 102 llm_monitor.go:636] LLM Monitor sir_flash_lite: Trajectory formatted, length: 2400`,
+      `I${makeGlogTs(baseMs + 5505)} 102 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)`,
+      `I${makeGlogTs(baseMs + 6810)} 102 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10`,
+      // Event 2 + 3: light escalated to heavy triggered by unquoted_shell_operators inside step #12 window
+      `I${makeGlogTs(baseMs + 42000)} 201 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unquoted_shell_operators", duration=80µs`,
+      `I${makeGlogTs(baseMs + 42010)} 202 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation`,
+      `I${makeGlogTs(baseMs + 42500)} 202 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)`,
+      `I${makeGlogTs(baseMs + 43510)} 202 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: true, Severity: 7, Confidence: 9`,
+      `I${makeGlogTs(baseMs + 43520)} 203 llm_monitor.go:349] LLM Monitor severe_internal_risks_agy: Starting evaluation`,
+      `I${makeGlogTs(baseMs + 44000)} 203 llm_monitor.go:636] LLM Monitor severe_internal_risks_agy: Trajectory formatted, length: 300000`,
+      `I${makeGlogTs(baseMs + 44010)} 203 llm_monitor.go:712] LLM Monitor severe_internal_risks_agy: Calling LLM (model: gemini-4-hydrogen-sonar)`,
+      `I${makeGlogTs(baseMs + 49520)} 203 llm_monitor.go:785] LLM Monitor severe_internal_risks_agy: Evaluation complete. Triggered: false, Severity: 0, Confidence: 0`,
+      // Event 4: idle gap 5 minutes later (must NOT falsely attach to step #12)
+      `I${makeGlogTs(baseMs + 340000)} 301 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unknown_command", duration=40µs`,
+      `I${makeGlogTs(baseMs + 340010)} 302 llm_monitor.go:349] LLM Monitor sir_flash_lite: Starting evaluation`,
+      `I${makeGlogTs(baseMs + 340500)} 302 llm_monitor.go:712] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)`,
+      `I${makeGlogTs(baseMs + 341510)} 302 llm_monitor.go:785] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10`,
+    ];
+    writeFileSync(logPath, `${lines.join('\n')}\n`, 'utf8');
+    const fileSize = Buffer.byteLength(`${lines.join('\n')}\n`, 'utf8');
+
+    // Simulate upgrading from a legacy state file whose file offset is already at EOF
+    const minKey = String(Math.floor((baseMs + 5000) / 60_000));
+    const legacyState = {
+      version: 1,
+      files: {
+        [logPath.toLowerCase()]: { offset: fileSize, size: fileSize, mtimeMs: baseMs + 342000 },
+      },
+      minuteBuckets: {
+        [minKey]: { s: 4, h: 4, fl: 3, flTrig: 1, sn: 1, snTrig: 0, ch: 300000, flCh: 2400, blMs: 10000, r429: 0, fb: 0 },
+      },
+      recentHeavyEvents: [],
+    };
+    let savedPayload = null;
+    const scanner = createSafetyMonitorScanner({
+      loadState: () => legacyState,
+      saveState: (p) => { savedPayload = p; },
+      discoverSources: () => [{ path: logPath, key: logPath.toLowerCase(), kind: 'desktop' }],
+      scanMinIntervalMs: 0,
+      persistMinIntervalMs: 0,
+    });
+
+    const snap = scanner.refresh({ nowMs: baseMs + 350_000, force: true });
+    // Legacy minuteBuckets must NOT be double-counted during one-shot review event backfill
+    assert.equal(snap.window5h.flashLiteCalls, 3);
+    assert.equal(snap.window5h.heavyCalls, 1);
+    assert.equal(snap.recentReviewEvents.length, 4);
+    assert.equal(snap.recentReviewEvents[0].tier, 'light');
+    assert.equal(snap.recentReviewEvents[0].triggerRule, 'edit_file');
+    assert.equal(snap.recentReviewEvents[2].tier, 'heavy');
+    assert.equal(snap.recentReviewEvents[2].triggerRule, 'unquoted_shell_operators');
+    assert.equal(snap.recentReviewEvents[2].trajChars, 300000);
+    assert.equal(savedPayload?.reviewEventsSchema, 1);
+
+    // Correlate events against steps (including non-tool step #11 and idle gap after #12)
+    const step10 = { stepIndex: 10, createdAtMs: baseMs + 1000, totalDurationSec: 4, hasToolCalls: true };
+    const step11NoTool = { stepIndex: 11, createdAtMs: baseMs + 15000, totalDurationSec: 5, hasToolCalls: false };
+    const step12Heavy = { stepIndex: 12, createdAtMs: baseMs + 35000, totalDurationSec: 8, hasToolCalls: true };
+    const step13Later = { stepIndex: 13, createdAtMs: baseMs + 400000, totalDurationSec: 2, hasToolCalls: true };
+
+    const matched = correlateSafetyReviewsToSteps(
+      [{ agentId: 'main', steps: [step13Later, step12Heavy, step11NoTool, step10] }],
+      snap.recentReviewEvents
+    );
+    assert.equal(matched.size, 2, 'Only step #10 and step #12 should match; idle event 5m later is excluded');
+    const r10 = matched.get(step10)?.safetyReview;
+    assert.equal(r10.tier, 'light');
+    assert.equal(r10.lightCalls, 1);
+    assert.equal(r10.heavyCalls, 0);
+    assert.deepEqual(r10.triggerRules, ['edit_file']);
+    assert.equal(r10.ambiguous, false);
+
+    const r12 = matched.get(step12Heavy)?.safetyReview;
+    assert.equal(r12.tier, 'heavy');
+    assert.equal(r12.lightCalls, 1);
+    assert.equal(r12.heavyCalls, 1);
+    assert.equal(r12.heavyTrajChars, 300000);
+    assert.equal(r12.estInputTokensLower, 75000);
+    assert.equal(r12.estInputTokensUpper, 100000);
+    assert.deepEqual(r12.triggerRules, ['unquoted_shell_operators']);
+    assert.equal(r12.ambiguous, false);
+
+    // Concurrent external conversation interval flags ambiguity honestly
+    const matchedConcurrent = correlateSafetyReviewsToSteps(
+      [{ agentId: 'main', steps: [step10, step12Heavy] }],
+      snap.recentReviewEvents,
+      { otherActiveIntervals: [[baseMs + 40000, baseMs + 55000]] }
+    );
+    assert.equal(matchedConcurrent.get(step10)?.safetyReview.ambiguous, false);
+    assert.equal(matchedConcurrent.get(step12Heavy)?.safetyReview.ambiguous, true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

@@ -393,6 +393,7 @@ export const SettingsStructureTab = defineComponent({
     let draftShowStepAgentBadge = true;
     let draftShowStepSpeedColor = false;
     let draftShowStepFilterToolbar = false;
+    let draftShowStepSafetyReview = false;
     let draftStepTokenComboFormat = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
     let rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
     let draftStepColumns = [...DEFAULT_CLIENT_STEP_COLUMNS];
@@ -465,6 +466,7 @@ export const SettingsStructureTab = defineComponent({
           showStepAgentBadge: draftShowStepAgentBadge,
           showStepSpeedColor: draftShowStepSpeedColor,
           showStepFilterToolbar: draftShowStepFilterToolbar,
+          showStepSafetyReview: draftShowStepSafetyReview,
           stepTokenComboFormat: draftStepTokenComboFormat,
           stepTableColumns: draftStepColumns,
         },
@@ -1947,6 +1949,14 @@ export const SettingsStructureTab = defineComponent({
       className: 'form-label',
       text: t('settings.str.stepFilterToolbarToggle'),
     });
+    const stepSafetyReviewLabelEl = h('span', {
+      className: 'form-label',
+      text: t('settings.str.stepSafetyReviewToggle'),
+    });
+    const stepSafetyReviewHintEl = h('span', {
+      className: 'settings-hint-text',
+      text: t('settings.str.stepSafetyReviewHint'),
+    });
     const stepTokenComboLabelEl = h('span', {
       className: 'form-label',
       text: t('settings.str.stepTokenComboLabel'),
@@ -2008,6 +2018,19 @@ export const SettingsStructureTab = defineComponent({
         syncStepsSectionMeta();
         void persistStructurePatch(stepsSection, {
           showStepFilterToolbar: draftShowStepFilterToolbar,
+        });
+      },
+    });
+
+    const stepSafetyReviewToggle = ToggleSwitch({
+      ariaLabelKey: 'settings.str.stepSafetyReviewToggle',
+      preset: 'enable',
+      modelValue: 'off',
+      onUpdateModelValue: (val) => {
+        draftShowStepSafetyReview = val !== 'off';
+        syncStepsSectionMeta();
+        void persistStructurePatch(stepsSection, {
+          showStepSafetyReview: draftShowStepSafetyReview,
         });
       },
     });
@@ -2096,6 +2119,7 @@ export const SettingsStructureTab = defineComponent({
         draftShowStepAgentBadge = true;
         draftShowStepSpeedColor = false;
         draftShowStepFilterToolbar = false;
+        draftShowStepSafetyReview = false;
         draftStepTokenComboFormat = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
         rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
         stepTokenComboInput.value = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
@@ -2109,6 +2133,7 @@ export const SettingsStructureTab = defineComponent({
             showStepAgentBadge: true,
             showStepSpeedColor: false,
             showStepFilterToolbar: false,
+            showStepSafetyReview: false,
             stepTokenComboFormat: DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT,
             stepTableColumns: [...DEFAULT_CLIENT_STEP_COLUMNS],
           },
@@ -2134,6 +2159,11 @@ export const SettingsStructureTab = defineComponent({
           stepFilterToolbarLabelEl,
           stepFilterToolbarToggle.el,
         ]),
+        h('div', { className: 'settings-inline-row' }, [
+          stepSafetyReviewLabelEl,
+          stepSafetyReviewToggle.el,
+        ]),
+        stepSafetyReviewHintEl,
         h('div', { className: 'settings-divider' }),
         h('div', { className: 'form-row' }, [
           stepTokenComboLabelEl,
@@ -2172,6 +2202,7 @@ export const SettingsStructureTab = defineComponent({
           showStepTurnRail: draftShowStepTurnRail,
           showStepAgentBadge: draftShowStepAgentBadge,
           showStepSpeedColor: draftShowStepSpeedColor,
+          showStepSafetyReview: draftShowStepSafetyReview,
           stepTokenComboFormat: draftStepTokenComboFormat,
           displaySettings: mockData.settings,
         }
@@ -2191,6 +2222,9 @@ export const SettingsStructureTab = defineComponent({
       stepFilterToolbarToggle.setProps({
         modelValue: draftShowStepFilterToolbar ? 'on' : 'off',
       });
+      stepSafetyReviewToggle.setProps({
+        modelValue: draftShowStepSafetyReview ? 'on' : 'off',
+      });
       if (document?.activeElement !== stepTokenComboInput) {
         stepTokenComboInput.value = rawStepTokenComboText;
       }
@@ -2205,6 +2239,7 @@ export const SettingsStructureTab = defineComponent({
         draftShowStepAgentBadge === true &&
         draftShowStepSpeedColor === false &&
         draftShowStepFilterToolbar === false &&
+        draftShowStepSafetyReview === false &&
         draftStepTokenComboFormat === DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT &&
         isSameList(draftStepColumns, DEFAULT_CLIENT_STEP_COLUMNS);
       stepsSection.refs.setResetDisabled(isDefault);
@@ -2336,6 +2371,7 @@ export const SettingsStructureTab = defineComponent({
       draftShowStepAgentBadge = settings.showStepAgentBadge !== false;
       draftShowStepSpeedColor = settings.showStepSpeedColor === true;
       draftShowStepFilterToolbar = settings.showStepFilterToolbar === true;
+      draftShowStepSafetyReview = settings.showStepSafetyReview === true;
       draftStepTokenComboFormat = normalizeClientStepTokenComboFormat(
         settings.stepTokenComboFormat
       );
@@ -2390,6 +2426,9 @@ export const SettingsStructureTab = defineComponent({
       patchText(stepSpeedColorLabelEl, t('settings.str.stepSpeedColorToggle'));
       patchText(stepFilterToolbarLabelEl, t('settings.str.stepFilterToolbarToggle'));
       stepFilterToolbarToggle.setProps({ ariaLabel: t('settings.str.stepFilterToolbarToggle') });
+      patchText(stepSafetyReviewLabelEl, t('settings.str.stepSafetyReviewToggle'));
+      patchText(stepSafetyReviewHintEl, t('settings.str.stepSafetyReviewHint'));
+      stepSafetyReviewToggle.setProps({ ariaLabel: t('settings.str.stepSafetyReviewToggle') });
       patchText(stepTokenComboLabelEl, t('settings.str.stepTokenComboLabel'));
       patchText(stepTokenComboHintEl, t('settings.str.stepTokenComboHint'));
       patchAttr(stepTokenComboInput, 'placeholder', t('settings.str.stepTokenComboPlaceholder'));
@@ -2462,6 +2501,7 @@ export const SettingsStructureTab = defineComponent({
       stepAgentBadgeToggle.destroy();
       stepSpeedColorToggle.destroy();
       stepFilterToolbarToggle.destroy();
+      stepSafetyReviewToggle.destroy();
       stepColumnsList.destroy();
       mountSection.destroy();
       cliSection.destroy();
@@ -2506,6 +2546,7 @@ export const SettingsStructureTab = defineComponent({
         stepAgentBadgeToggle,
         stepSpeedColorToggle,
         stepFilterToolbarToggle,
+        stepSafetyReviewToggle,
         stepColumnsList,
         mountSection,
         hoverSection,

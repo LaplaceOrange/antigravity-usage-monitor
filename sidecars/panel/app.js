@@ -2536,6 +2536,21 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'steps.compactionAnomalyHint': '该步骤同时为系统自动压缩步骤',
 'steps.revertedStepTitle': '#{step} · 已回退',
 'steps.revertedDetailHint': '该步骤已在对话中撤销回退，实际消耗的 Token 和费用仍计入统计',
+'steps.safetyStepLightTitle': '第 {step} 步 · 轻量预检',
+'steps.safetyStepHeavyTitle': '第 {step} 步 · 深度复审',
+'steps.safetyBlockedSub': '耗时 {dur}',
+'steps.safetyBreakdownLabel': '审查构成',
+'steps.safetyLightCount': '轻量 ×{count}',
+'steps.safetyHeavyCount': '深度 ×{count}',
+'steps.safetyEstInputLabel': '复审估算',
+'steps.safetyTriggerLabel': '触发规则',
+'steps.safetyThrottleLabel': '限流 / 降级',
+'steps.safetyFallbackCount': '降级 ×{count}',
+'steps.safetyRuleShellOps': 'Shell 运算符',
+'steps.safetyRuleUnknownCmd': '非常规命令',
+'steps.safetyAmbiguousHint': '多会话并发时段，按时间窗估算关联',
+'steps.safetyAmbiguousShort': '并发时段估算',
+'steps.safetyInlineLabel': '后台安全审查',
 'steps.revertedAlsoHint': '该步骤已在对话中撤销回退（用量仍计入统计）',
 'steps.timingStepTitle': '#{step} · 耗时拆解',
 'steps.timingTotalSub': '总计 {sec}',
@@ -3050,6 +3065,8 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.stepAgentBadgeToggle': '主/子代理标识',
 'settings.str.stepSpeedColorToggle': '输出速度多色分级',
 'settings.str.stepFilterToolbarToggle': '搜索及诊断筛选栏',
+'settings.str.stepSafetyReviewToggle': '步序安全审查标记',
+'settings.str.stepSafetyReviewHint': '将受后台安全审查步序的首列文字以橙/红着色并支持悬停查看详情（仅本机生效，并发时段按时间窗估算）',
 'settings.str.stepTokenComboLabel': '自定义 Token 组合格式',
 'settings.str.stepTokenComboPlaceholder': '例如 context:new:cache 或 in:out:cache',
 'settings.str.stepTokenComboHint': '可用字段：context(上下文)、in/new(新输入)、out(输出)、cache(缓存)、think(思考)、reply(正文)、total(总计)，以 : 或 / 分隔（1~4 项）',
@@ -3841,6 +3858,21 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "steps.compactionAnomalyHint": "該步驟同時為系統自動壓縮步驟",
 "steps.revertedStepTitle": "#{step} · 已回退",
 "steps.revertedDetailHint": "該步驟已在對話中復原回退，實際消耗的 Token 與費用仍計入統計",
+"steps.safetyStepLightTitle": "第 {step} 步 · 輕量預檢",
+"steps.safetyStepHeavyTitle": "第 {step} 步 · 深度複審",
+"steps.safetyBlockedSub": "耗時 {dur}",
+"steps.safetyBreakdownLabel": "審查構成",
+"steps.safetyLightCount": "輕量 ×{count}",
+"steps.safetyHeavyCount": "深度 ×{count}",
+"steps.safetyEstInputLabel": "複審估算",
+"steps.safetyTriggerLabel": "觸發規則",
+"steps.safetyThrottleLabel": "限流 / 降級",
+"steps.safetyFallbackCount": "降級 ×{count}",
+"steps.safetyRuleShellOps": "Shell 運算子",
+"steps.safetyRuleUnknownCmd": "非常規指令",
+"steps.safetyAmbiguousHint": "多會話並發時段，按時間窗估算關聯",
+"steps.safetyAmbiguousShort": "並發時段估算",
+"steps.safetyInlineLabel": "背景安全審查",
 "steps.revertedAlsoHint": "該步驟已在對話中復原回退（用量仍計入統計）",
 "steps.timingStepTitle": "#{step} · 耗時拆解",
 "steps.timingTotalSub": "總計 {sec}",
@@ -4348,6 +4380,8 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.stepAgentBadgeToggle": "主/子代理標記",
 "settings.str.stepSpeedColorToggle": "輸出速度多色分級",
 "settings.str.stepFilterToolbarToggle": "搜尋與篩選列",
+"settings.str.stepSafetyReviewToggle": "步序安全審查標記",
+"settings.str.stepSafetyReviewHint": "將受背景安全審查步序的首欄文字以橘/紅著色並支援懸停查看詳情（僅本機生效，並發時段按時間窗估算）",
 "settings.str.stepTokenComboLabel": "自訂 Token 組合格式",
 "settings.str.stepTokenComboPlaceholder": "例如 context:new:cache 或 in:out:cache",
 "settings.str.stepTokenComboHint": "可用欄位：context(上下文)、in/new(新輸入)、out(輸出)、cache(快取)、think(思考)、reply(內文)、total(總計)，以 : 或 / 分隔（1–4 項）",
@@ -5147,6 +5181,21 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'steps.compactionAnomalyHint': 'This step is also an auto-compaction step',
 'steps.revertedStepTitle': '#{step} · Reverted',
 'steps.revertedDetailHint': 'Reverted via conversation undo; consumed tokens and cost remain in usage totals',
+'steps.safetyStepLightTitle': 'Step #{step} · Light Pre-check',
+'steps.safetyStepHeavyTitle': 'Step #{step} · Deep Review',
+'steps.safetyBlockedSub': 'Blocked {dur}',
+'steps.safetyBreakdownLabel': 'Reviews',
+'steps.safetyLightCount': 'Light ×{count}',
+'steps.safetyHeavyCount': 'Deep ×{count}',
+'steps.safetyEstInputLabel': 'Est. input',
+'steps.safetyTriggerLabel': 'Trigger',
+'steps.safetyThrottleLabel': '429 / Fallback',
+'steps.safetyFallbackCount': 'Fallback ×{count}',
+'steps.safetyRuleShellOps': 'Shell operators',
+'steps.safetyRuleUnknownCmd': 'Unknown command',
+'steps.safetyAmbiguousHint': 'Estimated by time window during concurrent sessions',
+'steps.safetyAmbiguousShort': 'Concurrent est.',
+'steps.safetyInlineLabel': 'Safety review',
 'steps.revertedAlsoHint': 'This step was reverted via conversation undo (usage retained in totals)',
 'steps.timingStepTitle': '#{step} · Timing Breakdown',
 'steps.timingTotalSub': 'Total {sec}',
@@ -5661,6 +5710,8 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.str.stepAgentBadgeToggle': 'Main/Sub Agent Badge',
 'settings.str.stepSpeedColorToggle': 'Speed Multi-Color',
 'settings.str.stepFilterToolbarToggle': 'Search & Filter Bar',
+'settings.str.stepSafetyReviewToggle': 'Safety Review Markers',
+'settings.str.stepSafetyReviewHint': 'Color the first column orange/red on reviewed steps with hover details (local only; time-window matched during concurrency)',
 'settings.str.stepTokenComboLabel': 'Custom Token Combo Format',
 'settings.str.stepTokenComboPlaceholder': 'e.g. context:new:cache or in:out:cache',
 'settings.str.stepTokenComboHint': 'Tokens: context, in/new, out, cache, think, reply, total — separated by : or / (1–4 items)',
@@ -6452,6 +6503,21 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "steps.compactionAnomalyHint": "このステップは自動圧縮ステップでもあります",
 "steps.revertedStepTitle": "#{step} · 巻き戻し済み",
 "steps.revertedDetailHint": "会話の取り消しで巻き戻されましたが、消費したトークンと費用は集計に残ります",
+"steps.safetyStepLightTitle": "ステップ #{step} · 軽量プレチェック",
+"steps.safetyStepHeavyTitle": "ステップ #{step} · 詳細レビュー",
+"steps.safetyBlockedSub": "所要 {dur}",
+"steps.safetyBreakdownLabel": "審査内訳",
+"steps.safetyLightCount": "軽量 ×{count}",
+"steps.safetyHeavyCount": "詳細 ×{count}",
+"steps.safetyEstInputLabel": "入力推定",
+"steps.safetyTriggerLabel": "トリガー規則",
+"steps.safetyThrottleLabel": "429 / フォールバック",
+"steps.safetyFallbackCount": "フォールバック ×{count}",
+"steps.safetyRuleShellOps": "Shell 演算子",
+"steps.safetyRuleUnknownCmd": "未登録コマンド",
+"steps.safetyAmbiguousHint": "複数セッション並行時のため時間枠で推定紐付け",
+"steps.safetyAmbiguousShort": "並行時推定",
+"steps.safetyInlineLabel": "バックグラウンド安全審査",
 "steps.revertedAlsoHint": "このステップは取り消しで巻き戻されました（使用量は集計に含まれます）",
 "steps.timingStepTitle": "#{step} · 所要時間内訳",
 "steps.timingTotalSub": "合計 {sec}",
@@ -6959,6 +7025,8 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.stepAgentBadgeToggle": "メイン/サブ識別バッジ",
 "settings.str.stepSpeedColorToggle": "速度の多段階カラー表示",
 "settings.str.stepFilterToolbarToggle": "検索・診断フィルタバー",
+"settings.str.stepSafetyReviewToggle": "安全審査マーカー",
+"settings.str.stepSafetyReviewHint": "審査対象のステップ先頭列をオレンジ/赤で色分けしホバー詳細を表示（ローカルのみ・並行時は時間枠で推定）",
 "settings.str.stepTokenComboLabel": "カスタムトークン複合形式",
 "settings.str.stepTokenComboPlaceholder": "例: context:new:cache または in:out:cache",
 "settings.str.stepTokenComboHint": "項目：context, in/new, out, cache, think, reply, total を : または / で区切り（1〜4 項目）",
@@ -7745,6 +7813,21 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "steps.compactionAnomalyHint": "이 단계는 자동 컨텍스트 압축 단계이기도 합니다",
 "steps.revertedStepTitle": "#{step} · 되돌림됨",
 "steps.revertedDetailHint": "대화 실행 취소로 되돌려졌으며 소비된 토큰과 비용은 합계에 유지됩니다",
+"steps.safetyStepLightTitle": "단계 #{step} · 경량 사전검사",
+"steps.safetyStepHeavyTitle": "단계 #{step} · 심층 검토",
+"steps.safetyBlockedSub": "소요 {dur}",
+"steps.safetyBreakdownLabel": "검토 구성",
+"steps.safetyLightCount": "경량 ×{count}",
+"steps.safetyHeavyCount": "심층 ×{count}",
+"steps.safetyEstInputLabel": "입력 추정",
+"steps.safetyTriggerLabel": "트리거 규칙",
+"steps.safetyThrottleLabel": "429 / 폴백",
+"steps.safetyFallbackCount": "폴백 ×{count}",
+"steps.safetyRuleShellOps": "Shell 연산자",
+"steps.safetyRuleUnknownCmd": "미등록 명령",
+"steps.safetyAmbiguousHint": "다중 세션 동시 실행 구간으로 시간 창 기준 추정",
+"steps.safetyAmbiguousShort": "동시 구간 추정",
+"steps.safetyInlineLabel": "백그라운드 안전 검토",
 "steps.revertedAlsoHint": "대화 실행 취소로 되돌려진 단계입니다 (사용량은 합계에 유지됨)",
 "steps.timingStepTitle": "#{step} · 소요 시간 분석",
 "steps.timingTotalSub": "총 {sec}",
@@ -8252,6 +8335,8 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.stepAgentBadgeToggle": "메인/서브 에이전트 배지",
 "settings.str.stepSpeedColorToggle": "속도 다중 색상 표시",
 "settings.str.stepFilterToolbarToggle": "검색 및 필터 바",
+"settings.str.stepSafetyReviewToggle": "안전 검토 마커",
+"settings.str.stepSafetyReviewHint": "검토된 단계의 첫 열 텍스트를 주황/빨강으로 표시하고 호버 상세 제공(로컬 전용 · 동시 실행 시 시간 창 추정)",
 "settings.str.stepTokenComboLabel": "사용자 지정 토큰 조합 형식",
 "settings.str.stepTokenComboPlaceholder": "예: context:new:cache 또는 in:out:cache",
 "settings.str.stepTokenComboHint": "사용 가능 토큰: context(컨텍스트), in/new(신규 입력), out(출력), cache(캐시), think(추론), reply(응답), total(합계) — : 또는 / 로 구분 (1~4개)",
@@ -9038,6 +9123,21 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "steps.compactionAnomalyHint": "Dieser Schritt ist ebenfalls ein Auto-Komprimierungsschritt",
 "steps.revertedStepTitle": "#{step} · Rückgängig gemacht",
 "steps.revertedDetailHint": "Im Verlauf rückgängig gemacht; verbrauchte Tokens und Kosten bleiben in den Gesamtsummen",
+"steps.safetyStepLightTitle": "Schritt #{step} · Vorprüfung",
+"steps.safetyStepHeavyTitle": "Schritt #{step} · Tiefenprüfung",
+"steps.safetyBlockedSub": "Blockiert {dur}",
+"steps.safetyBreakdownLabel": "Prüfungen",
+"steps.safetyLightCount": "Leicht ×{count}",
+"steps.safetyHeavyCount": "Tief ×{count}",
+"steps.safetyEstInputLabel": "Gesch. Eingabe",
+"steps.safetyTriggerLabel": "Auslöser",
+"steps.safetyThrottleLabel": "429 / Fallback",
+"steps.safetyFallbackCount": "Fallback ×{count}",
+"steps.safetyRuleShellOps": "Shell-Operatoren",
+"steps.safetyRuleUnknownCmd": "Unbekannter Befehl",
+"steps.safetyAmbiguousHint": "Zeitfenster-Schätzung bei parallelen Sitzungen",
+"steps.safetyAmbiguousShort": "Parallele Schätzung",
+"steps.safetyInlineLabel": "Sicherheitsprüfung",
 "steps.revertedAlsoHint": "Im Verlauf rückgängig gemacht (Nutzung bleibt in den Summen)",
 "steps.timingStepTitle": "#{step} · Zeitaufschlüsselung",
 "steps.timingTotalSub": "Gesamt {sec}",
@@ -9545,6 +9645,8 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.str.stepAgentBadgeToggle": "Haupt-/Subagent-Badge",
 "settings.str.stepSpeedColorToggle": "Tempo-Farbabstufung",
 "settings.str.stepFilterToolbarToggle": "Such- & Filterleiste",
+"settings.str.stepSafetyReviewToggle": "Sicherheitsprüfungs-Marker",
+"settings.str.stepSafetyReviewHint": "Färbt die erste Spalte geprüfter Schritte orange/rot mit Hover-Details (nur lokal; Zeitfenster-Schätzung bei Parallelität)",
 "settings.str.stepTokenComboLabel": "Eigenes Token-Komboformat",
 "settings.str.stepTokenComboPlaceholder": "z. B. context:new:cache oder in:out:cache",
 "settings.str.stepTokenComboHint": "Tokens: context, in/new, out, cache, think, reply, total — getrennt durch : oder / (1–4 Werte)",
@@ -10331,6 +10433,21 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "steps.compactionAnomalyHint": "Cette étape est également un auto-compactage",
 "steps.revertedStepTitle": "#{step} · Annulée",
 "steps.revertedDetailHint": "Annulée dans la conversation ; les tokens et coûts consommés restent comptabilisés",
+"steps.safetyStepLightTitle": "Étape #{step} · Pré-contrôle",
+"steps.safetyStepHeavyTitle": "Étape #{step} · Audit approfondi",
+"steps.safetyBlockedSub": "Bloqué {dur}",
+"steps.safetyBreakdownLabel": "Contrôles",
+"steps.safetyLightCount": "Léger ×{count}",
+"steps.safetyHeavyCount": "Approfondi ×{count}",
+"steps.safetyEstInputLabel": "Entrée est.",
+"steps.safetyTriggerLabel": "Déclencheur",
+"steps.safetyThrottleLabel": "429 / Repli",
+"steps.safetyFallbackCount": "Repli ×{count}",
+"steps.safetyRuleShellOps": "Opérateurs Shell",
+"steps.safetyRuleUnknownCmd": "Commande inconnue",
+"steps.safetyAmbiguousHint": "Estimation par fenêtre temporelle (sessions concurrentes)",
+"steps.safetyAmbiguousShort": "Est. concurrente",
+"steps.safetyInlineLabel": "Audit de sécurité",
 "steps.revertedAlsoHint": "Étape annulée dans la conversation (consommation conservée dans les totaux)",
 "steps.timingStepTitle": "#{step} · Répartition des durées",
 "steps.timingTotalSub": "Total {sec}",
@@ -10838,6 +10955,8 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.str.stepAgentBadgeToggle": "Badge Agent princ./sous-agent",
 "settings.str.stepSpeedColorToggle": "Couleurs multi-niveaux vitesse",
 "settings.str.stepFilterToolbarToggle": "Barre recherche & filtres",
+"settings.str.stepSafetyReviewToggle": "Marqueurs d'audit de sécurité",
+"settings.str.stepSafetyReviewHint": "Colore la première colonne en orange/rouge pour les étapes contrôlées avec détails au survol (local uniquement ; estimation temporelle en parallèle)",
 "settings.str.stepTokenComboLabel": "Format combo Token personnalisé",
 "settings.str.stepTokenComboPlaceholder": "ex. context:new:cache ou in:out:cache",
 "settings.str.stepTokenComboHint": "Tokens : context, in/new, out, cache, think, reply, total — séparés par : ou / (1–4 éléments)",
@@ -11637,6 +11756,21 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'steps.compactionAnomalyHint': 'Bước này đồng thời là bước tự động nén',
 'steps.revertedStepTitle': '#{step} · Đã hoàn tác',
 'steps.revertedDetailHint': 'Đã hoàn tác trong hội thoại; token và chi phí đã tiêu thụ vẫn tính vào tổng',
+'steps.safetyStepLightTitle': 'Bước #{step} · Kiểm tra nhẹ',
+'steps.safetyStepHeavyTitle': 'Bước #{step} · Kiểm tra sâu',
+'steps.safetyBlockedSub': 'Chặn {dur}',
+'steps.safetyBreakdownLabel': 'Chi tiết kiểm tra',
+'steps.safetyLightCount': 'Nhẹ ×{count}',
+'steps.safetyHeavyCount': 'Sâu ×{count}',
+'steps.safetyEstInputLabel': 'Ước tính đầu vào',
+'steps.safetyTriggerLabel': 'Quy tắc kích hoạt',
+'steps.safetyThrottleLabel': '429 / Hạ cấp',
+'steps.safetyFallbackCount': 'Hạ cấp ×{count}',
+'steps.safetyRuleShellOps': 'Toán tử Shell',
+'steps.safetyRuleUnknownCmd': 'Lệnh lạ',
+'steps.safetyAmbiguousHint': 'Ước tính theo khung thời gian khi nhiều phiên chạy song song',
+'steps.safetyAmbiguousShort': 'Ước tính song song',
+'steps.safetyInlineLabel': 'Kiểm tra an toàn',
 'steps.revertedAlsoHint': 'Bước này đã được hoàn tác (vẫn giữ số liệu trong tổng)',
 'steps.timingStepTitle': '#{step} · Chi tiết thời gian',
 'steps.timingTotalSub': 'Tổng {sec}',
@@ -12151,6 +12285,8 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.str.stepAgentBadgeToggle': 'Nhãn Agent chính/phụ',
 'settings.str.stepSpeedColorToggle': 'Tô màu tốc độ',
 'settings.str.stepFilterToolbarToggle': 'Thanh tìm kiếm & lọc',
+'settings.str.stepSafetyReviewToggle': 'Đánh dấu kiểm tra an toàn',
+'settings.str.stepSafetyReviewHint': 'Tô màu cam/đỏ cột đầu tiên cho bước bị kiểm tra kèm chi tiết khi di chuột (chỉ cục bộ; ước tính theo khung giờ khi song song)',
 'settings.str.stepTokenComboLabel': 'Định dạng gộp Token tùy chỉnh',
 'settings.str.stepTokenComboPlaceholder': 'vd: context:new:cache hoặc in:out:cache',
 'settings.str.stepTokenComboHint': 'Các từ khóa: context, in/new, out, cache, think, reply, total — ngăn cách bằng : hoặc / (1–4 mục)',
@@ -14336,7 +14472,7 @@ return { defineComponent };
 })();
 
 // --- src/core/formatters.js ---
-const { formatShortMonthName, formatShortWeekdayName, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, speedReasonText, formatAnomalyKindLabel, formatAnomalyTagText, resolveModelAnomalySummary, formatStepAnomalyInlineSummary, buildStepAnomalyDiagnostic, buildStepCompactionDiagnostic, buildStepRevertedDiagnostic, formatTimingDetailSec, hasStepTimingData, buildStepTimingDiagnostic, buildModelAnomalyDiagnostic, sampleSummary, formatCountdown, formatCompactDateTime, formatElapsedSec, stripVendorModelPrefix, resolveModelDisplayInfo, mergeModelsByDisplayName, getAgentBadgeClass, formatQuotaPoolLabel, formatAgentBadgeText, formatAgentLabel, formatConversationMeta, formatLiveActivityLabel, formatLiveActivityDetail, getTaskStepsSignature, formatLiveTaskStepsProgress, getCanonicalModelColorSeed, resolveDeterministicModelColor, buildDeterministicModelColorMap } = (() => {
+const { formatShortMonthName, formatShortWeekdayName, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, speedReasonText, formatAnomalyKindLabel, formatAnomalyTagText, resolveModelAnomalySummary, formatStepAnomalyInlineSummary, buildStepAnomalyDiagnostic, buildStepCompactionDiagnostic, buildStepRevertedDiagnostic, hasStepSafetyReview, buildStepSafetyReviewDiagnostic, buildStepSafetyReviewInlineRow, formatTimingDetailSec, hasStepTimingData, buildStepTimingDiagnostic, buildModelAnomalyDiagnostic, sampleSummary, formatCountdown, formatCompactDateTime, formatElapsedSec, stripVendorModelPrefix, resolveModelDisplayInfo, mergeModelsByDisplayName, getAgentBadgeClass, formatQuotaPoolLabel, formatAgentBadgeText, formatAgentLabel, formatConversationMeta, formatLiveActivityLabel, formatLiveActivityDetail, getTaskStepsSignature, formatLiveTaskStepsProgress, getCanonicalModelColorSeed, resolveDeterministicModelColor, buildDeterministicModelColorMap } = (() => {
 const LOCALE_MONTH_SHORT = Object.freeze({
 'en-US': Object.freeze(['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']),
 'vi-VN': Object.freeze(['Th1','Th2','Th3','Th4','Th5','Th6','Th7','Th8','Th9','Th10','Th11','Th12']),
@@ -14777,6 +14913,115 @@ danger: false,
 ],
 hint: '',
 severity: 'reverted',
+};
+}
+function formatStepSafetyDuration(rawMs){
+const ms = Math.max(0,Number(rawMs)|| 0);
+if(ms === 0)return '0s';
+if(ms < 1000)return `${Math.round(ms)}ms`;
+const totalSec = ms / 1000;
+if(totalSec < 60)return `${Number(totalSec.toFixed(1))}s`;
+const mins = Math.floor(totalSec / 60);
+const remSec = Math.round(totalSec % 60);
+return remSec > 0 ? `${mins}m ${remSec}s` : `${mins}m`;
+}
+function formatStepSafetyTriggerRule(rule){
+const clean = String(rule || '').trim();
+if(!clean)return '';
+if(clean === 'unquoted_shell_operators')return t('steps.safetyRuleShellOps');
+if(clean === 'unknown_command')return t('steps.safetyRuleUnknownCmd');
+return clean;
+}
+function formatStepSafetyCountsText(sr){
+const light = Math.max(0,Number(sr?.lightCalls)|| 0);
+const heavy = Math.max(0,Number(sr?.heavyCalls)|| 0);
+const parts =[];
+if(heavy > 0)parts.push(t('steps.safetyHeavyCount',{count: heavy}));
+if(light > 0)parts.push(t('steps.safetyLightCount',{count: light}));
+return parts.join(' · ');
+}
+function hasStepSafetyReview(st,enabled = true){
+if(enabled !== true)return false;
+const sr = st?.safetyReview;
+return Boolean(sr &&(Number(sr.lightCalls)> 0 || Number(sr.heavyCalls)> 0));
+}
+function buildStepSafetyReviewDiagnostic(st){
+if(!hasStepSafetyReview(st,true))return null;
+const sr = st.safetyReview;
+const isHeavy = sr.tier === 'heavy' || Number(sr.heavyCalls)> 0;
+const stepNum = Number(st.stepIndex ?? 0);
+const blockedMs = Math.max(0,Number(sr.blockedMs)|| 0);
+const rows =[
+{
+text: t('steps.safetyBreakdownLabel'),
+value: formatStepSafetyCountsText(sr),
+danger: isHeavy,
+},
+];
+const lowTok = Math.max(0,Number(sr.estInputTokensLower)|| 0);
+const highTok = Math.max(0,Number(sr.estInputTokensUpper)|| 0);
+if(isHeavy && highTok > 0){
+rows.push({
+text: t('steps.safetyEstInputLabel'),
+value: `~${formatTokens(lowTok)}–${formatTokens(highTok)}`,
+});
+}
+const rules = Array.isArray(sr.triggerRules)
+? sr.triggerRules.map(formatStepSafetyTriggerRule).filter(Boolean)
+:[];
+if(rules.length > 0){
+rows.push({
+text: t('steps.safetyTriggerLabel'),
+value: rules.join(' · '),
+});
+}
+const r429 = Math.max(0,Number(sr.rateLimit429Count)|| 0);
+const fb = Math.max(0,Number(sr.fallbackCount)|| 0);
+if(r429 > 0 || fb > 0){
+const statusParts =[];
+if(r429 > 0)statusParts.push(`429 ×${r429}`);
+if(fb > 0)statusParts.push(t('steps.safetyFallbackCount',{count: fb}));
+rows.push({
+text: t('steps.safetyThrottleLabel'),
+value: statusParts.join(' · '),
+danger: r429 > 0,
+});
+}
+return{
+title: isHeavy
+? t('steps.safetyStepHeavyTitle',{step: stepNum})
+: t('steps.safetyStepLightTitle',{step: stepNum}),
+sub: blockedMs > 0 ? t('steps.safetyBlockedSub',{dur: formatStepSafetyDuration(blockedMs)}): '',
+rows,
+hint: sr.ambiguous ? t('steps.safetyAmbiguousHint'): '',
+severity: isHeavy ? 'danger' : 'warn',
+};
+}
+function buildStepSafetyReviewInlineRow(st){
+if(!hasStepSafetyReview(st,true))return null;
+const sr = st.safetyReview;
+const isHeavy = sr.tier === 'heavy' || Number(sr.heavyCalls)> 0;
+const blockedMs = Math.max(0,Number(sr.blockedMs)|| 0);
+const countText = formatStepSafetyCountsText(sr);
+const valParts =[countText];
+if(blockedMs > 0)valParts.push(formatStepSafetyDuration(blockedMs));
+const detailParts =[];
+const lowTok = Math.max(0,Number(sr.estInputTokensLower)|| 0);
+const highTok = Math.max(0,Number(sr.estInputTokensUpper)|| 0);
+if(isHeavy && highTok > 0){
+detailParts.push(`~${formatTokens(lowTok)}–${formatTokens(highTok)}`);
+}
+const rules = Array.isArray(sr.triggerRules)
+? sr.triggerRules.map(formatStepSafetyTriggerRule).filter(Boolean)
+:[];
+if(rules.length > 0)detailParts.push(rules.join(' · '));
+if(sr.ambiguous)detailParts.push(t('steps.safetyAmbiguousShort'));
+return{
+text: t('steps.safetyInlineLabel'),
+value: valParts.filter(Boolean).join(' · '),
+detail: detailParts.join(' · '),
+mono: false,
+danger: isHeavy,
 };
 }
 function finiteNonNegativeSec(val){
@@ -15758,7 +16003,7 @@ colorMap.set(seed,formatRingSlotHsl(nat,shift));
 }
 return colorMap;
 }
-return { formatShortMonthName, formatShortWeekdayName, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, speedReasonText, formatAnomalyKindLabel, formatAnomalyTagText, resolveModelAnomalySummary, formatStepAnomalyInlineSummary, buildStepAnomalyDiagnostic, buildStepCompactionDiagnostic, buildStepRevertedDiagnostic, formatTimingDetailSec, hasStepTimingData, buildStepTimingDiagnostic, buildModelAnomalyDiagnostic, sampleSummary, formatCountdown, formatCompactDateTime, formatElapsedSec, stripVendorModelPrefix, resolveModelDisplayInfo, mergeModelsByDisplayName, getAgentBadgeClass, formatQuotaPoolLabel, formatAgentBadgeText, formatAgentLabel, formatConversationMeta, formatLiveActivityLabel, formatLiveActivityDetail, getTaskStepsSignature, formatLiveTaskStepsProgress, getCanonicalModelColorSeed, resolveDeterministicModelColor, buildDeterministicModelColorMap };
+return { formatShortMonthName, formatShortWeekdayName, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, speedReasonText, formatAnomalyKindLabel, formatAnomalyTagText, resolveModelAnomalySummary, formatStepAnomalyInlineSummary, buildStepAnomalyDiagnostic, buildStepCompactionDiagnostic, buildStepRevertedDiagnostic, hasStepSafetyReview, buildStepSafetyReviewDiagnostic, buildStepSafetyReviewInlineRow, formatTimingDetailSec, hasStepTimingData, buildStepTimingDiagnostic, buildModelAnomalyDiagnostic, sampleSummary, formatCountdown, formatCompactDateTime, formatElapsedSec, stripVendorModelPrefix, resolveModelDisplayInfo, mergeModelsByDisplayName, getAgentBadgeClass, formatQuotaPoolLabel, formatAgentBadgeText, formatAgentLabel, formatConversationMeta, formatLiveActivityLabel, formatLiveActivityDetail, getTaskStepsSignature, formatLiveTaskStepsProgress, getCanonicalModelColorSeed, resolveDeterministicModelColor, buildDeterministicModelColorMap };
 })();
 
 // --- src/core/stepInspector.js ---
@@ -16399,6 +16644,7 @@ boolField('showStepTurnRail',false),
 boolField('showStepAgentBadge',true),
 boolField('showStepSpeedColor',false),
 boolField('showStepFilterToolbar',false),
+boolField('showStepSafetyReview',false),
 normField('stepTokenComboFormat',normalizeStepTokenComboFormat),
 arrayField('stepTableColumns',normalizeStepTableColumns),
 normField('experimentalQuotaReservation',normalizeExperimentalQuotaReservation),
@@ -19122,6 +19368,7 @@ const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
 'enableWindowOverlay',
 'autoConfigureLaunch',
 'enableRemoteSshTelemetry',
+'showStepSafetyReview',
 ]);
 function makeConsumptionRangeCacheKey(
 range,
@@ -19633,6 +19880,9 @@ return false;
 if(Boolean(pSet?.showStepFilterToolbar)!== Boolean(nSet?.showStepFilterToolbar)){
 return false;
 }
+if(Boolean(pSet?.showStepSafetyReview)!== Boolean(nSet?.showStepSafetyReview)){
+return false;
+}
 if(
 normalizeClientQuotaDisplayMode(pSet?.quotaDisplayMode)!==
 normalizeClientQuotaDisplayMode(nSet?.quotaDisplayMode)
@@ -20008,6 +20258,7 @@ bs?.contextTokens !== as?.contextTokens ||
 bs?.cacheHitPct !== as?.cacheHitPct ||
 bs?.selectedSpeedReason !== as?.selectedSpeedReason ||
 bs?.anomalySig !== as?.anomalySig ||
+bs?.safetyReviewSig !== as?.safetyReviewSig ||
 bs?.turnIndex !== as?.turnIndex ||
 bs?.rootTurnIndex !== as?.rootTurnIndex ||
 bs?.isTurnStart !== as?.isTurnStart ||
@@ -20067,6 +20318,7 @@ before.contextTokens !== after.contextTokens ||
 before.cacheHitPct !== after.cacheHitPct ||
 before.selectedSpeedReason !== after.selectedSpeedReason ||
 before.anomalySig !== after.anomalySig ||
+before.safetyReviewSig !== after.safetyReviewSig ||
 before.turnIndex !== after.turnIndex ||
 before.rootTurnIndex !== after.rootTurnIndex ||
 before.isTurnStart !== after.isTurnStart ||
@@ -21034,6 +21286,9 @@ safePatch.showStepSpeedColor = Boolean(safePatch.showStepSpeedColor);
 if(Object.prototype.hasOwnProperty.call(safePatch,'showStepFilterToolbar')){
 safePatch.showStepFilterToolbar = Boolean(safePatch.showStepFilterToolbar);
 }
+if(Object.prototype.hasOwnProperty.call(safePatch,'showStepSafetyReview')){
+safePatch.showStepSafetyReview = Boolean(safePatch.showStepSafetyReview);
+}
 if(Object.prototype.hasOwnProperty.call(safePatch,'quotaDisplayMode')){
 safePatch.quotaDisplayMode = normalizeClientQuotaDisplayMode(safePatch.quotaDisplayMode);
 }
@@ -21340,6 +21595,8 @@ Object.prototype.hasOwnProperty.call(safePatch,'weeklyTokenBudget')||
 Object.prototype.hasOwnProperty.call(safePatch,'weeklyCostBudget')
 ){
 clearConsumptionRangeCache();
+clearConversationViewCache();
+} else if(Object.prototype.hasOwnProperty.call(safePatch,'showStepSafetyReview')){
 clearConversationViewCache();
 }
 if(needsTelemetryRecompute){
@@ -36983,7 +37240,13 @@ const badgeCandidates = cellCtx?.showAgentBadge ? new Set(): null;
 for(let i = 0;i < tableSteps.length;i++){
 const st = tableSteps[i];
 if(!st || typeof st !== 'object')continue;
-if(!hasBoldFirstCol &&(isCompactionStepItem(st)|| Number(st?.anomaly?.count)> 0)){
+if(
+!hasBoldFirstCol &&
+(isCompactionStepItem(st)||
+Number(st?.anomaly?.count)> 0 ||
+(hasStepSafetyReview(st,cellCtx?.showStepSafetyReview === true)&&
+(st?.safetyReview?.tier === 'heavy' || Number(st?.safetyReview?.heavyCalls)> 0)))
+){
 hasBoldFirstCol = true;
 }
 if(badgeCandidates){
@@ -37731,8 +37994,18 @@ st,
 displaySettings,
 hasStepAnomaly,
 isCompactionRow,
-isRevertedRow
+isRevertedRow,
+hasSafetyReview
 ){
+const appendSafetyRow =(diag)=>{
+if(!diag || !hasSafetyReview)return diag;
+const safetyRow = buildStepSafetyReviewInlineRow(st);
+if(!safetyRow)return diag;
+return{
+...diag,
+rows:[...(Array.isArray(diag.rows)? diag.rows :[]),safetyRow],
+};
+};
 if(hasStepAnomaly){
 const diag = buildStepAnomalyDiagnostic(st);
 if(diag){
@@ -37740,29 +38013,34 @@ const extraHints =[];
 if(diag.hint)extraHints.push(diag.hint);
 if(isCompactionRow)extraHints.push(t('steps.compactionAnomalyHint'));
 if(isRevertedRow)extraHints.push(t('steps.revertedAlsoHint'));
-if(extraHints.length > 0){
-return{
+const merged =
+extraHints.length > 0
+?{
 ...diag,
 hint: extraHints.join(' · '),
-};
 }
+: diag;
+return appendSafetyRow(merged);
 }
 return diag;
 }
 if(isCompactionRow){
 const diag = buildStepCompactionDiagnostic(st,displaySettings);
 if(diag && isRevertedRow){
-return{
+return appendSafetyRow({
 ...diag,
 hint: diag.hint
 ? `${diag.hint} · ${t('steps.revertedAlsoHint')}`
 : t('steps.revertedAlsoHint'),
-};
+});
 }
-return diag;
+return appendSafetyRow(diag);
 }
 if(isRevertedRow){
-return buildStepRevertedDiagnostic(st,displaySettings);
+return appendSafetyRow(buildStepRevertedDiagnostic(st,displaySettings));
+}
+if(hasSafetyReview){
+return buildStepSafetyReviewDiagnostic(st);
 }
 return null;
 }
@@ -38094,9 +38372,13 @@ const badgeSig = showAgentBadge
 : '';
 const stripeSig = isVirtualized ?(item.isStripeEven ? 'E' : 'O'): 'N';
 const anomalySig = st.anomalySig || '';
+const safetySig = hasStepSafetyReview(st,cellCtx.showStepSafetyReview === true)
+? st.safetyReviewSig ||
+`${st.safetyReview.tier}:${st.safetyReview.heavyCalls || 0}:${st.safetyReview.lightCalls || 0}:${st.safetyReview.blockedMs || 0}`
+: '';
 const compactSig = isCompactionStepItem(st)? 'C' : '';
 const revertedSig = st.isReverted ? 'R' : '';
-return `${locale}:${colOrderSig}:${stripeSig}:${badgeSig}:${anomalySig}:${compactSig}:${revertedSig}:${railActive}:${item.hasTurn}:${item.hasUp}:${item.hasDown}:${item.isStart}:${item.isLatest}:${item.prompt}:${parts}`;
+return `${locale}:${colOrderSig}:${stripeSig}:${badgeSig}:${anomalySig}:${safetySig}:${compactSig}:${revertedSig}:${railActive}:${item.hasTurn}:${item.hasUp}:${item.hasDown}:${item.isStart}:${item.isLatest}:${item.prompt}:${parts}`;
 },
 createRow:(item)=>{
 if(item.isSizer){
@@ -38337,7 +38619,13 @@ const isAnomalyDanger = Boolean(hasStepAnomaly && st.anomaly.severity === 'dange
 const isAnomalyWarn = Boolean(hasStepAnomaly && !isAnomalyDanger);
 const isCompactionRow = isCompactionStepItem(st);
 const isRevertedRow = Boolean(st?.isReverted);
-const hasRowTip = hasStepAnomaly || isCompactionRow || isRevertedRow;
+const hasSafetyReview = hasStepSafetyReview(st,cellCtx.showStepSafetyReview === true);
+const isSafetyHeavy = Boolean(
+hasSafetyReview &&
+(st.safetyReview?.tier === 'heavy' || Number(st.safetyReview?.heavyCalls)> 0)
+);
+const isSafetyLight = Boolean(hasSafetyReview && !isSafetyHeavy);
+const hasRowTip = hasStepAnomaly || isCompactionRow || isRevertedRow || hasSafetyReview;
 const rowDiagGetter = hasRowTip
 ?()=>
 buildStepRowDiagnostic(
@@ -38345,7 +38633,8 @@ st,
 cellCtx.displaySettings,
 hasStepAnomaly,
 isCompactionRow,
-isRevertedRow
+isRevertedRow,
+hasSafetyReview
 )
 : null;
 patchClasses(tr,{
@@ -38353,6 +38642,8 @@ patchClasses(tr,{
 'is-compaction': isCompactionRow,
 'is-anomaly-warn': isAnomalyWarn,
 'is-anomaly-danger': isAnomalyDanger,
+'is-safety-light': isSafetyLight,
+'is-safety-heavy': isSafetyHeavy,
 });
 if(hasRowTip){
 const anchorEl = firstTd || tr;
@@ -38515,6 +38806,7 @@ isMergedMultiAgents = false,
 showStepTurnRail = false,
 showStepAgentBadge = true,
 showStepSpeedColor = false,
+showStepSafetyReview = false,
 stepTokenComboFormat = undefined,
 displaySettings ={},
 allConversationSteps = null,
@@ -38536,6 +38828,7 @@ isMergedMultiAgents,
 showStepTurnRail,
 showStepAgentBadge,
 showStepSpeedColor,
+showStepSafetyReview,
 stepTokenComboFormat,
 displaySettings,
 allConversationSteps,
@@ -38619,7 +38912,7 @@ const effectiveTurnRail = Boolean(showStepTurnRail && !isCustomSorted);
 const normFontScale = fontScale ? normalizeClientFontScale(fontScale): '';
 const renderOptions = JSON.stringify([
 cascadeId,locale,colOrderSig,effectiveScopes,hasSubagents,isMergedMultiAgents,
-effectiveTurnRail,showStepAgentBadge,showStepSpeedColor,normTokenFmt,
+effectiveTurnRail,showStepAgentBadge,showStepSpeedColor,showStepSafetyReview,normTokenFmt,
 displaySettings.modelDisplayMode,displaySettings.showUpstreamModel,
 normFontScale,normSortKey,normSortDir,
 ]);
@@ -38647,6 +38940,7 @@ const cellCtx ={
 hasSubagents,
 showAgentBadge,
 showStepSpeedColor,
+showStepSafetyReview: showStepSafetyReview === true,
 stepTokenComboFormat: normTokenFmt,
 effectiveScopes,
 scopeSigKey: effectiveScopes.join(','),
@@ -40191,6 +40485,22 @@ isLatestTurn: true,
 isRootLatestTurn: true,
 turnPrompt: promptLatest,
 rootTurnPrompt: promptLatest,
+hasToolCalls: true,
+safetyReview:{
+tier: 'light',
+lightCalls: 1,
+heavyCalls: 0,
+blockedMs: 1850,
+heavyTrajChars: 0,
+estInputTokensLower: 0,
+estInputTokensUpper: 0,
+triggeredCount: 0,
+rateLimit429Count: 0,
+fallbackCount: 0,
+triggerRules:['edit_file'],
+ambiguous: false,
+},
+safetyReviewSig: 'L:0:1:1850:0:0:0:0:0:edit_file',
 },
 {
 stepIndex: 8,
@@ -40317,6 +40627,22 @@ isLatestTurn: false,
 isRootLatestTurn: false,
 turnPrompt: promptPrev,
 rootTurnPrompt: promptPrev,
+hasToolCalls: true,
+safetyReview:{
+tier: 'heavy',
+lightCalls: 1,
+heavyCalls: 1,
+blockedMs: 7400,
+heavyTrajChars: 301600,
+estInputTokensLower: 75400,
+estInputTokensUpper: 100533,
+triggeredCount: 0,
+rateLimit429Count: 0,
+fallbackCount: 0,
+triggerRules:['unquoted_shell_operators'],
+ambiguous: false,
+},
+safetyReviewSig: 'H:1:1:7400:301600:0:0:0:0:unquoted_shell_operators',
 },
 ];
 
@@ -45269,6 +45595,7 @@ let draftShowStepTurnRail = false;
 let draftShowStepAgentBadge = true;
 let draftShowStepSpeedColor = false;
 let draftShowStepFilterToolbar = false;
+let draftShowStepSafetyReview = false;
 let draftStepTokenComboFormat = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 let rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 let draftStepColumns =[...DEFAULT_CLIENT_STEP_COLUMNS];
@@ -45338,6 +45665,7 @@ showStepTurnRail: draftShowStepTurnRail,
 showStepAgentBadge: draftShowStepAgentBadge,
 showStepSpeedColor: draftShowStepSpeedColor,
 showStepFilterToolbar: draftShowStepFilterToolbar,
+showStepSafetyReview: draftShowStepSafetyReview,
 stepTokenComboFormat: draftStepTokenComboFormat,
 stepTableColumns: draftStepColumns,
 },
@@ -46764,6 +47092,14 @@ const stepFilterToolbarLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.stepFilterToolbarToggle'),
 });
+const stepSafetyReviewLabelEl = h('span',{
+className: 'form-label',
+text: t('settings.str.stepSafetyReviewToggle'),
+});
+const stepSafetyReviewHintEl = h('span',{
+className: 'settings-hint-text',
+text: t('settings.str.stepSafetyReviewHint'),
+});
 const stepTokenComboLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.stepTokenComboLabel'),
@@ -46821,6 +47157,18 @@ draftShowStepFilterToolbar = val !== 'off';
 syncStepsSectionMeta();
 void persistStructurePatch(stepsSection,{
 showStepFilterToolbar: draftShowStepFilterToolbar,
+});
+},
+});
+const stepSafetyReviewToggle = ToggleSwitch({
+ariaLabelKey: 'settings.str.stepSafetyReviewToggle',
+preset: 'enable',
+modelValue: 'off',
+onUpdateModelValue:(val)=>{
+draftShowStepSafetyReview = val !== 'off';
+syncStepsSectionMeta();
+void persistStructurePatch(stepsSection,{
+showStepSafetyReview: draftShowStepSafetyReview,
 });
 },
 });
@@ -46905,6 +47253,7 @@ draftShowStepTurnRail = false;
 draftShowStepAgentBadge = true;
 draftShowStepSpeedColor = false;
 draftShowStepFilterToolbar = false;
+draftShowStepSafetyReview = false;
 draftStepTokenComboFormat = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 stepTokenComboInput.value = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
@@ -46918,6 +47267,7 @@ showStepTurnRail: false,
 showStepAgentBadge: true,
 showStepSpeedColor: false,
 showStepFilterToolbar: false,
+showStepSafetyReview: false,
 stepTokenComboFormat: DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT,
 stepTableColumns:[...DEFAULT_CLIENT_STEP_COLUMNS],
 },
@@ -46943,6 +47293,11 @@ h('div',{className: 'settings-inline-row'},[
 stepFilterToolbarLabelEl,
 stepFilterToolbarToggle.el,
 ]),
+h('div',{className: 'settings-inline-row'},[
+stepSafetyReviewLabelEl,
+stepSafetyReviewToggle.el,
+]),
+stepSafetyReviewHintEl,
 h('div',{className: 'settings-divider'}),
 h('div',{className: 'form-row'},[
 stepTokenComboLabelEl,
@@ -46980,6 +47335,7 @@ isMergedMultiAgents: true,
 showStepTurnRail: draftShowStepTurnRail,
 showStepAgentBadge: draftShowStepAgentBadge,
 showStepSpeedColor: draftShowStepSpeedColor,
+showStepSafetyReview: draftShowStepSafetyReview,
 stepTokenComboFormat: draftStepTokenComboFormat,
 displaySettings: mockData.settings,
 }
@@ -46998,6 +47354,9 @@ modelValue: draftShowStepSpeedColor ? 'on' : 'off',
 stepFilterToolbarToggle.setProps({
 modelValue: draftShowStepFilterToolbar ? 'on' : 'off',
 });
+stepSafetyReviewToggle.setProps({
+modelValue: draftShowStepSafetyReview ? 'on' : 'off',
+});
 if(document?.activeElement !== stepTokenComboInput){
 stepTokenComboInput.value = rawStepTokenComboText;
 }
@@ -47012,6 +47371,7 @@ draftShowStepTurnRail === false &&
 draftShowStepAgentBadge === true &&
 draftShowStepSpeedColor === false &&
 draftShowStepFilterToolbar === false &&
+draftShowStepSafetyReview === false &&
 draftStepTokenComboFormat === DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT &&
 isSameList(draftStepColumns,DEFAULT_CLIENT_STEP_COLUMNS);
 stepsSection.refs.setResetDisabled(isDefault);
@@ -47138,6 +47498,7 @@ draftShowStepTurnRail = settings.showStepTurnRail === true;
 draftShowStepAgentBadge = settings.showStepAgentBadge !== false;
 draftShowStepSpeedColor = settings.showStepSpeedColor === true;
 draftShowStepFilterToolbar = settings.showStepFilterToolbar === true;
+draftShowStepSafetyReview = settings.showStepSafetyReview === true;
 draftStepTokenComboFormat = normalizeClientStepTokenComboFormat(
 settings.stepTokenComboFormat
 );
@@ -47186,6 +47547,9 @@ patchText(stepAgentBadgeLabelEl,t('settings.str.stepAgentBadgeToggle'));
 patchText(stepSpeedColorLabelEl,t('settings.str.stepSpeedColorToggle'));
 patchText(stepFilterToolbarLabelEl,t('settings.str.stepFilterToolbarToggle'));
 stepFilterToolbarToggle.setProps({ariaLabel: t('settings.str.stepFilterToolbarToggle')});
+patchText(stepSafetyReviewLabelEl,t('settings.str.stepSafetyReviewToggle'));
+patchText(stepSafetyReviewHintEl,t('settings.str.stepSafetyReviewHint'));
+stepSafetyReviewToggle.setProps({ariaLabel: t('settings.str.stepSafetyReviewToggle')});
 patchText(stepTokenComboLabelEl,t('settings.str.stepTokenComboLabel'));
 patchText(stepTokenComboHintEl,t('settings.str.stepTokenComboHint'));
 patchAttr(stepTokenComboInput,'placeholder',t('settings.str.stepTokenComboPlaceholder'));
@@ -47254,6 +47618,7 @@ stepTurnRailToggle.destroy();
 stepAgentBadgeToggle.destroy();
 stepSpeedColorToggle.destroy();
 stepFilterToolbarToggle.destroy();
+stepSafetyReviewToggle.destroy();
 stepColumnsList.destroy();
 mountSection.destroy();
 cliSection.destroy();
@@ -47297,6 +47662,7 @@ stepTurnRailToggle,
 stepAgentBadgeToggle,
 stepSpeedColorToggle,
 stepFilterToolbarToggle,
+stepSafetyReviewToggle,
 stepColumnsList,
 mountSection,
 hoverSection,
@@ -53606,6 +53972,7 @@ isMergedMultiAgents,
 showStepTurnRail: slice.showStepTurnRail === true,
 showStepAgentBadge: slice.showStepAgentBadge !== false,
 showStepSpeedColor: slice.showStepSpeedColor === true,
+showStepSafetyReview: slice.showStepSafetyReview === true,
 stepTokenComboFormat: slice.stepTokenComboFormat,
 displaySettings,
 allConversationSteps,
@@ -54186,6 +54553,7 @@ showStepTurnRail: st.telemetry?.settings?.showStepTurnRail === true,
 showStepAgentBadge: st.telemetry?.settings?.showStepAgentBadge !== false,
 showStepSpeedColor: st.telemetry?.settings?.showStepSpeedColor === true,
 showStepFilterToolbar: st.telemetry?.settings?.showStepFilterToolbar === true,
+showStepSafetyReview: st.telemetry?.settings?.showStepSafetyReview === true,
 stepTokenComboFormat: normalizeClientStepTokenComboFormat(
 st.telemetry?.settings?.stepTokenComboFormat
 ),

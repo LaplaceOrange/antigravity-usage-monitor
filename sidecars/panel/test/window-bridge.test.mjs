@@ -2283,8 +2283,9 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.ok(sec3SettingLabels.includes('主/子代理标识'), 'Main/Sub agent badge switch rendered in 调用明细字段');
     assert.ok(sec3SettingLabels.includes('输出速度多色分级'), 'Speed multi-color switch rendered in 调用明细字段');
     assert.ok(sec3SettingLabels.includes('搜索及诊断筛选栏'), 'Search & filter toolbar switch rendered in 调用明细字段');
+    assert.ok(sec3SettingLabels.includes('步序安全审查标记'), 'Safety review marker switch rendered in 调用明细字段');
     const sec3SegControls = sec3.querySelectorAll('.segmented');
-    assert.equal(sec3SegControls.length, 4, 'Four independent switches rendered in 调用明细字段');
+    assert.equal(sec3SegControls.length, 5, 'Five independent switches rendered in 调用明细字段');
     const getRowSpeedClasses = (tableEl) =>
       Array.from(tableEl.children[1].children).map(
         (tr) => tr.children[2].querySelector('.cell-value')?.getAttribute('class') || ''
@@ -2325,6 +2326,19 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     sec3SegControls[3].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
     assert.equal(mockSettings.showStepFilterToolbar, true, 'Filter toolbar switch updates showStepFilterToolbar to true');
+    sec3SegControls[4].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(mockSettings.showStepSafetyReview, true, 'Safety review marker switch updates showStepSafetyReview to true');
+    assert.equal(
+      previewStepTable.querySelectorAll('tbody tr.is-safety-light').length,
+      1,
+      'Preview step table highlights light-reviewed row first column when showStepSafetyReview is true'
+    );
+    assert.equal(
+      previewStepTable.querySelectorAll('tbody tr.is-safety-heavy').length,
+      1,
+      'Preview step table highlights heavy-reviewed row first column when showStepSafetyReview is true'
+    );
 
     const stepColWrap = sec3.querySelector('.editable-slot-wrap');
     stepColWrap.querySelector('.slot-add-btn').dispatchEvent({ type: 'click', stopPropagation() {} });
@@ -2366,6 +2380,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(mockSettings.showStepAgentBadge, true, 'Section reset restores showStepAgentBadge to true');
     assert.equal(mockSettings.showStepSpeedColor, false, 'Section reset restores showStepSpeedColor to false');
     assert.equal(mockSettings.showStepFilterToolbar, false, 'Section reset restores showStepFilterToolbar to false');
+    assert.equal(mockSettings.showStepSafetyReview, false, 'Section reset restores showStepSafetyReview to false');
     assert.equal(previewStepTable.classList.contains('has-turn-rail'), false, 'Section reset hides turn rail in preview step table');
     assert.equal(
       getRowSpeedClasses(previewStepTable).every((cls) => cls === 'cell-value'),

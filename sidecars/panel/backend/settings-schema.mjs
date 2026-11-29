@@ -296,6 +296,7 @@ export const DEFAULT_SETTINGS_SCHEMA = Object.freeze({
   showStepAgentBadge: true,
   showStepSpeedColor: false,
   showStepFilterToolbar: false,
+  showStepSafetyReview: false,
   stepTokenComboFormat: DEFAULT_STEP_TOKEN_COMBO_FORMAT,
   stepTableColumns: DEFAULT_STEP_TABLE_COLUMNS,
   experimentalQuotaReservation: true,
@@ -451,6 +452,7 @@ export function normalizeFullSettings(rawInput) {
     showStepAgentBadge: safeRaw.showStepAgentBadge !== false,
     showStepSpeedColor: safeRaw.showStepSpeedColor === true,
     showStepFilterToolbar: safeRaw.showStepFilterToolbar === true,
+    showStepSafetyReview: safeRaw.showStepSafetyReview === true,
     stepTokenComboFormat: normalizeStepTokenComboFormat(safeRaw.stepTokenComboFormat),
     stepTableColumns: normalizeStepTableColumns(safeRaw.stepTableColumns),
     experimentalQuotaReservation: normalizeExperimentalQuotaReservation(
