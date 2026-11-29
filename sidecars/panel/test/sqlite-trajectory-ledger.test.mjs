@@ -176,13 +176,13 @@ test('SQLite startup hydration preserves step ordering and conversation boundari
     const insertConversation = db.prepare(
       "INSERT INTO conversations (cascade_id, lower_id, step_count, meta_json) VALUES (?, ?, ?, '{}')"
     );
-    const insertStep = db.prepare('INSERT INTO steps (cascade_id, pos, accounting_json) VALUES (?, ?, ?)');
+    const insertStep = db.prepare('INSERT INTO steps (cascade_id, pos, accounting_json, detail_json) VALUES (?, ?, ?, ?)');
     for (const [cid, positions] of Object.entries(expected).reverse()) {
       insertConversation.run(cid, cid, positions.length);
       for (let i = positions.length - 1; i >= 0; i -= 1) {
         const stepIndex = positions[i];
         const { accountingTuple } = splitStepForStorage({ stepIndex });
-        insertStep.run(cid, stepIndex, JSON.stringify(accountingTuple));
+        insertStep.run(cid, stepIndex, JSON.stringify(accountingTuple), JSON.stringify({ turnPrompt: `Prompt ${stepIndex}` }));
       }
     }
     db.exec('COMMIT');
@@ -190,9 +190,13 @@ test('SQLite startup hydration preserves step ordering and conversation boundari
     db.close();
   }
 
-  const { cacheObj } = createTrajectorySqliteLedger({ sqliteFilePath }).openAndHydrateInitial();
+  const ledger = createTrajectorySqliteLedger({ sqliteFilePath });
+  const { cacheObj } = ledger.openAndHydrateInitial();
   for (const [cid, positions] of Object.entries(expected)) {
     assert.deepEqual(cacheObj[cid].steps.map((step) => step.stepIndex), positions);
+    const hydrated = ledger.loadHydratedStepsForConversation(cid, cacheObj[cid]);
+    assert.deepEqual(hydrated.map((step) => step.stepIndex), positions);
+    assert.deepEqual(hydrated.map((step) => step.turnPrompt), positions.map((i) => `Prompt ${i}`));
   }
 });
 

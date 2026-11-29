@@ -810,15 +810,20 @@ export function createTrajectorySqliteLedger({
          ORDER BY cascade_id ASC, pos ASC
          LIMIT ?`
       );
+      const arrayRows = typeof firstChunkStmt.setReturnArrays === 'function';
+      if (arrayRows) {
+        firstChunkStmt.setReturnArrays(true);
+        nextChunkStmt.setReturnArrays(true);
+      }
       let chunk = firstChunkStmt.all(HYDRATE_STEP_CHUNK_SIZE);
       while (chunk.length > 0) {
         for (let i = 0; i < chunk.length; i += 1) {
           const sRow = chunk[i];
-          const target = cacheObj[sRow.cascade_id];
+          const target = cacheObj[arrayRows ? sRow[0] : sRow.cascade_id];
           if (!target) continue;
           let parsedAcc = null;
           try {
-            parsedAcc = JSON.parse(sRow.accounting_json);
+            parsedAcc = JSON.parse(arrayRows ? sRow[2] : sRow.accounting_json);
           } catch {
             continue;
           }
@@ -826,7 +831,11 @@ export function createTrajectorySqliteLedger({
         }
         if (chunk.length < HYDRATE_STEP_CHUNK_SIZE) break;
         const lastRow = chunk[chunk.length - 1];
-        chunk = nextChunkStmt.all(lastRow.cascade_id, lastRow.pos, HYDRATE_STEP_CHUNK_SIZE);
+        chunk = nextChunkStmt.all(
+          arrayRows ? lastRow[0] : lastRow.cascade_id,
+          arrayRows ? lastRow[1] : lastRow.pos,
+          HYDRATE_STEP_CHUNK_SIZE
+        );
       }
     });
     lastSeenWalSig = computeSqliteWalSig(sqliteFilePath).sig;
@@ -834,7 +843,7 @@ export function createTrajectorySqliteLedger({
   }
 
   /**
-   * Synchronously hydrates full `detail_json` rows for a single cold conversation (`<1.5ms`).
+   * Synchronously hydrates full `detail_json` rows for a single cold conversation.
    *
    * @param {string} cascadeId
    * @param {object} currentEntry
@@ -846,44 +855,60 @@ export function createTrajectorySqliteLedger({
     if (slimSteps.length === 0) return [];
 
     return tslWithSqliteConnection(sqliteFilePath, { readOnly: true }, (db) => {
+      const pageSize = 256;
+      const paged = slimSteps.length > pageSize;
+      // Read every page from the same snapshot even if another process updates the ledger.
+      if (paged) db.exec('BEGIN');
       const lower = String(cascadeId).toLowerCase();
       const convRow = db
         .prepare('SELECT cascade_id FROM conversations WHERE lower_id = ?')
         .get(lower);
       const dbCid = convRow?.cascade_id || cascadeId;
-      const detailRows = db
-        .prepare(
-          'SELECT pos, accounting_json, detail_json FROM steps WHERE cascade_id = ? ORDER BY pos ASC'
-        )
-        .all(dbCid);
-      if (!detailRows || detailRows.length === 0) {
-        return slimSteps.map((s) => ({ ...s }));
-      }
-      const hydrated = new Array(detailRows.length);
-      const hydratedStepSigs = new Array(detailRows.length);
+      const first = db.prepare(
+        `SELECT pos, accounting_json, detail_json FROM steps WHERE cascade_id = ? ORDER BY pos ASC${paged ? ' LIMIT ?' : ''}`
+      );
+      const arrayRows = paged && typeof first.setReturnArrays === 'function';
+      if (arrayRows) first.setReturnArrays(true);
+      let detailRows = paged ? first.all(dbCid, pageSize) : first.all(dbCid);
+      const hydrated = [];
+      const hydratedStepSigs = [];
       let posAligned = true;
-      for (let i = 0; i < detailRows.length; i += 1) {
-        const r = detailRows[i];
-        if (Number(r.pos) !== i) {
-          posAligned = false;
-        }
-        let acc = null;
-        let det = null;
-        try {
-          acc = JSON.parse(r.accounting_json);
-        } catch {
-          acc = slimSteps[i] || {};
-        }
-        if (r.detail_json) {
+      let nextPage = null;
+      while (detailRows.length > 0) {
+        for (const row of detailRows) {
+          const pos = arrayRows ? row[0] : row.pos;
+          const accounting = arrayRows ? row[1] : row.accounting_json;
+          const detail = arrayRows ? row[2] : row.detail_json;
+          if (Number(pos) !== hydrated.length) posAligned = false;
+          let acc = null;
+          let det = null;
           try {
-            det = JSON.parse(r.detail_json);
+            acc = JSON.parse(accounting);
           } catch {
-            det = null;
+            acc = slimSteps[hydrated.length] || {};
           }
+          if (detail) {
+            try {
+              det = JSON.parse(detail);
+            } catch {
+              det = null;
+            }
+          }
+          hydratedStepSigs.push(tslHashStepStorageSig(accounting, detail));
+          hydrated.push(mergeStepFromStorage(acc, det, internString));
         }
-        hydratedStepSigs[i] = tslHashStepStorageSig(r.accounting_json, r.detail_json);
-        hydrated[i] = mergeStepFromStorage(acc, det, internString);
+        if (!paged || detailRows.length < pageSize) break;
+        const last = detailRows[detailRows.length - 1];
+        if (!nextPage) {
+          nextPage = db.prepare(
+            'SELECT pos, accounting_json, detail_json FROM steps WHERE cascade_id = ? AND pos > ? ORDER BY pos ASC LIMIT ?'
+          );
+          if (arrayRows) nextPage.setReturnArrays(true);
+        }
+        detailRows = nextPage.all(dbCid, arrayRows ? last[0] : last.pos, pageSize);
       }
+      if (paged) db.exec('COMMIT');
+      if (hydrated.length === 0) return slimSteps.map((s) => ({ ...s }));
       if (posAligned) {
         const prevDigest = persistedByLower.get(lower);
         if (prevDigest && prevDigest.cascadeId === dbCid && !prevDigest.stepSigs) {

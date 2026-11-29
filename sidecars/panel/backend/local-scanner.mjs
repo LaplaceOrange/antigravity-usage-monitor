@@ -1055,6 +1055,7 @@ export function collectAuthoritativeLiveCascadeIds(endpoint = null) {
   const hasAnyLocalConvDir = convDirs.some((d) => Boolean(d && existsSync(d)));
   localSummaryMemo.sig = '';
   localSummaryMemo.byRootsKey.clear();
+  localSummaryMemo.byDbPath.clear();
   brainDirListingMemo.clear();
   knownExistingTranscriptPaths.clear();
   const diskConvMap = discoverLocalConversationFiles();
@@ -4210,17 +4211,16 @@ export async function enumerateAndSyncConversations({
                     : FAILED_RPC_COOLDOWN_MS;
               activeCooldownMap.set(cooldownKey, { failedAt: Date.now(), cooldownMs });
             }
-            const tailStepsOnErr =
-              partialTailSteps.length > 0
+            let parkedOnErr = false;
+            if (isRunning && !offlineRecovered) {
+              const tailStepsOnErr = partialTailSteps.length > 0 || isRemote
                 ? partialTailSteps
-                : isRemote
-                  ? []
-                  : readTranscriptTailSteps(conv.cascadeId);
-            const parkedOnErr =
-              tailStepsOnErr.length > 0
+                : readTranscriptTailSteps(conv.cascadeId);
+              parkedOnErr = tailStepsOnErr.length > 0
                 ? isParkedOnSwarmWait(tailStepsOnErr)
                 : Boolean(prev?.parkedOnSwarmWait) && prev.signature === sig;
-            if (!isRunning || (!offlineRecovered && parkedOnErr)) {
+            }
+            if (!isRunning || parkedOnErr) {
               if (isRunning) {
                 conv.status = 'IDLE';
                 conv.liveActivity = null;

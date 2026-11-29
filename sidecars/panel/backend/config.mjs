@@ -602,6 +602,7 @@ export const localSummaryMemo = {
   sideQuestionParents: {},
   refreshedAtMs: 0,
   byRootsKey: new Map(),
+  byDbPath: new Map(),
 };
 
 /** 并发请求去重表（防止同一参数并发重复拉取）。 */
@@ -678,6 +679,7 @@ export function clearRuntimeCaches(options = {}) {
     localSummaryMemo.sideQuestionParents = {};
     localSummaryMemo.refreshedAtMs = 0;
     localSummaryMemo.byRootsKey.clear();
+    localSummaryMemo.byDbPath.clear();
   }
   quotaSummaryCache.ts = 0;
   quotaSummaryCache.lastAttemptTs = 0;

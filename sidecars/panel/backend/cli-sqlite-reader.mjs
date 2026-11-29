@@ -33,6 +33,7 @@ import {
   decodeProtoMapStringEntry,
   decodeProtoTimestampSlice,
   readProtoString,
+  readProtoUint32,
   readProtoVarint,
   readSubEnd,
   skipProtoField,
@@ -243,7 +244,7 @@ function decodeProtoSubagentSpecSlice(buf, state, end) {
   let typeName = '';
   let role = '';
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
@@ -267,7 +268,7 @@ function decodeProtoTrajectoryMetadataSlice(buf, state, end) {
   let agentScript = null;
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 2 && wt === 2) {
@@ -276,7 +277,7 @@ function decodeProtoTrajectoryMetadataSlice(buf, state, end) {
       const asEnd = readSubEnd(buf, state, end);
       let name = '';
       while (state.off < asEnd) {
-        const asTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, asEnd)));
+        const asTag = readProtoUint32(buf, state, asEnd);
         if ((asTag >>> 3) === 1 && (asTag & 7) === 2) {
           name = readProtoString(buf, state, asEnd).trim();
         } else {
@@ -292,7 +293,7 @@ function decodeProtoTrajectoryMetadataSlice(buf, state, end) {
     } else if (fn === 8 && wt === 2) {
       subagentSpec = decodeProtoSubagentSpecSlice(buf, state, readSubEnd(buf, state, end));
     } else if (fn === 17 && wt === 0) {
-      nestingDepth = Number(BigInt.asIntN(32, readProtoVarint(buf, state, end)));
+      nestingDepth = (readProtoUint32(buf, state, end) | 0);
     } else {
       skipProtoField(buf, state, wt, end);
     }
@@ -331,24 +332,24 @@ function decodeProtoCascadeTrajectorySummary(rawBlob) {
   let trajectoryMetadata = null;
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
       summary = readProtoString(buf, state, end);
     } else if (fn === 2 && wt === 0) {
-      stepCount = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+      stepCount = readProtoUint32(buf, state, end);
     } else if (fn === 3 && wt === 2) {
       lastModifiedTime = decodeProtoTimestampSlice(buf, state, readSubEnd(buf, state, end));
     } else if (fn === 5 && wt === 0) {
-      const sNum = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+      const sNum = readProtoUint32(buf, state, end);
       status = PROTO_RUN_STATUSES[sNum] || '';
     } else if (fn === 7 && wt === 2) {
       createdTime = decodeProtoTimestampSlice(buf, state, readSubEnd(buf, state, end));
     } else if (fn === 15 && wt === 2) {
       const annEnd = readSubEnd(buf, state, end);
       while (state.off < annEnd) {
-        const aTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, annEnd)));
+        const aTag = readProtoUint32(buf, state, annEnd);
         const aFn = aTag >>> 3;
         const aWt = aTag & 7;
         if (aFn === 1 && aWt === 2) {
@@ -370,12 +371,12 @@ function decodeProtoCascadeTrajectorySummary(rawBlob) {
     } else if (fn === 17 && wt === 2) {
       trajectoryMetadata = decodeProtoTrajectoryMetadataSlice(buf, state, readSubEnd(buf, state, end));
     } else if (fn === 20 && wt === 0) {
-      const srcNum = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+      const srcNum = readProtoUint32(buf, state, end);
       source = PROTO_TRAJECTORY_SOURCES[srcNum] || '';
     } else if (fn === 21 && wt === 0) {
       notFullyIdle = readProtoVarint(buf, state, end) !== 0n;
     } else if (fn === 22 && wt === 0) {
-      trajectoryType = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+      trajectoryType = readProtoUint32(buf, state, end);
     } else if (fn === 23 && wt === 0) {
       killed = readProtoVarint(buf, state, end) !== 0n;
     } else if (fn === 24 && wt === 2) {
@@ -406,9 +407,207 @@ function decodeProtoCascadeTrajectorySummary(rawBlob) {
   };
 }
 
+function readLocalSummaryDb({ rootName, dbPath, summarySig }) {
+  return withReadOnlySqliteDb(dbPath, (db) => {
+    let rows = [];
+    let reusable = true;
+    try {
+      try {
+        rows = db
+          .prepare(
+            `SELECT
+               conversation_id,
+               title,
+               preview,
+               status,
+               source,
+               parent_conversation_id,
+               nesting_depth,
+               agent_name,
+               not_fully_idle,
+               killed,
+               step_count,
+               last_modified_time,
+               app_data_dir,
+               workspace_uris,
+               raw_summary
+             FROM conversation_summaries`
+          )
+          .all();
+      } catch (err) {
+        if (!/no such column/i.test(String(err?.message || ''))) reusable = false;
+        rows = db
+          .prepare(
+            `SELECT
+               conversation_id,
+               title,
+               preview,
+               status,
+               source,
+               parent_conversation_id,
+               nesting_depth,
+               agent_name,
+               not_fully_idle,
+               killed,
+               step_count,
+               last_modified_time,
+               app_data_dir,
+               raw_summary
+             FROM conversation_summaries`
+          )
+          .all();
+      }
+    } catch (err) {
+      if (!/no such column/i.test(String(err?.message || ''))) reusable = false;
+      rows = db
+        .prepare(
+          `SELECT
+             conversation_id,
+             title,
+             status,
+             parent_conversation_id,
+             agent_name,
+             not_fully_idle,
+             killed,
+             step_count,
+             last_modified_time,
+             app_data_dir
+           FROM conversation_summaries`
+        )
+        .all();
+    }
+    let parentRows = [];
+    try {
+      parentRows = db
+        .prepare('SELECT conversation_id, parent_id FROM conversation_parents')
+        .all();
+    } catch (err) {
+      if (!/no such table/i.test(String(err?.message || ''))) reusable = false;
+    }
+
+    const summaries = [];
+    for (const row of rows || []) {
+      const cidLower = String(row?.conversation_id || '').trim().toLowerCase();
+      if (!cidLower) continue;
+
+      let decoded = null;
+      if (row?.raw_summary) {
+        try {
+          decoded = decodeProtoCascadeTrajectorySummary(row.raw_summary);
+        } catch {
+          decoded = null;
+        }
+      }
+
+      const appDataDir = String(row?.app_data_dir || '').trim().toLowerCase();
+      const isNativeRootRow = Boolean(appDataDir && appDataDir === rootName);
+      const sqlLastMod = normalizeSqliteIsoTime(row?.last_modified_time);
+      const createdTime = String(
+        decoded?.createdTime || decoded?.trajectoryMetadata?.createdAt || ''
+      );
+      const lastModifiedTime = String(decoded?.lastModifiedTime || sqlLastMod || createdTime || '');
+      const lastModifiedMs = parseIsoMs(lastModifiedTime);
+      const rawStatus = String(decoded?.status || row?.status || '').trim();
+      const killed = Boolean(decoded?.killed ?? Number(row?.killed));
+      const notFullyIdle = Boolean(decoded?.notFullyIdle ?? Number(row?.not_fully_idle) > 0);
+      const isRunning =
+        !killed &&
+        (rawStatus === 'CASCADE_RUN_STATUS_RUNNING' ||
+          (notFullyIdle && rawStatus !== 'CASCADE_RUN_STATUS_IDLE'));
+      const effectiveStatus = isRunning
+        ? 'CASCADE_RUN_STATUS_RUNNING'
+        : rawStatus || 'CASCADE_RUN_STATUS_IDLE';
+
+      const rawMeta = decoded?.trajectoryMetadata || null;
+      const parentConversationId = String(
+        rawMeta?.parentConversationId || row?.parent_conversation_id || ''
+      )
+        .trim()
+        .toLowerCase();
+      const rootConversationId = String(rawMeta?.rootConversationId || '').trim().toLowerCase();
+      const agentName = String(
+        rawMeta?.agentScript?.name || row?.agent_name || ''
+      ).trim();
+      const title = String(decoded?.annotations?.title || row?.title || '').trim();
+      const stepCount = Math.max(
+        0,
+        Math.floor(Number(decoded?.stepCount ?? row?.step_count ?? 0) || 0)
+      );
+      const trajectoryType = Number(decoded?.trajectoryType || 0);
+      const isSideQuestion = trajectoryType === 22;
+      const forkParentConversationId = String(decoded?.forkParentConversationId || '')
+        .trim()
+        .toLowerCase();
+
+      const sideQuestionIds = Array.isArray(decoded?.annotations?.sideQuestionCascadeIds)
+        ? decoded.annotations.sideQuestionCascadeIds
+        : [];
+      const sideQuestionTitles = decoded?.annotations?.sideQuestionTitles || {};
+      const workspaceUri = parseWorkspaceUrisColumn(row?.workspace_uris)[0] || '';
+
+      const entry = {
+        cascadeId: cidLower,
+        title,
+        status: effectiveStatus,
+        parentConversationId,
+        rootConversationId,
+        agentName,
+        subagentSpec: rawMeta?.subagentSpec || null,
+        stepCount,
+        lastModifiedTime,
+        lastModifiedMs,
+        createdTime,
+        appDataDir,
+        notFullyIdle,
+        killed,
+        isNativeRootRow,
+        trajectoryType,
+        isSideQuestion,
+        forkParentConversationId,
+        ...(workspaceUri ? { workspaceUri } : {}),
+      };
+
+      const summaryRpcShape = {
+        summary: String(decoded?.summary || row?.preview || ''),
+        stepCount,
+        lastModifiedTime,
+        createdTime,
+        status: effectiveStatus,
+        source: String(decoded?.source || row?.source || ''),
+        appDataDir,
+        notFullyIdle,
+        killed,
+        trajectoryType,
+        isSideQuestion,
+        forkParentConversationId,
+        ...(workspaceUri
+          ? { workspaces: [{ workspaceFolderAbsoluteUri: workspaceUri }] }
+          : {}),
+        annotations: {
+          title,
+          archived: Boolean(decoded?.annotations?.archived),
+          sideQuestionCascadeIds: sideQuestionIds,
+          sideQuestionTitles,
+        },
+        trajectoryMetadata: {
+          createdAt: String(rawMeta?.createdAt || createdTime || ''),
+          parentConversationId,
+          rootConversationId,
+          nestingDepth: Number(rawMeta?.nestingDepth ?? row?.nesting_depth ?? 0),
+          subagentSpec: rawMeta?.subagentSpec || null,
+          agentScript: agentName ? { name: agentName } : null,
+        },
+      };
+
+      summaries.push([entry, summaryRpcShape]);
+    }
+    return { summarySig, summaries, parentRows, reusable };
+  });
+}
+
 /**
  * 读取并缓存各产品数据根目录（Desktop / IDE / CLI）下的 `conversation_summaries.db` 完整快照。
- * 使用 `.db` 与 `.db-wal` 复合签名做内存 Memoize，未发生写入时零 I/O 返回。
+ * 使用 `.db` 与 `.db-wal` 复合签名缓存摘要，只有签名变化的默认根目录需要重新查询。
  *
  * @param {string[]} [productRoots=PRODUCT_DATA_ROOTS]
  * @param {{ forceRefresh?: boolean }} [options={}]
@@ -418,6 +617,7 @@ export function readLocalSummarySnapshot(productRoots = PRODUCT_DATA_ROOTS, { fo
   if (!DatabaseSync) {
     return { available: false, sig: '', byId: new Map(), summariesObj: {}, sideQuestionParents: {} };
   }
+  const useDefaultRoots = productRoots === PRODUCT_DATA_ROOTS;
   const roots = Array.isArray(productRoots) ? productRoots : [];
   const sigParts = [];
   const targets = [];
@@ -428,7 +628,7 @@ export function readLocalSummarySnapshot(productRoots = PRODUCT_DATA_ROOTS, { fo
     const walInfo = computeSqliteWalSig(dbPath);
     if (!walInfo.exists) continue;
     sigParts.push(`${dbPath}:${walInfo.sig}`);
-    targets.push({ rootName: basename(root).toLowerCase(), dbPath });
+    targets.push({ rootName: basename(root).toLowerCase(), dbPath, summarySig: walInfo.sig });
   }
 
   const rootsKey = roots
@@ -437,8 +637,9 @@ export function readLocalSummarySnapshot(productRoots = PRODUCT_DATA_ROOTS, { fo
     .join('\n');
 
   if (targets.length === 0) {
-    if (productRoots === PRODUCT_DATA_ROOTS) {
+    if (useDefaultRoots) {
       localSummaryMemo.sig = '';
+      localSummaryMemo.byDbPath.clear();
       localSummaryMemo.byId.clear();
       localSummaryMemo.available = false;
       localSummaryMemo.summariesObj = {};
@@ -453,7 +654,7 @@ export function readLocalSummarySnapshot(productRoots = PRODUCT_DATA_ROOTS, { fo
   const sig = sigParts.join('||');
   if (!forceRefresh) {
     if (
-      productRoots === PRODUCT_DATA_ROOTS &&
+      useDefaultRoots &&
       localSummaryMemo.sig === sig &&
       localSummaryMemo.available
     ) {
@@ -486,271 +687,94 @@ export function readLocalSummarySnapshot(productRoots = PRODUCT_DATA_ROOTS, { fo
   const nextSideQuestionParents = {};
   let anyDbSucceeded = false;
 
-  for (const { rootName, dbPath } of targets) {
-    try {
-      withReadOnlySqliteDb(dbPath, (db) => {
-        let rows = [];
-        try {
-          try {
-            rows = db
-              .prepare(
-                `SELECT
-                   conversation_id,
-                   title,
-                   preview,
-                   status,
-                   source,
-                   parent_conversation_id,
-                   nesting_depth,
-                   agent_name,
-                   not_fully_idle,
-                   killed,
-                   step_count,
-                   last_modified_time,
-                   app_data_dir,
-                   workspace_uris,
-                   raw_summary
-                 FROM conversation_summaries`
-              )
-              .all();
-          } catch {
-            rows = db
-              .prepare(
-                `SELECT
-                   conversation_id,
-                   title,
-                   preview,
-                   status,
-                   source,
-                   parent_conversation_id,
-                   nesting_depth,
-                   agent_name,
-                   not_fully_idle,
-                   killed,
-                   step_count,
-                   last_modified_time,
-                   app_data_dir,
-                   raw_summary
-                 FROM conversation_summaries`
-              )
-              .all();
-          }
-        } catch {
-          rows = db
-            .prepare(
-              `SELECT
-                 conversation_id,
-                 title,
-                 status,
-                 parent_conversation_id,
-                 agent_name,
-                 not_fully_idle,
-                 killed,
-                 step_count,
-                 last_modified_time,
-                 app_data_dir
-               FROM conversation_summaries`
-            )
-            .all();
-        }
-        anyDbSucceeded = true;
+  const nextDbSnapshots = useDefaultRoots ? new Map() : null;
+  for (const target of targets) {
+    let snapshot = !forceRefresh && useDefaultRoots ? localSummaryMemo.byDbPath.get(target.dbPath) : null;
+    if (snapshot?.summarySig !== target.summarySig) {
+      try {
+        snapshot = readLocalSummaryDb(target);
+      } catch {
+        // 忽略正在初始化或不可读的单个 SQLite 摘要库。
+        continue;
+      }
+    }
+    if (!snapshot) continue;
+    anyDbSucceeded = true;
+    if (snapshot.reusable) nextDbSnapshots?.set(target.dbPath, snapshot);
+    for (const [entry, summaryRpcShape] of snapshot.summaries) {
+      const { cascadeId: cidLower, title, isSideQuestion, forkParentConversationId } = entry;
+      const { sideQuestionCascadeIds: sideQuestionIds, sideQuestionTitles } = summaryRpcShape.annotations;
+      const prev = nextMap.get(cidLower);
+      if (
+        !prev ||
+        (entry.isNativeRootRow && !prev.isNativeRootRow) ||
+        (entry.isNativeRootRow === prev.isNativeRootRow &&
+          entry.lastModifiedMs >= prev.lastModifiedMs)
+      ) {
+        nextMap.set(cidLower, entry);
+        nextSummariesObj[cidLower] = summaryRpcShape;
+      }
 
-        let parentRows = [];
-        try {
-          parentRows = db
-            .prepare('SELECT conversation_id, parent_id FROM conversation_parents')
-            .all();
-        } catch {
-          parentRows = [];
-        }
+      if (isSideQuestion && forkParentConversationId) {
+        const existingSq = nextSideQuestionParents[cidLower];
+        nextSideQuestionParents[cidLower] = {
+          parentConversationId: existingSq?.parentConversationId || forkParentConversationId,
+          title: existingSq?.title || title || '',
+        };
+      }
 
-        for (const row of rows || []) {
-          const cidLower = String(row?.conversation_id || '').trim().toLowerCase();
-          if (!cidLower) continue;
+      for (const sqId of sideQuestionIds) {
+        const sqLower = String(sqId || '').trim().toLowerCase();
+        if (!sqLower) continue;
+        nextSideQuestionParents[sqLower] = {
+          parentConversationId: cidLower,
+          title: String(sideQuestionTitles[sqLower] || nextSideQuestionParents[sqLower]?.title || ''),
+        };
+      }
+      for (const [sqKey, sqTitle] of Object.entries(sideQuestionTitles)) {
+        const sqLower = String(sqKey || '').trim().toLowerCase();
+        if (!sqLower) continue;
+        const existingSq = nextSideQuestionParents[sqLower];
+        nextSideQuestionParents[sqLower] = {
+          parentConversationId: existingSq?.parentConversationId || cidLower,
+          title: String(sqTitle || existingSq?.title || ''),
+        };
+      }
+    }
 
-          let decoded = null;
-          if (row?.raw_summary) {
-            try {
-              decoded = decodeProtoCascadeTrajectorySummary(row.raw_summary);
-            } catch {
-              decoded = null;
-            }
-          }
-
-          const appDataDir = String(row?.app_data_dir || '').trim().toLowerCase();
-          const isNativeRootRow = Boolean(appDataDir && appDataDir === rootName);
-          const sqlLastMod = normalizeSqliteIsoTime(row?.last_modified_time);
-          const createdTime = String(
-            decoded?.createdTime || decoded?.trajectoryMetadata?.createdAt || ''
-          );
-          const lastModifiedTime = String(decoded?.lastModifiedTime || sqlLastMod || createdTime || '');
-          const lastModifiedMs = parseIsoMs(lastModifiedTime);
-          const rawStatus = String(decoded?.status || row?.status || '').trim();
-          const killed = Boolean(decoded?.killed ?? Number(row?.killed));
-          const notFullyIdle = Boolean(decoded?.notFullyIdle ?? Number(row?.not_fully_idle) > 0);
-          const isRunning =
-            !killed &&
-            (rawStatus === 'CASCADE_RUN_STATUS_RUNNING' ||
-              (notFullyIdle && rawStatus !== 'CASCADE_RUN_STATUS_IDLE'));
-          const effectiveStatus = isRunning
-            ? 'CASCADE_RUN_STATUS_RUNNING'
-            : rawStatus || 'CASCADE_RUN_STATUS_IDLE';
-
-          const rawMeta = decoded?.trajectoryMetadata || null;
-          const parentConversationId = String(
-            rawMeta?.parentConversationId || row?.parent_conversation_id || ''
-          )
-            .trim()
-            .toLowerCase();
-          const rootConversationId = String(rawMeta?.rootConversationId || '').trim().toLowerCase();
-          const agentName = String(
-            rawMeta?.agentScript?.name || row?.agent_name || ''
-          ).trim();
-          const title = String(decoded?.annotations?.title || row?.title || '').trim();
-          const stepCount = Math.max(
-            0,
-            Math.floor(Number(decoded?.stepCount ?? row?.step_count ?? 0) || 0)
-          );
-          const trajectoryType = Number(decoded?.trajectoryType || 0);
-          const isSideQuestion = trajectoryType === 22;
-          const forkParentConversationId = String(decoded?.forkParentConversationId || '')
-            .trim()
-            .toLowerCase();
-
-          const sideQuestionIds = Array.isArray(decoded?.annotations?.sideQuestionCascadeIds)
-            ? decoded.annotations.sideQuestionCascadeIds
-            : [];
-          const sideQuestionTitles = decoded?.annotations?.sideQuestionTitles || {};
-          const workspaceUri = parseWorkspaceUrisColumn(row?.workspace_uris)[0] || '';
-
-          const entry = {
-            cascadeId: cidLower,
-            title,
-            status: effectiveStatus,
-            parentConversationId,
-            rootConversationId,
-            agentName,
-            subagentSpec: rawMeta?.subagentSpec || null,
-            stepCount,
-            lastModifiedTime,
-            lastModifiedMs,
-            createdTime,
-            appDataDir,
-            notFullyIdle,
-            killed,
-            isNativeRootRow,
-            trajectoryType,
-            isSideQuestion,
-            forkParentConversationId,
-            ...(workspaceUri ? { workspaceUri } : {}),
-          };
-
-          const summaryRpcShape = {
-            summary: String(decoded?.summary || row?.preview || ''),
-            stepCount,
-            lastModifiedTime,
-            createdTime,
-            status: effectiveStatus,
-            source: String(decoded?.source || row?.source || ''),
-            appDataDir,
-            notFullyIdle,
-            killed,
-            trajectoryType,
-            isSideQuestion,
-            forkParentConversationId,
-            ...(workspaceUri
-              ? { workspaces: [{ workspaceFolderAbsoluteUri: workspaceUri }] }
-              : {}),
-            annotations: {
-              title,
-              archived: Boolean(decoded?.annotations?.archived),
-              sideQuestionCascadeIds: sideQuestionIds,
-              sideQuestionTitles,
-            },
-            trajectoryMetadata: {
-              createdAt: String(rawMeta?.createdAt || createdTime || ''),
-              parentConversationId,
-              rootConversationId,
-              nestingDepth: Number(rawMeta?.nestingDepth ?? row?.nesting_depth ?? 0),
-              subagentSpec: rawMeta?.subagentSpec || null,
-              agentScript: agentName ? { name: agentName } : null,
-            },
-          };
-
-          const prev = nextMap.get(cidLower);
-          if (
-            !prev ||
-            (entry.isNativeRootRow && !prev.isNativeRootRow) ||
-            (entry.isNativeRootRow === prev.isNativeRootRow &&
-              entry.lastModifiedMs >= prev.lastModifiedMs)
-          ) {
-            nextMap.set(cidLower, entry);
-            nextSummariesObj[cidLower] = summaryRpcShape;
-          }
-
-          if (isSideQuestion && forkParentConversationId) {
-            const existingSq = nextSideQuestionParents[cidLower];
-            nextSideQuestionParents[cidLower] = {
-              parentConversationId: existingSq?.parentConversationId || forkParentConversationId,
-              title: existingSq?.title || title || '',
-            };
-          }
-
-          for (const sqId of sideQuestionIds) {
-            const sqLower = String(sqId || '').trim().toLowerCase();
-            if (!sqLower) continue;
-            nextSideQuestionParents[sqLower] = {
-              parentConversationId: cidLower,
-              title: String(sideQuestionTitles[sqLower] || nextSideQuestionParents[sqLower]?.title || ''),
-            };
-          }
-          for (const [sqKey, sqTitle] of Object.entries(sideQuestionTitles)) {
-            const sqLower = String(sqKey || '').trim().toLowerCase();
-            if (!sqLower) continue;
-            const existingSq = nextSideQuestionParents[sqLower];
-            nextSideQuestionParents[sqLower] = {
-              parentConversationId: existingSq?.parentConversationId || cidLower,
-              title: String(sqTitle || existingSq?.title || ''),
-            };
-          }
-        }
-
-        for (const pRow of parentRows || []) {
-          const sqLower = String(pRow?.conversation_id || '').trim().toLowerCase();
-          const parentLower = String(pRow?.parent_id || '').trim().toLowerCase();
-          if (!sqLower || !parentLower) continue;
-          const childSummary = nextSummariesObj[sqLower];
-          if (
-            childSummary &&
-            !childSummary.isSideQuestion &&
-            (childSummary.trajectoryMetadata?.subagentSpec ||
-              (Number(childSummary.trajectoryType) > 0 && Number(childSummary.trajectoryType) !== 22))
-          ) {
-            // 排除通过 fork 创建的蜂群工蜂或常规子代理，避免误归入旁路提问
-            continue;
-          }
-          const parentSummary = nextSummariesObj[parentLower];
-          const titleFromParent = String(
-            parentSummary?.annotations?.sideQuestionTitles?.[sqLower] ||
-              nextSideQuestionParents[sqLower]?.title ||
-              ''
-          );
-          nextSideQuestionParents[sqLower] = {
-            parentConversationId: parentLower,
-            title: titleFromParent,
-          };
-        }
-      });
-    } catch {
-      // 忽略正在初始化或不可读的单个 SQLite 摘要库
+    for (const pRow of snapshot.parentRows || []) {
+      const sqLower = String(pRow?.conversation_id || '').trim().toLowerCase();
+      const parentLower = String(pRow?.parent_id || '').trim().toLowerCase();
+      if (!sqLower || !parentLower) continue;
+      const childSummary = nextSummariesObj[sqLower];
+      if (
+        childSummary &&
+        !childSummary.isSideQuestion &&
+        (childSummary.trajectoryMetadata?.subagentSpec ||
+          (Number(childSummary.trajectoryType) > 0 && Number(childSummary.trajectoryType) !== 22))
+      ) {
+        // 排除通过 fork 创建的蜂群工蜂或常规子代理，避免误归入旁路提问
+        continue;
+      }
+      const parentSummary = nextSummariesObj[parentLower];
+      const titleFromParent = String(
+        parentSummary?.annotations?.sideQuestionTitles?.[sqLower] ||
+          nextSideQuestionParents[sqLower]?.title ||
+          ''
+      );
+      nextSideQuestionParents[sqLower] = {
+        parentConversationId: parentLower,
+        title: titleFromParent,
+      };
     }
   }
+  if (nextDbSnapshots) localSummaryMemo.byDbPath = nextDbSnapshots;
 
   if (!anyDbSucceeded) {
     return { available: false, sig: '', byId: new Map(), summariesObj: {}, sideQuestionParents: {} };
   }
 
-  if (productRoots === PRODUCT_DATA_ROOTS) {
+  if (useDefaultRoots) {
     localSummaryMemo.sig = sig;
     localSummaryMemo.byId = nextMap;
     localSummaryMemo.available = true;
@@ -793,7 +817,7 @@ export function readLocalSummaryIndex(productRoots = PRODUCT_DATA_ROOTS) {
 function decodeProtoModelUsageSlice(buf, state, end) {
   const usage = {};
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 0) {
@@ -812,7 +836,7 @@ function decodeProtoModelUsageSlice(buf, state, end) {
       const v = Number(BigInt.asUintN(64, readProtoVarint(buf, state, end)));
       if (v > 0) usage.cacheReadTokens = v;
     } else if (fn === 6 && wt === 0) {
-      const provNum = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+      const provNum = readProtoUint32(buf, state, end);
       const prov = PROTO_API_PROVIDERS[provNum] || '';
       if (prov) usage.apiProvider = prov;
     } else if (fn === 9 && wt === 0) {
@@ -839,7 +863,7 @@ function decodeProtoChildTokenGroupSlice(buf, state, end, depth = 0) {
   const children = [];
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
@@ -848,14 +872,14 @@ function decodeProtoChildTokenGroupSlice(buf, state, end, depth = 0) {
       // 子级 TokenGroup 的 children 位于 field 2
       children.push(decodeProtoChildTokenGroupSlice(buf, state, readSubEnd(buf, state, end), depth + 1));
     } else if (fn === 2 && wt === 0) {
-      const tNum = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+      const tNum = readProtoUint32(buf, state, end);
       type = PROTO_TOKEN_TYPES[tNum] || '';
     } else if (fn === 3 && wt === 0) {
       // 子级 TokenGroup 的 numTokens 位于 field 3
-      numTokens = Number(BigInt.asIntN(32, readProtoVarint(buf, state, end)));
+      numTokens = (readProtoUint32(buf, state, end) | 0);
     } else if (fn === 4 && wt === 0) {
       // 兼容直接按顶层结构编码的子组（numTokens 位于 field 4）
-      numTokens = Number(BigInt.asIntN(32, readProtoVarint(buf, state, end)));
+      numTokens = (readProtoUint32(buf, state, end) | 0);
     } else if (fn === 5 && wt === 2 && depth < 2) {
       children.push(decodeProtoChildTokenGroupSlice(buf, state, readSubEnd(buf, state, end), depth + 1));
     } else {
@@ -879,19 +903,19 @@ function decodeProtoTopTokenGroupSlice(buf, state, end) {
   const children = [];
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
       name = readProtoString(buf, state, end);
     } else if (fn === 2 && wt === 0) {
-      const tNum = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+      const tNum = readProtoUint32(buf, state, end);
       type = PROTO_TOKEN_TYPES[tNum] || '';
     } else if (fn === 3 && wt === 0) {
-      const sNum = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+      const sNum = readProtoUint32(buf, state, end);
       source = PROTO_TOKEN_SOURCES[sNum] || '';
     } else if (fn === 4 && wt === 0) {
-      numTokens = Number(BigInt.asIntN(32, readProtoVarint(buf, state, end)));
+      numTokens = (readProtoUint32(buf, state, end) | 0);
     } else if (fn === 5 && wt === 2) {
       children.push(decodeProtoChildTokenGroupSlice(buf, state, readSubEnd(buf, state, end), 0));
     } else {
@@ -915,24 +939,24 @@ function decodeProtoContextWindowMetaSlice(buf, state, end, includeBreakdown) {
   let totalTokens = 0;
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 0) {
-      estimatedTokensUsed = Number(BigInt.asIntN(32, readProtoVarint(buf, state, end)));
+      estimatedTokensUsed = (readProtoUint32(buf, state, end) | 0);
     } else if (fn === 4 && wt === 0) {
-      maxContextTokens = Number(BigInt.asIntN(32, readProtoVarint(buf, state, end)));
+      maxContextTokens = (readProtoUint32(buf, state, end) | 0);
     } else if (fn === 3 && wt === 2) {
       if (includeBreakdown) {
         const tbEnd = readSubEnd(buf, state, end);
         while (state.off < tbEnd) {
-          const tbTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, tbEnd)));
+          const tbTag = readProtoUint32(buf, state, tbEnd);
           const tbFn = tbTag >>> 3;
           const tbWt = tbTag & 7;
           if (tbFn === 1 && tbWt === 2) {
             groups.push(decodeProtoTopTokenGroupSlice(buf, state, readSubEnd(buf, state, tbEnd)));
           } else if (tbFn === 2 && tbWt === 0) {
-            totalTokens = Number(BigInt.asIntN(32, readProtoVarint(buf, state, tbEnd)));
+            totalTokens = (readProtoUint32(buf, state, tbEnd) | 0);
           } else {
             skipProtoField(buf, state, tbWt, tbEnd);
           }
@@ -959,7 +983,7 @@ function decodeProtoContextWindowMetaSlice(buf, state, end, includeBreakdown) {
 function decodeProtoRetryInfoSlice(buf, state, end) {
   const ri = {};
   while (state.off < end) {
-    const rTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const rTag = readProtoUint32(buf, state, end);
     const rFn = rTag >>> 3;
     const rWt = rTag & 7;
     if (rFn === 2 && rWt === 2) {
@@ -970,7 +994,7 @@ function decodeProtoRetryInfoSlice(buf, state, end) {
         ri.error = errStr.length > 320 ? `${errStr.slice(0, 319)}…` : errStr;
       }
     } else if (rFn === 5 && rWt === 0) {
-      const code = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+      const code = readProtoUint32(buf, state, end);
       if (code > 0) ri.reasonCode = code;
     } else if (rFn === 7 && rWt === 2) {
       const dur = decodeProtoDurationSlice(buf, state, readSubEnd(buf, state, end));
@@ -991,13 +1015,13 @@ function decodeProtoErrorMessageSlice(buf, state, end) {
   let shouldShowUser = false;
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 3 && wt === 2) {
       const eEnd = readSubEnd(buf, state, end);
       while (state.off < eEnd) {
-        const eTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, eEnd)));
+        const eTag = readProtoUint32(buf, state, eEnd);
         const eFn = eTag >>> 3;
         const eWt = eTag & 7;
         if (eFn === 1 && eWt === 2) {
@@ -1007,7 +1031,7 @@ function decodeProtoErrorMessageSlice(buf, state, end) {
           const s = readProtoString(buf, state, eEnd).trim();
           if (s) shortError = s.length > 320 ? `${s.slice(0, 319)}…` : s;
         } else if (eFn === 7 && eWt === 0) {
-          errorCode = Number(BigInt.asUintN(32, readProtoVarint(buf, state, eEnd)));
+          errorCode = readProtoUint32(buf, state, eEnd);
         } else {
           skipProtoField(buf, state, eWt, eEnd);
         }
@@ -1050,7 +1074,7 @@ function decodeProtoChatModelMetaSlice(buf, state, end, includeBreakdown) {
   let promptSections = null;
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 2 && wt === 2) {
@@ -1058,16 +1082,16 @@ function decodeProtoChatModelMetaSlice(buf, state, end, includeBreakdown) {
         const mpEnd = readSubEnd(buf, state, end);
         const msg = {};
         while (state.off < mpEnd) {
-          const mTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, mpEnd)));
+          const mTag = readProtoUint32(buf, state, mpEnd);
           const mFn = mTag >>> 3;
           const mWt = mTag & 7;
           if (mFn === 2 && mWt === 0) {
-            const src = PROTO_CHAT_MSG_SOURCES[Number(BigInt.asUintN(32, readProtoVarint(buf, state, mpEnd)))];
+            const src = PROTO_CHAT_MSG_SOURCES[readProtoUint32(buf, state, mpEnd)];
             if (src) msg.source = src;
           } else if (mFn === 3 && mWt === 2) {
             msg.prompt = readProtoString(buf, state, mpEnd);
           } else if (mFn === 4 && mWt === 0) {
-            const nt = Number(BigInt.asUintN(32, readProtoVarint(buf, state, mpEnd)));
+            const nt = readProtoUint32(buf, state, mpEnd);
             if (nt > 0) msg.numTokens = nt;
           } else {
             skipProtoField(buf, state, mWt, mpEnd);
@@ -1089,7 +1113,7 @@ function decodeProtoChatModelMetaSlice(buf, state, end, includeBreakdown) {
         const tdEnd = readSubEnd(buf, state, end);
         const tool = {};
         while (state.off < tdEnd) {
-          const tTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, tdEnd)));
+          const tTag = readProtoUint32(buf, state, tdEnd);
           const tFn = tTag >>> 3;
           const tWt = tTag & 7;
           if (tFn === 1 && tWt === 2) tool.name = readProtoString(buf, state, tdEnd);
@@ -1107,7 +1131,7 @@ function decodeProtoChatModelMetaSlice(buf, state, end, includeBreakdown) {
     } else if (fn === 9 && wt === 2) {
       const csEnd = readSubEnd(buf, state, end);
       while (state.off < csEnd) {
-        const csTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, csEnd)));
+        const csTag = readProtoUint32(buf, state, csEnd);
         const csFn = csTag >>> 3;
         const csWt = csTag & 7;
         if (csFn === 10 && csWt === 2) {
@@ -1127,22 +1151,22 @@ function decodeProtoChatModelMetaSlice(buf, state, end, includeBreakdown) {
     } else if (fn === 12 && wt === 2) {
       streamingDuration = decodeProtoDurationSlice(buf, state, readSubEnd(buf, state, end));
     } else if (fn === 14 && wt === 0) {
-      retryCount = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+      retryCount = readProtoUint32(buf, state, end);
     } else if (fn === 16 && wt === 2) {
       if (includeBreakdown) {
         const psEnd = readSubEnd(buf, state, end);
         const sec = {};
         while (state.off < psEnd) {
-          const pTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, psEnd)));
+          const pTag = readProtoUint32(buf, state, psEnd);
           const pFn = pTag >>> 3;
           const pWt = pTag & 7;
           if (pFn === 1 && pWt === 2) sec.title = readProtoString(buf, state, psEnd);
           else if (pFn === 2 && pWt === 2) sec.content = readProtoString(buf, state, psEnd);
           else if (pFn === 6 && pWt === 0) {
-            const tt = PROTO_TOKEN_TYPES[Number(BigInt.asUintN(32, readProtoVarint(buf, state, psEnd)))];
+            const tt = PROTO_TOKEN_TYPES[readProtoUint32(buf, state, psEnd)];
             if (tt) sec.tokenType = tt;
           } else if (pFn === 7 && pWt === 0) {
-            const ts = PROTO_TOKEN_SOURCES[Number(BigInt.asUintN(32, readProtoVarint(buf, state, psEnd)))];
+            const ts = PROTO_TOKEN_SOURCES[readProtoUint32(buf, state, psEnd)];
             if (ts) sec.tokenSource = ts;
           } else {
             skipProtoField(buf, state, pWt, psEnd);
@@ -1210,7 +1234,7 @@ function decodeProtoChatModelMetaSlice(buf, state, end, includeBreakdown) {
 function decodeProtoPlannerConfigSlice(buf, state, end) {
   const pc = {};
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 0) {
@@ -1223,7 +1247,7 @@ function decodeProtoPlannerConfigSlice(buf, state, end) {
       const pecEnd = readSubEnd(buf, state, end);
       let execModel = '';
       while (state.off < pecEnd) {
-        const pTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, pecEnd)));
+        const pTag = readProtoUint32(buf, state, pecEnd);
         if ((pTag >>> 3) === 1 && (pTag & 7) === 0) {
           execModel = decodeProtoModelEnumInt(readProtoVarint(buf, state, pecEnd));
         } else {
@@ -1250,15 +1274,15 @@ function decodeProtoGeneratorMeta(rawBlob, includeBreakdown = true) {
   let plannerConfig = null;
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 2 && wt === 0) {
-      stepIndices.push(Number(BigInt.asUintN(32, readProtoVarint(buf, state, end))));
+      stepIndices.push(readProtoUint32(buf, state, end));
     } else if (fn === 2 && wt === 2) {
       const pEnd = readSubEnd(buf, state, end);
       while (state.off < pEnd) {
-        stepIndices.push(Number(BigInt.asUintN(32, readProtoVarint(buf, state, pEnd))));
+        stepIndices.push(readProtoUint32(buf, state, pEnd));
       }
       state.off = pEnd;
     } else if (fn === 1 && wt === 2) {
@@ -1287,7 +1311,7 @@ function decodeProtoGeneratorMeta(rawBlob, includeBreakdown = true) {
 function decodeProtoToolCallSlice(buf, state, end, includeArgs = true) {
   const tc = {};
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
@@ -1331,7 +1355,7 @@ function decodeProtoStepMeta(rawBlob, fallbackIdx) {
   let originCascadeId = '';
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
@@ -1351,11 +1375,11 @@ function decodeProtoStepMeta(rawBlob, fallbackIdx) {
     } else if (fn === 20 && wt === 2) {
       const siEnd = readSubEnd(buf, state, end);
       while (state.off < siEnd) {
-        const siTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, siEnd)));
+        const siTag = readProtoUint32(buf, state, siEnd);
         const siFn = siTag >>> 3;
         const siWt = siTag & 7;
         if (siFn === 2 && siWt === 0) {
-          stepIndex = Number(BigInt.asUintN(32, readProtoVarint(buf, state, siEnd)));
+          stepIndex = readProtoUint32(buf, state, siEnd);
           sawStepIndex = true;
         } else if (siFn === 4 && siWt === 2) {
           originCascadeId = readProtoString(buf, state, siEnd).trim().toLowerCase();
@@ -1414,7 +1438,7 @@ export function decodeProtoTaskDetails(rawBlob) {
   let movedToBackgroundAt = '';
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
@@ -1495,7 +1519,7 @@ function decodeProtoPlannerResponseSlice(buf, state, end, keepFullText) {
   let toolCalls = null;
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if ((fn === 1 || fn === 8) && wt === 2) {
@@ -1549,7 +1573,7 @@ function decodeProtoUserInputSlice(buf, state, end) {
   let hasMedia = false;
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
@@ -1560,7 +1584,7 @@ function decodeProtoUserInputSlice(buf, state, end) {
       const itEnd = readSubEnd(buf, state, end);
       let itemText = '';
       while (state.off < itEnd) {
-        const iTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, itEnd)));
+        const iTag = readProtoUint32(buf, state, itEnd);
         if ((iTag >>> 3) === 1 && (iTag & 7) === 2) {
           itemText = readProtoString(buf, state, itEnd);
         } else {
@@ -1592,7 +1616,7 @@ function decodeProtoInvokeSubagentSlice(buf, state, end) {
   const subagents = [];
   const results = [];
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
@@ -1602,7 +1626,7 @@ function decodeProtoInvokeSubagentSlice(buf, state, end) {
       const resEnd = readSubEnd(buf, state, end);
       let conversationId = '';
       while (state.off < resEnd) {
-        const rTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, resEnd)));
+        const rTag = readProtoUint32(buf, state, resEnd);
         if ((rTag >>> 3) === 1 && (rTag & 7) === 2) {
           conversationId = readProtoString(buf, state, resEnd).trim().toLowerCase();
         } else {
@@ -1755,7 +1779,7 @@ function decodeProtoGenerateImageSlice(buf, state, end) {
   let modelName = '';
   let imageName = '';
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
@@ -1782,7 +1806,7 @@ function decodeProtoGeneratedMediaSlice(buf, state, end) {
   let mimeType = '';
   let uri = '';
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
@@ -1807,13 +1831,13 @@ function decodeProtoGenericStepToolPayloadSlice(
   let generateImage = null;
   let mediaFallback = null;
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 2 && wt === 2) {
       const resEnd = readSubEnd(buf, state, end);
       while (state.off < resEnd) {
-        const resTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, resEnd)));
+        const resTag = readProtoUint32(buf, state, resEnd);
         const rFn = resTag >>> 3;
         const rWt = resTag & 7;
         if (rFn === 4 && rWt === 2 && wantGenerateImage) {
@@ -1824,7 +1848,7 @@ function decodeProtoGenericStepToolPayloadSlice(
           let valStart = 0;
           let valEnd = 0;
           while (state.off < anyEnd) {
-            const aTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, anyEnd)));
+            const aTag = readProtoUint32(buf, state, anyEnd);
             if ((aTag >>> 3) === 1 && (aTag & 7) === 2) {
               typeUrl = readProtoString(buf, state, anyEnd);
             } else if ((aTag >>> 3) === 2 && (aTag & 7) === 2) {
@@ -1887,7 +1911,7 @@ function decodeProtoGenericStepToolPayloadSlice(
 function decodeProtoSystemMessageSlice(buf, state, end) {
   let message = '';
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
@@ -1917,7 +1941,7 @@ function decodeProtoSelectiveStepPayload(
   const out = {};
 
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 19 && wt === 2 && stepTypeNum === 14) {
@@ -2092,7 +2116,7 @@ export function readLocalSqliteTrajectory(dbFilePath, options = {}) {
           const st = { off: 0 };
           let refCid = '';
           while (st.off < refBuf.length) {
-            const tag = Number(BigInt.asUintN(32, readProtoVarint(refBuf, st, refBuf.length)));
+            const tag = readProtoUint32(refBuf, st, refBuf.length);
             if ((tag >>> 3) === 6 && (tag & 7) === 2) {
               refCid = readProtoString(refBuf, st, refBuf.length).trim().toLowerCase();
             } else {
@@ -2506,19 +2530,28 @@ export function readLocalSqliteTrajectoryIncremental(dbFilePath, cursor, options
 
   try {
     return withReadOnlySqliteDb(dbFilePath, (db) => {
-      const stats = db.prepare('SELECT COUNT(*) AS cnt, MAX(idx) AS maxIdx FROM steps').get();
+      // 用较短一侧计算切点前行数，避免活跃长会话每次都扫描历史步骤页。
+      const stats = db.prepare(`
+        WITH boundary(cut, expectedCount) AS (VALUES (?, ?)),
+             totals AS MATERIALIZED (
+               SELECT (SELECT COUNT(*) FROM steps) AS cnt,
+                      (SELECT MAX(idx) FROM steps) AS maxIdx
+             )
+        SELECT cnt, maxIdx,
+               EXISTS(SELECT 1 FROM steps WHERE idx = cut) AS hasBoundary,
+               CASE WHEN cnt - expectedCount < expectedCount THEN
+                 cnt - (SELECT COUNT(*) FROM steps WHERE idx > cut)
+                     - (SELECT COUNT(*) FROM steps WHERE idx IS NULL)
+               ELSE (SELECT COUNT(*) FROM steps WHERE idx <= cut)
+               END AS prefixCount
+        FROM totals CROSS JOIN boundary
+      `).get(stableRawIdx, stableRawRowCount);
       const rawTableStepCount = Number(stats?.cnt || 0);
       const maxRawStepIdx = Number(stats?.maxIdx ?? -1);
-      if (rawTableStepCount < stableRawRowCount || maxRawStepIdx < stableRawIdx) {
-        return null;
-      }
-      const prefixCheck = db
-        .prepare('SELECT COUNT(*) AS cnt, MAX(idx) AS maxIdx FROM steps WHERE idx <= ?')
-        .get(stableRawIdx);
       if (
-        !prefixCheck ||
-        Number(prefixCheck.cnt || 0) !== stableRawRowCount ||
-        Number(prefixCheck.maxIdx ?? -1) !== stableRawIdx
+        !stats?.hasBoundary ||
+        maxRawStepIdx < stableRawIdx ||
+        Number(stats.prefixCount) !== stableRawRowCount
       ) {
         return null;
       }
