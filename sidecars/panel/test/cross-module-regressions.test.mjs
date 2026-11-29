@@ -1134,7 +1134,8 @@ test('P0 audit fixes: main/bridge-daemon import isolation, standalone lsAddr, du
     new URL('../src/views/settings/SettingsStructureTab.js', import.meta.url),
     'utf8'
   );
-  assert.match(structureTabSrc, /options:\s*getStepColumnOptions[\s\S]{0,120}?maxItems:\s*14\b/);
+  assert.match(structureTabSrc, /draftStepColumns\.length\s*<\s*14\b/);
+  assert.match(structureTabSrc, /getStepColumnOptions\(/);
 
   const cliStatusSrc = fs.readFileSync(new URL('../cli-statusline.mjs', import.meta.url), 'utf8');
   assert.match(cliStatusSrc, /\bwithReadOnlySqliteDb\b/);

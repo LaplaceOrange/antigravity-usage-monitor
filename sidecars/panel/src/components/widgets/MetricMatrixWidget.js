@@ -14,6 +14,7 @@ import {
   applyRubberBand,
   areSlotListsEqual,
   buildReorderedItems,
+  createClickSuppressor,
   createDropSettleAnimator,
   h,
   patchAttr,
@@ -24,7 +25,7 @@ import {
   setTranslate3d,
   startPointerDragSession,
 } from '../../core/domPatch.js';
-import { SVG_NS } from '../../icons/SvgIcon.js';
+import { createSvgIcon, SVG_NS } from '../../icons/SvgIcon.js';
 import { getEffectiveLocale, t } from '../../i18n/index.js';
 import {
   buildSparklineGeometry,
@@ -35,6 +36,7 @@ import {
 } from '../../registries/metricRegistry.js';
 import {
   CLIENT_METRIC_GRID_COLS,
+  MAX_CLIENT_OVERVIEW_METRICS,
   normalizeClientMetricCardSize,
   normalizeClientMetricCardSizes,
   packClientMetricBentoLayout,
@@ -274,6 +276,9 @@ export const MetricMatrixWidget = defineComponent({
     const hasMetricResize =
       typeof props?.onResizeMetricSizes === 'function' ||
       typeof props?.onPreviewMetricSizes === 'function';
+    const hasMetricClick = typeof props?.onClickMetric === 'function';
+    const hasMetricAdd = typeof props?.onClickAddMetric === 'function';
+    const onDragStart = typeof props?.onDragStart === 'function' ? props.onDragStart : null;
     const onRequestVerticalDrag =
       typeof props?.onRequestVerticalDrag === 'function' ? props.onRequestVerticalDrag : null;
     const canParentDragModule =
@@ -307,6 +312,7 @@ export const MetricMatrixWidget = defineComponent({
     let activeResize = null;
     let suppressResizeClick = false;
     let suppressResizeClickTimer = null;
+    let canAddMoreGhostMetrics = false;
     let lastLayoutGeomSig = '';
     let lastSparkGeomSig = '';
     let pendingSparkResizeRafId = 0;
@@ -319,6 +325,7 @@ export const MetricMatrixWidget = defineComponent({
     const measuredWrapSizeByKey = new Map();
     const observedWrapToKey = new Map();
     const ghostElPool = [];
+    const clickSuppressor = createClickSuppressor();
     const dropPreviewEl = hasMetricReorder
       ? h('div', {
           className: 'matrix-drop-preview',
@@ -571,6 +578,7 @@ export const MetricMatrixWidget = defineComponent({
       const session = startPointerDragSession(e, {
         threshold: 4,
         onStart: () => {
+          onDragStart?.();
           resizingKey = cellKey;
           draggingSizesOverride = { ...startSizes };
           patchClasses(matrixEl, { 'is-resizing-metric': true });
@@ -995,6 +1003,7 @@ export const MetricMatrixWidget = defineComponent({
           }
 
           patchClasses(matrixEl, { 'is-dragging-matrix': true });
+          onDragStart?.();
           for (let k = 0; k < count; k += 1) {
             patchClasses(cellEls[k], {
               'is-cell-dragging': k === startIdx,
@@ -1058,6 +1067,10 @@ export const MetricMatrixWidget = defineComponent({
             teardownActiveDrag({ revert: true, flushPending: true });
             return;
           }
+          const shouldEmitClick = !moved && hasMetricClick;
+          if (moved || shouldEmitClick) {
+            clickSuppressor.arm();
+          }
           const finalCand = activeCandidate;
           const finalVisible = [...workingVisible];
           const finalFull = [...finalVisible, ...overflowTail];
@@ -1093,6 +1106,11 @@ export const MetricMatrixWidget = defineComponent({
               });
             }
             props?.onReorderMetrics?.(finalFull);
+          } else if (shouldEmitClick) {
+            const targetCell = getMetricCellByKey(dragKey) || cellEls[startIdx];
+            if (targetCell) {
+              props?.onClickMetric?.(startIdx, dragKey, targetCell);
+            }
           }
           const landedCell = getMetricCellByKey(dragKey);
           if (moved && landedCell) {
@@ -1104,28 +1122,99 @@ export const MetricMatrixWidget = defineComponent({
       activeDrag = { startVisible, overflowTail, getWorkingVisible: () => workingVisible, session };
     }
 
-    function syncGhostCells(ghostSpecs) {
+    const inlineAddBtn = hasMetricAdd
+      ? h(
+          'button',
+          {
+            type: 'button',
+            className: 'canvas-add-slot matrix-inline-add-slot',
+            'data-canvas-add': 'metric',
+            hidden: true,
+            onPointerdown: (e) => {
+              e?.stopPropagation?.();
+            },
+            onClick: (e) => {
+              e?.stopPropagation?.();
+              if (!canAddMoreGhostMetrics) return;
+              props?.onClickAddMetric?.(inlineAddBtn);
+            },
+          },
+          [createSvgIcon('plus', { size: 13, className: 'canvas-add-plus' })]
+        )
+      : null;
+
+    function syncGhostCells(ghostSpecs, canAddMore = false, showInlineAdd = false) {
+      canAddMoreGhostMetrics = Boolean(hasMetricAdd && canAddMore);
       const targetCount = Array.isArray(ghostSpecs) ? ghostSpecs.length : 0;
+      const addAria = canAddMoreGhostMetrics ? t('settings.str.canvasAddMetricAria') : '';
       while (ghostElPool.length < targetCount) {
-        ghostElPool.push(
-          h('div', {
-            className: 'matrix-ghost-cell',
-            'aria-hidden': 'true',
-          })
-        );
+        if (hasMetricAdd) {
+          const plusIcon = createSvgIcon('plus', { size: 13, className: 'matrix-ghost-plus' });
+          const ghostBtn = h(
+            'button',
+            {
+              type: 'button',
+              className: 'matrix-ghost-cell',
+              'data-canvas-add': 'metric',
+              onPointerdown: (e) => {
+                e?.stopPropagation?.();
+              },
+              onClick: (e) => {
+                e?.stopPropagation?.();
+                if (!canAddMoreGhostMetrics) return;
+                props?.onClickAddMetric?.(ghostBtn);
+              },
+            },
+            [plusIcon]
+          );
+          ghostElPool.push({ el: ghostBtn, plusIcon });
+        } else {
+          ghostElPool.push({
+            el: h('div', {
+              className: 'matrix-ghost-cell',
+              'aria-hidden': 'true',
+            }),
+            plusIcon: null,
+          });
+        }
       }
       for (let i = 0; i < ghostElPool.length; i += 1) {
-        const ghostEl = ghostElPool[i];
+        const entry = ghostElPool[i];
+        const ghostEl = entry.el;
         if (i < targetCount) {
           const spec = ghostSpecs[i];
           patchStyleVar(ghostEl, '--ghost-col-start', String(spec.colStart));
           patchStyleVar(ghostEl, '--ghost-col-span', String(spec.colSpan || 3));
           patchStyleVar(ghostEl, '--ghost-row-start', String(spec.rowStart));
+          if (hasMetricAdd) {
+            patchClasses(ghostEl, { 'is-add-slot': canAddMoreGhostMetrics });
+            patchAttr(ghostEl, 'disabled', !canAddMoreGhostMetrics);
+            patchAttr(ghostEl, 'aria-hidden', canAddMoreGhostMetrics ? null : 'true');
+            patchAttr(ghostEl, 'aria-label', canAddMoreGhostMetrics ? addAria : null);
+            patchAttr(ghostEl, 'title', canAddMoreGhostMetrics ? addAria : null);
+            if (entry.plusIcon) {
+              patchAttr(entry.plusIcon, 'hidden', !canAddMoreGhostMetrics);
+            }
+          }
           if (ghostEl.parentNode !== matrixEl) {
             matrixEl.appendChild(ghostEl);
           }
         } else if (ghostEl.parentNode === matrixEl) {
           matrixEl.removeChild(ghostEl);
+        }
+      }
+      if (inlineAddBtn) {
+        const show = Boolean(canAddMoreGhostMetrics && showInlineAdd && targetCount === 0);
+        patchAttr(inlineAddBtn, 'hidden', !show);
+        patchAttr(inlineAddBtn, 'aria-label', show ? addAria : null);
+        patchAttr(inlineAddBtn, 'title', show ? addAria : null);
+        patchClasses(matrixEl, { 'has-inline-add-slot': show });
+        if (show) {
+          if (inlineAddBtn.parentNode !== matrixEl) {
+            matrixEl.appendChild(inlineAddBtn);
+          }
+        } else if (inlineAddBtn.parentNode === matrixEl) {
+          matrixEl.removeChild(inlineAddBtn);
         }
       }
     }
@@ -1262,6 +1351,19 @@ export const MetricMatrixWidget = defineComponent({
                 },
               }
             : {}),
+          ...(hasMetricClick
+            ? {
+                onClick: (e) => {
+                  if (resizeHandleEl && isNodeWithin(e?.target, resizeHandleEl)) return;
+                  if (clickSuppressor.consume()) return;
+                  e?.stopPropagation?.();
+                  const idx = getMetricCellEls().indexOf(el);
+                  if (idx >= 0 && boundMetricKey) {
+                    props?.onClickMetric?.(idx, boundMetricKey, el);
+                  }
+                },
+              }
+            : {}),
         },
         children
       );
@@ -1313,6 +1415,7 @@ export const MetricMatrixWidget = defineComponent({
         textMode,
         showTitle,
         showSub,
+        allMetrics,
         layout,
       } = resolveEffectiveClientMetricMatrixConfig(widgetMode, effectiveSettings, {
         includeGhostCells: hasMetricResize,
@@ -1320,6 +1423,10 @@ export const MetricMatrixWidget = defineComponent({
 
       const placements = layout.placements;
       const metricKeys = placements.map((p) => p.key);
+      const canAddMoreMetrics =
+        hasMetricAdd &&
+        Array.isArray(allMetrics) &&
+        allMetrics.length < MAX_CLIENT_OVERVIEW_METRICS;
       currentVisibleKeys = [...metricKeys];
       currentOverflowKeys = [...layout.overflowKeys];
       currentLayoutRows = configuredRows;
@@ -1330,10 +1437,16 @@ export const MetricMatrixWidget = defineComponent({
 
       const canDragCells = hasMetricReorder && metricKeys.length > 1;
       const dragHint = canDragCells
-        ? canParentDragModule()
-          ? t('settings.str.metricOrModuleDragHint')
-          : t('settings.str.metricDragHint')
-        : null;
+        ? hasMetricClick
+          ? canParentDragModule()
+            ? t('settings.str.metricOrModuleEditHint')
+            : t('settings.str.metricEditHint')
+          : canParentDragModule()
+            ? t('settings.str.metricOrModuleDragHint')
+            : t('settings.str.metricDragHint')
+        : hasMetricClick
+          ? t('settings.str.canvasClickSwitchHint')
+          : null;
       const trendPlacements = placements.filter((p) => p.isTrend);
       const trendKeys = trendPlacements.map((p) => p.key);
       const needsSparkline = trendKeys.length > 0;
@@ -1358,6 +1471,7 @@ export const MetricMatrixWidget = defineComponent({
         'is-large-trend': layout.isThreeUpTrend,
         'is-two-row': layout.effectiveRows === 2,
         'is-metrics-reorderable': canDragCells,
+        'is-metrics-clickable': hasMetricClick,
         'is-metrics-resizable': hasMetricResize,
       });
       patchAttr(matrixEl, 'data-cols', String(layout.displayCols || 4));
@@ -1581,7 +1695,19 @@ export const MetricMatrixWidget = defineComponent({
         },
       });
 
-      syncGhostCells(hasMetricResize ? layout.ghostCells : []);
+      const usedColsRow1 =
+        configuredRows === 1
+          ? placements.reduce((sum, item) => sum + Number(item.colSpan || 0), 0)
+          : CLIENT_METRIC_GRID_COLS;
+      const showInlineRow1Add =
+        configuredRows === 1 &&
+        layout.overflowKeys.length === 0 &&
+        usedColsRow1 <= CLIENT_METRIC_GRID_COLS - 3;
+      syncGhostCells(
+        hasMetricResize ? layout.ghostCells : [],
+        canAddMoreMetrics,
+        showInlineRow1Add
+      );
       if (dropPreviewEl && dropPreviewEl.parentNode === matrixEl && !activeDrag) {
         hideDropPreview();
       }
@@ -1606,6 +1732,7 @@ export const MetricMatrixWidget = defineComponent({
       clearResizePullVisual();
       clearResizeClickSuppression();
       settleAnimator.clear();
+      clickSuppressor.clear();
       hideDropPreview();
       if (pendingSparkResizeRafId && typeof cancelAnimationFrame === 'function') {
         cancelAnimationFrame(pendingSparkResizeRafId);

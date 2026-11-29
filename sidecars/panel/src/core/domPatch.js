@@ -540,6 +540,113 @@ export function positionAnchoredPopup(
 }
 
 /**
+ * 为挂载在定位宿主 (`hostEl`, `position: relative`) 内、锚定到任意后代触发器 (`anchorEl`)
+ * 的共享浮动菜单执行 ShadowRoot 安全边界检测、左右对齐翻转与上下空间自适应定位。
+ *
+ * @param {HTMLElement} hostEl 定位宿主容器 (`position: relative`)
+ * @param {HTMLElement} anchorEl 任意后代触发元素
+ * @param {HTMLElement} popupEl 浮层节点 (`position: absolute`)
+ * @param {{ margin?: number, gap?: number, maxHeight?: number, minFlipSpace?: number, align?: 'left'|'right'|'center' }} [opts]
+ */
+export function positionFloatingPopup(
+  hostEl,
+  anchorEl,
+  popupEl,
+  { margin = 6, gap = 4, maxHeight = 256, minFlipSpace = 140, align = 'left' } = {}
+) {
+  if (!hostEl || !anchorEl || !popupEl || !popupEl.style) return;
+  if (popupEl.hasAttribute?.('hidden')) return;
+
+  const hostRect = hostEl.getBoundingClientRect?.();
+  const anchorRect = anchorEl.getBoundingClientRect?.();
+  if (
+    !hostRect ||
+    !anchorRect ||
+    !(anchorRect.width > 0 && anchorRect.height > 0)
+  ) {
+    return;
+  }
+
+  const bound = resolvePopupBoundaryRect(hostEl) || hostRect;
+  if (!bound || !(bound.width > 0 && bound.height > 0)) return;
+
+  popupEl.style.left = '';
+  popupEl.style.right = 'auto';
+  popupEl.style.top = '';
+  popupEl.style.bottom = 'auto';
+  popupEl.style.maxWidth = '';
+  popupEl.style.maxHeight = '';
+
+  const availWidth = Math.max(120, Math.floor(bound.width - margin * 2));
+  let cssMaxW = NaN;
+  if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+    try {
+      const rawMaxW = window.getComputedStyle(popupEl)?.maxWidth;
+      if (rawMaxW && rawMaxW !== 'none') {
+        cssMaxW = Number.parseFloat(rawMaxW);
+      }
+    } catch {
+      // 忽略 Mock DOM 样式查询异常
+    }
+  }
+  const effectiveMaxW =
+    Number.isFinite(cssMaxW) && cssMaxW > 0
+      ? Math.max(120, Math.min(availWidth, Math.floor(cssMaxW)))
+      : availWidth;
+  popupEl.style.maxWidth = `${effectiveMaxW}px`;
+
+  const rawRect = popupEl.getBoundingClientRect?.();
+  const naturalW = Math.max(
+    Number(popupEl.offsetWidth || 0),
+    Math.ceil(Number(rawRect?.width || 0))
+  );
+  const popupW = Math.min(effectiveMaxW, naturalW > 0 ? naturalW : 210);
+
+  const safeLeft = bound.left + margin;
+  const safeRight = bound.right - margin;
+  let targetLeft =
+    align === 'right'
+      ? anchorRect.right - popupW
+      : align === 'center'
+        ? anchorRect.left + (anchorRect.width - popupW) / 2
+        : anchorRect.left;
+
+  if (targetLeft + popupW > safeRight) {
+    const rightAligned = anchorRect.right - popupW;
+    targetLeft = rightAligned >= safeLeft ? rightAligned : Math.max(safeLeft, safeRight - popupW);
+  }
+  if (targetLeft < safeLeft) {
+    targetLeft = safeLeft;
+  }
+  popupEl.style.left = `${Math.round(targetLeft - hostRect.left)}px`;
+
+  const spaceBelow = Math.max(0, bound.bottom - anchorRect.bottom - gap - margin);
+  const spaceAbove = Math.max(0, anchorRect.top - bound.top - gap - margin);
+  const naturalH = Math.max(
+    Number(popupEl.scrollHeight || 0),
+    Number(popupEl.offsetHeight || 0),
+    Math.ceil(Number(rawRect?.height || 0))
+  );
+  const desiredH = maxHeight > 0 ? Math.min(maxHeight, naturalH || maxHeight) : naturalH || 240;
+  const shouldOpenAbove =
+    spaceBelow < Math.min(desiredH, minFlipSpace) && spaceAbove > spaceBelow;
+
+  patchClasses(popupEl, { 'is-above': shouldOpenAbove });
+  const allowedH =
+    maxHeight > 0
+      ? Math.max(88, Math.floor(Math.min(maxHeight, shouldOpenAbove ? spaceAbove : spaceBelow)))
+      : desiredH;
+  if (maxHeight > 0) {
+    popupEl.style.maxHeight = `${allowedH}px`;
+  }
+  const finalH = Math.min(allowedH, naturalH > 0 ? naturalH : desiredH);
+  const targetTop = shouldOpenAbove
+    ? Math.max(bound.top + margin, anchorRect.top - gap - finalH)
+    : anchorRect.bottom + gap;
+  popupEl.style.top = `${Math.round(targetTop - hostRect.top)}px`;
+}
+
+/**
  * Clamp `value` to `[minVal, maxVal]` with damped rubber-band overshoot at the ends.
  */
 export function applyRubberBand(value, minVal, maxVal, maxOvershoot = 24, factor = 0.25) {
@@ -726,6 +833,41 @@ export function createDropSettleAnimator(settleClass = 'is-settling', scaleExpr 
   }
 
   return { clear, trigger };
+}
+
+/**
+ * Short-lived post-pointer click suppressor so pointerdown+pointerup tap/drag handlers
+ * never double-fire with the browser's trailing synthetic `click` event, while still
+ * allowing direct keyboard / synthetic `click` triggers to work cleanly.
+ */
+export function createClickSuppressor(windowMs = 140) {
+  let suppressed = false;
+  let timer = null;
+
+  function clear() {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    suppressed = false;
+  }
+
+  function arm() {
+    clear();
+    suppressed = true;
+    timer = setTimeout(() => {
+      timer = null;
+      suppressed = false;
+    }, windowMs);
+  }
+
+  function consume() {
+    if (!suppressed) return false;
+    clear();
+    return true;
+  }
+
+  return { arm, consume, clear };
 }
 
 export function startPointerDragSession(

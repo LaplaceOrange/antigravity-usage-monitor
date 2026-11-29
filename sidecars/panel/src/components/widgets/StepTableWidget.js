@@ -12,6 +12,7 @@ import {
 import { defineComponent } from '../../core/component.js';
 import {
   areSlotListsEqual,
+  createClickSuppressor,
   createDropSettleAnimator,
   getElementContentWidth,
   getVisualTransformScale,
@@ -438,13 +439,18 @@ export const StepTableWidget = defineComponent({
       typeof props.onPreviewColumns === 'function' ? props.onPreviewColumns : null;
     const onReorderColumns =
       typeof props.onReorderColumns === 'function' ? props.onReorderColumns : null;
+    const onClickColumn =
+      typeof props.onClickColumn === 'function' && !onSortChange ? props.onClickColumn : null;
+    const onDragStart = typeof props.onDragStart === 'function' ? props.onDragStart : null;
     const hasColReorder = Boolean((onPreviewColumns || onReorderColumns) && !onSortChange);
+    const hasColClick = Boolean(onClickColumn);
 
     let currentHeaderColKeys = [...DEFAULT_STEP_COLUMN_KEYS];
     let lastRenderCallArgs = null;
     let pendingRenderCallArgs = null;
     let activeColDrag = null;
     const colSettleAnimator = createDropSettleAnimator('is-col-settling');
+    const clickSuppressor = createClickSuppressor();
 
     const stepsTheadRow = h('tr');
     const stepsThead = h('thead', {}, [stepsTheadRow]);
@@ -460,12 +466,18 @@ export const StepTableWidget = defineComponent({
         : '';
       const ctx = { stepTokenComboFormat: fmtKey };
       const canReorderCols = hasColReorder && currentHeaderColKeys.length > 1;
-      const colDragHint = canReorderCols ? t('settings.str.stepColDragHint') : null;
+      const colEditHint = canReorderCols
+        ? hasColClick
+          ? t('settings.str.stepColEditHint')
+          : t('settings.str.stepColDragHint')
+        : hasColClick
+          ? t('settings.str.canvasClickSwitchHint')
+          : null;
       patchKeyedList(stepsTheadRow, currentHeaderColKeys, {
         keyFn: (colKey) => colKey,
         sigFn: (colKey) => {
           const isSorted = activeSortKey === colKey && Boolean(activeSortDir);
-          return `${locale}:${colKey}:${fmtKey}:${STEP_COLUMN_REGISTRY[colKey].thLabel(ctx)}:${onSortChange ? 1 : 0}:${isSorted ? activeSortDir : ''}:${canReorderCols ? 1 : 0}`;
+          return `${locale}:${colKey}:${fmtKey}:${STEP_COLUMN_REGISTRY[colKey].thLabel(ctx)}:${onSortChange ? 1 : 0}:${isSorted ? activeSortDir : ''}:${canReorderCols ? 1 : 0}:${hasColClick ? 1 : 0}`;
         },
         createRow: (colKey) => {
           const labelSpan = h('span', {
@@ -480,11 +492,21 @@ export const StepTableWidget = defineComponent({
           const innerWrap = h('span', { className: 'step-th-inner' }, [labelSpan, sortIcon]);
           const th = h(
             'th',
-            hasColReorder
+            hasColReorder || hasColClick
               ? {
                   onPointerdown: (e) => {
+                    if (!hasColReorder) return;
                     const idx = Array.from(stepsTheadRow.children || []).indexOf(th);
                     if (idx >= 0) startColumnDrag(e, idx);
+                  },
+                  onClick: (e) => {
+                    if (!hasColClick) return;
+                    if (clickSuppressor.consume()) return;
+                    e?.stopPropagation?.();
+                    const idx = Array.from(stepsTheadRow.children || []).indexOf(th);
+                    if (idx >= 0) {
+                      onClickColumn(idx, currentHeaderColKeys[idx], th);
+                    }
                   },
                 }
               : {},
@@ -504,6 +526,7 @@ export const StepTableWidget = defineComponent({
             'is-sortable': sortable,
             'is-sorted': isSorted,
             'is-col-reorderable': canReorderCols,
+            'is-col-clickable': hasColClick,
           });
           patchAttr(
             refs.th,
@@ -513,33 +536,41 @@ export const StepTableWidget = defineComponent({
           patchAttr(
             refs.th,
             'title',
-            sortable ? t('steps.sortClickTip', { col: labelText }) : colDragHint
+            sortable ? t('steps.sortClickTip', { col: labelText }) : colEditHint
           );
           patchAttr(refs.sortIcon, 'hidden', !isSorted);
           if (isSorted) {
             patchSvgIcon(refs.sortIcon, activeSortDir === 'asc' ? 'chevron-up' : 'chevron-down');
           }
-          refs.th.onclick = sortable
-            ? () => {
-                const defaultDir = STEP_COLUMN_REGISTRY[colKey]?.defaultSortDir || 'desc';
-                let nextKey = colKey;
-                let nextDir = defaultDir;
-                if (activeSortKey === colKey) {
-                  if (activeSortDir === defaultDir) {
-                    nextDir = defaultDir === 'desc' ? 'asc' : 'desc';
-                  } else {
-                    nextKey = '';
-                    nextDir = '';
-                  }
+          if (sortable) {
+            refs.th.onclick = () => {
+              const defaultDir = STEP_COLUMN_REGISTRY[colKey]?.defaultSortDir || 'desc';
+              let nextKey = colKey;
+              let nextDir = defaultDir;
+              if (activeSortKey === colKey) {
+                if (activeSortDir === defaultDir) {
+                  nextDir = defaultDir === 'desc' ? 'asc' : 'desc';
+                } else {
+                  nextKey = '';
+                  nextDir = '';
                 }
-                onSortChange(nextKey, nextDir);
               }
-            : null;
+              onSortChange(nextKey, nextDir);
+            };
+          } else if (onSortChange) {
+            refs.th.onclick = null;
+          }
         },
       });
-      patchClasses(stepsTableEl, { 'is-col-reorderable': canReorderCols });
+      patchClasses(stepsTableEl, {
+        'is-col-reorderable': canReorderCols,
+        'is-col-clickable': hasColClick,
+      });
       if (standaloneHostEl) {
-        patchClasses(standaloneHostEl, { 'is-col-reorderable': canReorderCols });
+        patchClasses(standaloneHostEl, {
+          'is-col-reorderable': canReorderCols,
+          'is-col-clickable': hasColClick,
+        });
       }
     }
 
@@ -663,6 +694,7 @@ export const StepTableWidget = defineComponent({
         threshold: 4,
         rubberBandMax: 14,
         onStart: () => {
+          onDragStart?.();
           patchClasses(stepsTableEl, { 'is-dragging-cols': true });
           if (standaloneHostEl) patchClasses(standaloneHostEl, { 'is-dragging-cols': true });
           for (let c = 0; c < count; c += 1) {
@@ -674,6 +706,10 @@ export const StepTableWidget = defineComponent({
         onPreview: (working) => onPreviewColumns?.(working),
         onCancel: () => teardownActiveColDrag({ revert: true, flushPending: true }),
         onFinish: ({ moved, changed, targetIdx, finalItems, residualX }) => {
+          const shouldEmitClick = !moved && hasColClick;
+          if (moved || shouldEmitClick) {
+            clickSuppressor.arm();
+          }
           teardownActiveColDrag({ revert: false, flushPending: !changed });
           if (changed) {
             pendingRenderCallArgs = null;
@@ -682,6 +718,11 @@ export const StepTableWidget = defineComponent({
               renderStepTable(stepsArg, cidArg, finalItems, locArg, optsArg);
             }
             onReorderColumns?.([...finalItems]);
+          } else if (shouldEmitClick) {
+            const targetTh = stepsTheadRow.children?.[startIdx] || colCells[startIdx]?.[0];
+            if (targetTh) {
+              onClickColumn(startIdx, startKeys[startIdx], targetTh);
+            }
           }
           if (moved) {
             const nextGroups = collectColumnCells(currentHeaderColKeys.length);
@@ -2098,6 +2139,7 @@ export const StepTableWidget = defineComponent({
     onCleanup(() => {
       teardownActiveColDrag({ revert: false, flushPending: false });
       colSettleAnimator.clear();
+      clickSuppressor.clear();
       stepsTablePane.removeEventListener('scroll', onPaneScroll);
       stepsTbody.removeEventListener('mouseleave', onTbodyLeave);
       if (scrollRafId && typeof cancelAnimationFrame === 'function') {
