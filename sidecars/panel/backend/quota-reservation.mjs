@@ -2580,6 +2580,8 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         allowExternal && forceExternalJump && !localScanIncomplete && !isExplainedByLocalCycle
       );
       let safetyReviewMatchedFully = false;
+      // 后续外部用量与冷启动预留须扣除本次安全审查已认领涨幅，避免重复记账
+      let safetyAttributedThisTickPct = 0;
       const unmatchedSafetyCount = Number(unmatchedHeavySafety?.count) || 0;
       if (
         !isPostRefundReplicaBounce &&
@@ -2623,6 +2625,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
             st.idleUnexplainedAccumPct = 0;
             skipSlopeUpdate = true;
             excessPct -= attributedSafetyPct;
+            safetyAttributedThisTickPct = attributedSafetyPct;
             const remExcess = rawSafetyExcess - attributedSafetyPct;
             safetyReviewMatchedFully =
               rate !== null
@@ -2632,9 +2635,10 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         }
       }
       const detectedWithRate = rate !== null && excessPct >= QR_MIN_JUMP_EXCESS_PCT;
+      const coldStartDeltaPct = Math.max(0, deltaOfficial - safetyAttributedThisTickPct);
       const detectedColdStart =
         rate === null &&
-        deltaOfficial >= QR_COLD_START_JUMP_PCT &&
+        coldStartDeltaPct >= QR_COLD_START_JUMP_PCT &&
         effectiveDeltaCost <= QR_COLD_START_MAX_COST_USD;
       const shortfall = expectedDeltaPct - deltaOfficial;
       const isSignificantShortfall =
@@ -2649,7 +2653,9 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         eventKind = 'safety_review';
       } else if (allowForceExternal || isIdleExternalUsage) {
         const extAmt =
-          allowForceExternal && excessPct > 0 ? excessPct : idleExternalAmt;
+          allowForceExternal && excessPct > 0
+            ? excessPct
+            : Math.max(0, idleExternalAmt - safetyAttributedThisTickPct);
         recordExternalDelta(extAmt);
         eventKind = 'external_usage';
       } else if (
@@ -2662,7 +2668,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
       ) {
         eventKind = 'idle';
       } else if (detectedWithRate || detectedColdStart) {
-        const leaseRemaining = detectedWithRate ? excessPct : deltaOfficial;
+        const leaseRemaining = detectedWithRate ? excessPct : coldStartDeltaPct;
         const isTentative = externalActiveRecently || (st.hasExternalUsage && rate === null);
         st.activeLeases.push({
           amountPct: leaseRemaining,
