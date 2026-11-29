@@ -329,6 +329,7 @@ export const LEGACY_GITHUB_REPOS = Object.freeze([
 ]);
 export const CLOUD_CATALOG_URLS = [
   `https://raw.githubusercontent.com/${OFFICIAL_GITHUB_REPO}/main/pricing-catalog.json`,
+  `https://api.github.com/repos/${OFFICIAL_GITHUB_REPO}/contents/pricing-catalog.json?ref=main`,
 ];
 export const DEFAULT_RELEASE_URL =
   `https://github.com/${OFFICIAL_GITHUB_REPO}/releases/latest`;
