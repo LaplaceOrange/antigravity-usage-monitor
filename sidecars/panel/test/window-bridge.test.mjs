@@ -6869,6 +6869,29 @@ test('Issue #26: Antigravity Desktop 2.33.0+ automatic shortcut/launcher provisi
   }
 });
 
+test('SettingsGeneralTab shows a failed version check and recovers on successful sync', async (t) => {
+  const { SettingsGeneralTab } = await import('../src/views/settings/SettingsGeneralTab.js');
+  const { i18nStore } = await import('../src/i18n/index.js');
+  const { document } = createMockDom();
+  const prevDoc = globalThis.document;
+  const prevLanguage = i18nStore.getState().language;
+  globalThis.document = document;
+  setI18nLanguage('zh-CN');
+  const tab = SettingsGeneralTab({});
+  t.after(() => {
+    tab.destroy();
+    globalThis.document = prevDoc;
+    setI18nLanguage(prevLanguage);
+  });
+  const status = { currentPluginVersion: '1.5.7', installMode: 'git', updateAvailable: false };
+  const versionSub = tab.el.querySelectorAll('.matrix-cell')[1].querySelector('.cell-sub');
+
+  tab.refs.renderCloudStatus({ ...status, lastSyncError: 'fetch failed' });
+  assert.equal(versionSub.textContent, '检查失败：fetch failed');
+  tab.refs.renderCloudStatus({ ...status, lastSyncError: null });
+  assert.equal(versionSub.textContent, '已是最新 (Git)');
+});
+
 test('SettingsStructureTab CLI statusLine controls stay hidden unless CLI is detected, render progress-bar previews without preset bloat, and support one-click restore', async () => {
   const { SettingsStructureTab } = await import('../src/views/settings/SettingsStructureTab.js');
   const { setI18nLanguage } = await import('../src/i18n/index.js');
