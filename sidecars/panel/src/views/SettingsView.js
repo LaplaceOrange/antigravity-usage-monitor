@@ -279,7 +279,7 @@ export const SettingsView = defineComponent({
         // Convenience aliases for external callers / tests
         windowMountSelect: structureTab.refs.windowMountSelect,
         multiSessionToggle: structureTab.refs.multiSessionToggle,
-        topbarSlotsList: structureTab.refs.topbarSlotsList,
+        canvasMenu: structureTab.refs.canvasMenu,
         sessionMigrationCard: sessionsTab.refs.sessionMigrationCard,
         stepModelSelect: otherTab.refs.stepModelSelect,
         autoUpdateSelect: generalTab.refs.autoUpdateSelect,

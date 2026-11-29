@@ -8,12 +8,15 @@
 import { OVERVIEW_MODULE_KEYS } from '../../shared/settings-normalization.mjs';
 import {
   areSlotListsEqual,
+  createClickSuppressor,
   createDropSettleAnimator,
+  h,
   isInteractiveDragTarget,
   patchAttr,
   patchClasses,
   startLinearDragReorder,
 } from '../core/domPatch.js';
+import { createSvgIcon } from '../icons/SvgIcon.js';
 import { ContextWindowWidget } from '../components/widgets/ContextWindowWidget.js';
 import { LiveActivityWidget } from '../components/widgets/LiveActivityWidget.js';
 import { MetricMatrixWidget } from '../components/widgets/MetricMatrixWidget.js';
@@ -35,6 +38,9 @@ export const OVERVIEW_WIDGET_REGISTRY = Object.freeze({
       onReorderMetrics,
       onPreviewMetricSizes,
       onResizeMetricSizes,
+      onClickMetric,
+      onClickAddMetric,
+      onDragStart,
       onRequestVerticalDrag,
       canDragParentModule,
     }) =>
@@ -47,6 +53,9 @@ export const OVERVIEW_WIDGET_REGISTRY = Object.freeze({
         onReorderMetrics,
         onPreviewMetricSizes,
         onResizeMetricSizes,
+        onClickMetric,
+        onClickAddMetric,
+        onDragStart,
         onRequestVerticalDrag,
         canDragParentModule,
       }),
@@ -112,22 +121,29 @@ export function createDynamicWidgetHost({
   setCtxAgentId: customSetCtxAgentId = undefined,
   onPreviewModules = undefined,
   onReorderModules = undefined,
+  onClickModule = undefined,
   onPreviewMetrics = undefined,
   onReorderMetrics = undefined,
   onPreviewMetricSizes = undefined,
   onResizeMetricSizes = undefined,
+  onClickMetric = undefined,
+  onClickAddMetric = undefined,
+  onDragStart = undefined,
 }) {
   const instances = new Map();
   const modulePointerCleanups = new Map();
+  const moduleMenuBtns = new Map();
   let currentKeys = [];
   let previewCtxAgentId = 'main';
   let latestUpdatePayload = null;
   let pendingUpdateArgs = null;
   let activeModuleDrag = null;
   const settleAnimator = createDropSettleAnimator('is-module-settling', ' scale(1.012)');
+  const clickSuppressor = createClickSuppressor();
 
   const hasModuleReorder =
     typeof onReorderModules === 'function' || typeof onPreviewModules === 'function';
+  const hasModuleClick = typeof onClickModule === 'function';
   const canDragParentModule = () => hasModuleReorder && currentKeys.length > 1;
 
   const getCtxAgentId =
@@ -164,16 +180,35 @@ export function createDynamicWidgetHost({
   }
 
   function syncModuleDragAffordances(validKeys) {
-    if (!hasModuleReorder) return;
-    const canDrag = validKeys.length > 1;
-    patchClasses(containerEl, { 'is-modules-reorderable': canDrag });
-    const moduleHint = canDrag ? t('settings.str.moduleDragHint') : null;
+    if (!hasModuleReorder && !hasModuleClick) return;
+    const canDrag = hasModuleReorder && validKeys.length > 1;
+    patchClasses(containerEl, {
+      'is-modules-reorderable': canDrag,
+      'is-modules-clickable': hasModuleClick,
+    });
+    const moduleHint = canDrag
+      ? hasModuleClick
+        ? t('settings.str.moduleEditHint')
+        : t('settings.str.moduleDragHint')
+      : hasModuleClick
+        ? t('settings.str.canvasClickSwitchHint')
+        : null;
+    const moduleMenuAria = hasModuleClick ? t('settings.str.canvasModuleMenuAria') : '';
     for (const key of validKeys) {
       const el = instances.get(key)?.el;
       if (!el) continue;
       patchAttr(el, 'data-module-key', key);
-      patchClasses(el, { 'is-reorderable-module': canDrag });
+      patchClasses(el, {
+        'is-reorderable-module': canDrag,
+        'is-clickable-module': hasModuleClick && key !== 'metrics',
+        'has-preview-module-menu': hasModuleClick,
+      });
       patchAttr(el, 'title', key !== 'metrics' ? moduleHint : null);
+      const menuBtn = moduleMenuBtns.get(key);
+      if (menuBtn) {
+        patchAttr(menuBtn, 'aria-label', moduleMenuAria);
+        patchAttr(menuBtn, 'title', moduleMenuAria);
+      }
     }
   }
 
@@ -225,6 +260,7 @@ export function createDynamicWidgetHost({
       crossRatio: 0.16,
       dragScale: ' scale(1.012)',
       onStart: () => {
+        onDragStart?.();
         patchClasses(containerEl, { 'is-dragging-modules': true });
         for (let k = 0; k < count; k += 1) {
           patchClasses(moduleEls[k], { 'is-module-dragging': k === startIdx, 'is-module-drag-sibling': k !== startIdx });
@@ -233,11 +269,21 @@ export function createDynamicWidgetHost({
       onPreview: (working) => onPreviewModules?.(working),
       onCancel: () => teardownActiveModuleDrag({ revert: true, flushPending: true }),
       onFinish: ({ moved, changed, finalItems, residualX, residualY }) => {
+        const shouldEmitClick = !moved && hasModuleClick && startKey !== 'metrics';
+        if (moved || shouldEmitClick) {
+          clickSuppressor.arm();
+        }
         teardownActiveModuleDrag({ revert: false, flushPending: !changed });
         if (changed) {
           pendingUpdateArgs = null;
           syncModules(finalItems);
           onReorderModules?.([...finalItems]);
+        } else if (shouldEmitClick) {
+          const curIdx = currentKeys.indexOf(startKey);
+          const targetEl = instances.get(startKey)?.el;
+          if (curIdx >= 0 && targetEl) {
+            onClickModule(curIdx, startKey, targetEl);
+          }
         }
         const landedEl = instances.get(startKey)?.el;
         if (moved && landedEl) {
@@ -256,19 +302,70 @@ export function createDynamicWidgetHost({
       cleanup();
       modulePointerCleanups.delete(key);
     }
+    const menuBtn = moduleMenuBtns.get(key);
+    if (menuBtn) {
+      try {
+        menuBtn.remove?.();
+      } catch {}
+      moduleMenuBtns.delete(key);
+    }
   }
 
   function attachModulePointer(key, moduleEl) {
-    if (!hasModuleReorder || !moduleEl) return;
+    if ((!hasModuleReorder && !hasModuleClick) || !moduleEl) return;
     detachModulePointer(key);
-    const onPointerDown = (e) => {
-      if (currentKeys.length <= 1 || (e && e.button != null && e.button !== 0)) return;
-      if (isInteractiveDragTarget(e?.target, moduleEl)) return;
-      e?.preventDefault?.();
-      startModuleDrag(e, key);
-    };
-    moduleEl.addEventListener?.('pointerdown', onPointerDown);
-    modulePointerCleanups.set(key, () => moduleEl.removeEventListener?.('pointerdown', onPointerDown));
+    const cleanups = [];
+    if (hasModuleClick) {
+      const menuBtn = h(
+        'button',
+        {
+          type: 'button',
+          className: 'preview-module-menu-btn',
+          'data-module-menu-btn': key,
+          'aria-label': t('settings.str.canvasModuleMenuAria'),
+          title: t('settings.str.canvasModuleMenuAria'),
+          onPointerdown: (e) => {
+            e?.stopPropagation?.();
+          },
+          onClick: (e) => {
+            e?.stopPropagation?.();
+            const curIdx = currentKeys.indexOf(key);
+            if (curIdx >= 0) {
+              onClickModule(curIdx, key, menuBtn);
+            }
+          },
+        },
+        [createSvgIcon('more-vertical', { size: 12 })]
+      );
+      moduleEl.appendChild(menuBtn);
+      moduleMenuBtns.set(key, menuBtn);
+    }
+    if (hasModuleReorder) {
+      const onPointerDown = (e) => {
+        if (currentKeys.length <= 1 || (e && e.button != null && e.button !== 0)) return;
+        if (isInteractiveDragTarget(e?.target, moduleEl)) return;
+        e?.preventDefault?.();
+        startModuleDrag(e, key);
+      };
+      moduleEl.addEventListener?.('pointerdown', onPointerDown);
+      cleanups.push(() => moduleEl.removeEventListener?.('pointerdown', onPointerDown));
+    }
+    if (hasModuleClick && key !== 'metrics') {
+      const onClick = (e) => {
+        if (clickSuppressor.consume()) return;
+        if (isInteractiveDragTarget(e?.target, moduleEl)) return;
+        e?.stopPropagation?.();
+        const curIdx = currentKeys.indexOf(key);
+        if (curIdx >= 0) {
+          onClickModule(curIdx, key, moduleEl);
+        }
+      };
+      moduleEl.addEventListener?.('click', onClick);
+      cleanups.push(() => moduleEl.removeEventListener?.('click', onClick));
+    }
+    modulePointerCleanups.set(key, () => {
+      for (const fn of cleanups) fn();
+    });
   }
 
   function syncModules(nextKeys) {
@@ -308,6 +405,9 @@ export function createDynamicWidgetHost({
           onReorderMetrics,
           onPreviewMetricSizes,
           onResizeMetricSizes,
+          onClickMetric,
+          onClickAddMetric,
+          onDragStart,
           onRequestVerticalDrag: hasModuleReorder
             ? (downEv, cx, cy) =>
                 startModuleDrag(downEv, 'metrics', {
@@ -384,6 +484,7 @@ export function createDynamicWidgetHost({
   function destroy() {
     teardownActiveModuleDrag({ revert: false, flushPending: false });
     settleAnimator.clear();
+    clickSuppressor.clear();
     for (const key of [...modulePointerCleanups.keys()]) {
       detachModulePointer(key);
     }

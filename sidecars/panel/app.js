@@ -3026,7 +3026,6 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.hoverSection': '鼠标悬浮窗',
 'settings.str.hoverBadgeOff': '已关闭',
 'settings.str.hoverBadgeCount': '{count} 模块',
-'settings.str.hoverModulesLabel': '悬浮窗展示模块',
 'settings.str.hoverEmptyHint': '已关闭悬浮速览窗（点击胶囊仍可展开完整面板）',
 'settings.str.addHoverModule': '添加模块 ({count}/{max})',
 'settings.str.metricHeightLabel': '指标区高度',
@@ -3044,18 +3043,13 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.metricSizeTall': '大',
 'settings.str.metricResizeHandleAria': '调整指标卡片尺寸（小 / 中 / 宽 / 竖 / 大）',
 'settings.str.metricResizeHandleHint': '拖动切换 小 / 中 / 宽 / 竖 / 大 占格，点击快速循环切换',
-'settings.str.metricSizePillHint': '点击切换卡片尺寸（小 1×1 / 中 1/3 / 宽 2×1 / 竖 1×2 / 大 2×2）',
 'settings.str.hoverSyncOverviewLabel': '与实时监控同步',
-'settings.str.hoverMetricsLabel': '实时指标',
 'settings.str.hoverMetricsInactiveHint': '当前悬浮窗已移出「实时指标」模块，重新添加模块后即生效',
 'settings.str.metricOverflowTag': '超出网格',
 'settings.str.overviewSection': '实时监控布局',
 'settings.str.overviewBadge': '{modCount} 模块 · {metCount} 指标',
-'settings.str.overviewModulesLabel': '监控模块',
 'settings.str.addOverviewModule': '添加模块 ({count}/{max})',
-'settings.str.overviewMetricsLabel': '实时指标',
 'settings.str.overviewMetricsInactiveHint': '当前已移出「实时指标」模块，此配置将在悬浮窗启用或重新添加模块时生效',
-'settings.str.addOverviewMetric': '添加指标 ({count}/{max})',
 'settings.str.quotaDisplayModeLabel': '额度显示',
 'settings.str.quotaDisplayUsed': '已用',
 'settings.str.quotaDisplayRemaining': '剩余',
@@ -3070,14 +3064,27 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.stepTokenComboLabel': '自定义 Token 组合格式',
 'settings.str.stepTokenComboPlaceholder': '例如 context:new:cache 或 in:out:cache',
 'settings.str.stepTokenComboHint': '可用字段：context(上下文)、in/new(新输入)、out(输出)、cache(缓存)、think(思考)、reply(正文)、total(总计)，以 : 或 / 分隔（1~4 项）',
-'settings.str.stepsColsLabel': '「按步查看」显示列 (左 → 右，至少 2 列，可拖拽)',
 'settings.str.addStepCol': '添加字段 ({count}/{max})',
-'settings.slot.dragHint': '按住上下拖动调整顺序',
-'settings.slot.moveUp': '前移',
-'settings.slot.moveDown': '后移',
 'settings.slot.remove': '移除此项',
 'settings.slot.minReached': '至少保留 {min} 项',
-'settings.slot.alreadyAdded': '已添加',
+'settings.str.canvasSwapMeta': '互换',
+'settings.str.canvasClickSwitchHint': '轻点切换或移除',
+'settings.str.capsuleEditHint': '轻点切换或移除，按住左右拖动调序',
+'settings.str.moduleEditHint': '轻点切换或移除，按住上下拖动调序',
+'settings.str.metricEditHint': '轻点切换或移除，按住拖动调序',
+'settings.str.metricOrModuleEditHint': '轻点切换指标，左右拖指标、上下拖模块',
+'settings.str.stepColEditHint': '轻点切换或移除，按住左右拖动列头调序',
+'settings.str.canvasModuleMenuAria': '切换或移除此模块',
+'settings.str.canvasAddMetricAria': '添加实时指标',
+'settings.str.canvasSwitchMetricTitle': '切换指标',
+'settings.str.canvasAddCapsuleTitle': '添加胶囊指标',
+'settings.str.canvasAddCliTitle': '添加 CLI 指标',
+'settings.str.canvasAddMetricTitle': '添加实时指标',
+'settings.str.canvasSwitchModuleTitle': '切换模块',
+'settings.str.canvasAddModuleTitle': '添加模块',
+'settings.str.canvasSwitchColTitle': '切换列',
+'settings.str.canvasAddColTitle': '添加列',
+'settings.str.canvasOverflowChipHint': '点击互换进网格或移除',
 'settings.mock.sessionTitle': '重构鉴权中间件与会话缓存',
 'settings.mock.subRole': '接口审计',
 'settings.mock.turnPromptLatest': '排查并发刷新令牌时的竞态问题，补齐单元测试',
@@ -4341,7 +4348,6 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.hoverSection": "滑鼠懸浮速覽",
 "settings.str.hoverBadgeOff": "已關閉",
 "settings.str.hoverBadgeCount": "{count} 模組",
-"settings.str.hoverModulesLabel": "懸浮窗顯示模組",
 "settings.str.hoverEmptyHint": "已關閉懸浮速覽（點擊膠囊仍可開啟完整面板）",
 "settings.str.addHoverModule": "新增模組 ({count}/{max})",
 "settings.str.metricHeightLabel": "指標區高度",
@@ -4359,18 +4365,13 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.metricSizeTall": "大",
 "settings.str.metricResizeHandleAria": "調整指標卡片尺寸（小 / 中 / 寬 / 豎 / 大）",
 "settings.str.metricResizeHandleHint": "拖曳切換 小 / 中 / 寬 / 豎 / 大 占格，點擊快速循環切換",
-"settings.str.metricSizePillHint": "點擊切換卡片尺寸（小 1×1 / 中 1/3 / 寬 2×1 / 豎 1×2 / 大 2×2）",
 "settings.str.hoverSyncOverviewLabel": "與即時監控同步",
-"settings.str.hoverMetricsLabel": "即時指標",
 "settings.str.hoverMetricsInactiveHint": "目前懸浮窗已隱藏「即時指標」模組，於下方重新新增模組後即可顯示",
 "settings.str.metricOverflowTag": "超出網格",
 "settings.str.overviewSection": "即時監控版面",
 "settings.str.overviewBadge": "{modCount} 模組 · {metCount} 指標",
-"settings.str.overviewModulesLabel": "監控模組",
 "settings.str.addOverviewModule": "新增模組 ({count}/{max})",
-"settings.str.overviewMetricsLabel": "即時指標",
 "settings.str.overviewMetricsInactiveHint": "目前已隱藏「即時指標」模組，此設定仍會套用至滑鼠懸浮速覽或於重新新增模組時生效",
-"settings.str.addOverviewMetric": "新增指標 ({count}/{max})",
 "settings.str.quotaDisplayModeLabel": "額度顯示",
 "settings.str.quotaDisplayUsed": "已用",
 "settings.str.quotaDisplayRemaining": "剩餘",
@@ -4385,14 +4386,27 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.stepTokenComboLabel": "自訂 Token 組合格式",
 "settings.str.stepTokenComboPlaceholder": "例如 context:new:cache 或 in:out:cache",
 "settings.str.stepTokenComboHint": "可用欄位：context(上下文)、in/new(新輸入)、out(輸出)、cache(快取)、think(思考)、reply(內文)、total(總計)，以 : 或 / 分隔（1–4 項）",
-"settings.str.stepsColsLabel": "「按步檢視」顯示欄位 (左 → 右，至少 2 欄，可拖曳)",
 "settings.str.addStepCol": "新增欄位 ({count}/{max})",
-"settings.slot.dragHint": "按住上下拖曳調整順序",
-"settings.slot.moveUp": "前移",
-"settings.slot.moveDown": "後移",
 "settings.slot.remove": "移除此項",
 "settings.slot.minReached": "至少保留 {min} 項",
-"settings.slot.alreadyAdded": "已新增",
+"settings.str.canvasSwapMeta": "互換",
+"settings.str.canvasClickSwitchHint": "輕點切換或移除",
+"settings.str.capsuleEditHint": "輕點切換或移除，按住左右拖動調序",
+"settings.str.moduleEditHint": "輕點切換或移除，按住上下拖動調序",
+"settings.str.metricEditHint": "輕點切換或移除，按住拖動調序",
+"settings.str.metricOrModuleEditHint": "輕點切換指標，左右拖指標、上下拖模組",
+"settings.str.stepColEditHint": "輕點切換或移除，按住左右拖動欄頭調序",
+"settings.str.canvasModuleMenuAria": "切換或移除此模組",
+"settings.str.canvasAddMetricAria": "新增即時指標",
+"settings.str.canvasSwitchMetricTitle": "切換指標",
+"settings.str.canvasAddCapsuleTitle": "新增膠囊指標",
+"settings.str.canvasAddCliTitle": "新增 CLI 指標",
+"settings.str.canvasAddMetricTitle": "新增即時指標",
+"settings.str.canvasSwitchModuleTitle": "切換模組",
+"settings.str.canvasAddModuleTitle": "新增模組",
+"settings.str.canvasSwitchColTitle": "切換欄位",
+"settings.str.canvasAddColTitle": "新增欄位",
+"settings.str.canvasOverflowChipHint": "點擊互換進網格或移除",
 "settings.mock.sessionTitle": "重構驗證中介軟體與工作階段快取",
 "settings.mock.subRole": "API 稽核",
 "settings.mock.turnPromptLatest": "修復並行重新整理權杖時的競態條件並補齊單元測試",
@@ -5671,7 +5685,6 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.str.hoverSection': 'Hover Quick-View',
 'settings.str.hoverBadgeOff': 'Off',
 'settings.str.hoverBadgeCount': '{count} modules',
-'settings.str.hoverModulesLabel': 'Hover Popup Modules',
 'settings.str.hoverEmptyHint': 'Hover quick-view disabled (click capsule to open full panel)',
 'settings.str.addHoverModule': 'Add Module ({count}/{max})',
 'settings.str.metricHeightLabel': 'Metrics Height',
@@ -5689,18 +5702,13 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.str.metricSizeTall': 'L',
 'settings.str.metricResizeHandleAria': 'Resize metric card (S / M / W / V / L)',
 'settings.str.metricResizeHandleHint': 'Drag to snap between 1×1 / 1/3 / 2×1 / 1×2 / 2×2 grid sizes, or click to cycle',
-'settings.str.metricSizePillHint': 'Click to cycle card size (1×1 / 1/3 / 2×1 / 1×2 / 2×2)',
 'settings.str.hoverSyncOverviewLabel': 'Sync with Live Overview',
-'settings.str.hoverMetricsLabel': 'Live Metrics',
-'settings.str.hoverMetricsInactiveHint': '"Live Metrics" is hidden in Hover modules; add it below to display',
+'settings.str.hoverMetricsInactiveHint': '"Live Metrics" is hidden in Hover modules; add it in the preview to display',
 'settings.str.metricOverflowTag': 'Grid overflow',
 'settings.str.overviewSection': 'Live Overview Layout',
 'settings.str.overviewBadge': '{modCount} mod · {metCount} cells',
-'settings.str.overviewModulesLabel': 'Overview Modules',
 'settings.str.addOverviewModule': 'Add Module ({count}/{max})',
-'settings.str.overviewMetricsLabel': 'Live Metrics',
 'settings.str.overviewMetricsInactiveHint': '"Live Metrics" is hidden here; these cells still apply to Hover Quick-View or when re-added',
-'settings.str.addOverviewMetric': 'Add Metric ({count}/{max})',
 'settings.str.quotaDisplayModeLabel': 'Quota Display',
 'settings.str.quotaDisplayUsed': 'Used',
 'settings.str.quotaDisplayRemaining': 'Remaining',
@@ -5715,14 +5723,27 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.str.stepTokenComboLabel': 'Custom Token Combo Format',
 'settings.str.stepTokenComboPlaceholder': 'e.g. context:new:cache or in:out:cache',
 'settings.str.stepTokenComboHint': 'Tokens: context, in/new, out, cache, think, reply, total — separated by : or / (1–4 items)',
-'settings.str.stepsColsLabel': '"Steps" Visible Columns (Left → Right, min 2, draggable)',
 'settings.str.addStepCol': 'Add Column ({count}/{max})',
-'settings.slot.dragHint': 'Drag up or down to reorder',
-'settings.slot.moveUp': 'Move earlier',
-'settings.slot.moveDown': 'Move later',
 'settings.slot.remove': 'Remove item',
 'settings.slot.minReached': 'Keep at least {min}',
-'settings.slot.alreadyAdded': 'Added',
+'settings.str.canvasSwapMeta': 'Swap',
+'settings.str.canvasClickSwitchHint': 'Click to switch or remove',
+'settings.str.capsuleEditHint': 'Click to switch or remove, drag to reorder',
+'settings.str.moduleEditHint': 'Click to switch or remove, drag up or down to reorder',
+'settings.str.metricEditHint': 'Click to switch or remove, drag to reorder',
+'settings.str.metricOrModuleEditHint': 'Click to switch metric; drag horizontally for metrics or vertically for modules',
+'settings.str.stepColEditHint': 'Click to switch or remove, drag header to reorder',
+'settings.str.canvasModuleMenuAria': 'Switch or remove module',
+'settings.str.canvasAddMetricAria': 'Add live metric',
+'settings.str.canvasSwitchMetricTitle': 'Switch Metric',
+'settings.str.canvasAddCapsuleTitle': 'Add Capsule Metric',
+'settings.str.canvasAddCliTitle': 'Add CLI Metric',
+'settings.str.canvasAddMetricTitle': 'Add Live Metric',
+'settings.str.canvasSwitchModuleTitle': 'Switch Module',
+'settings.str.canvasAddModuleTitle': 'Add Module',
+'settings.str.canvasSwitchColTitle': 'Switch Column',
+'settings.str.canvasAddColTitle': 'Add Column',
+'settings.str.canvasOverflowChipHint': 'Click to swap into grid or remove',
 'settings.mock.sessionTitle': 'Refactor Auth Middleware & Session Cache',
 'settings.mock.subRole': 'API Audit',
 'settings.mock.turnPromptLatest': 'Fix token refresh race condition under concurrent requests and add tests',
@@ -6986,7 +7007,6 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.hoverSection": "ホバークイック表示",
 "settings.str.hoverBadgeOff": "オフ",
 "settings.str.hoverBadgeCount": "{count} モジュール",
-"settings.str.hoverModulesLabel": "ホバー表示モジュール",
 "settings.str.hoverEmptyHint": "ホバークイック表示は無効です（カプセルクリックで全パネルを開けます）",
 "settings.str.addHoverModule": "モジュール追加 ({count}/{max})",
 "settings.str.metricHeightLabel": "指標エリアの高さ",
@@ -7004,18 +7024,13 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.metricSizeTall": "大",
 "settings.str.metricResizeHandleAria": "指標カードサイズを変更（小 / 中 / 横長 / 縦長 / 大）",
 "settings.str.metricResizeHandleHint": "ドラッグで 1×1 / 1/3 / 2×1 / 1×2 / 2×2 にスナップ、クリックで順番に切替",
-"settings.str.metricSizePillHint": "クリックでカードサイズを切替（1×1 / 1/3 / 2×1 / 1×2 / 2×2）",
 "settings.str.hoverSyncOverviewLabel": "ライブ配置と同期",
-"settings.str.hoverMetricsLabel": "ライブ指標",
 "settings.str.hoverMetricsInactiveHint": "「ライブ指標」はホバーモジュールから外れています。下から追加すると表示されます",
 "settings.str.metricOverflowTag": "グリッド超過",
 "settings.str.overviewSection": "ライブ画面レイアウト",
 "settings.str.overviewBadge": "{modCount} モジュール · {metCount} 指標",
-"settings.str.overviewModulesLabel": "表示モジュール",
 "settings.str.addOverviewModule": "モジュール追加 ({count}/{max})",
-"settings.str.overviewMetricsLabel": "ライブ指標",
 "settings.str.overviewMetricsInactiveHint": "「ライブ指標」は現在非表示ですが、ホバー表示や再追加時にこの設定が使われます",
-"settings.str.addOverviewMetric": "指標追加 ({count}/{max})",
 "settings.str.quotaDisplayModeLabel": "クォータ表示",
 "settings.str.quotaDisplayUsed": "使用済み",
 "settings.str.quotaDisplayRemaining": "残り",
@@ -7030,14 +7045,27 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.stepTokenComboLabel": "カスタムトークン複合形式",
 "settings.str.stepTokenComboPlaceholder": "例: context:new:cache または in:out:cache",
 "settings.str.stepTokenComboHint": "項目：context, in/new, out, cache, think, reply, total を : または / で区切り（1〜4 項目）",
-"settings.str.stepsColsLabel": "「ステップ別」表示列（左 → 右、最低 2 列、ドラッグ可）",
 "settings.str.addStepCol": "列を追加 ({count}/{max})",
-"settings.slot.dragHint": "上下にドラッグして並び替え",
-"settings.slot.moveUp": "前へ移動",
-"settings.slot.moveDown": "後へ移動",
 "settings.slot.remove": "項目を削除",
 "settings.slot.minReached": "最低 {min} 項目必要です",
-"settings.slot.alreadyAdded": "追加済み",
+"settings.str.canvasSwapMeta": "入替",
+"settings.str.canvasClickSwitchHint": "クリックで切替・削除",
+"settings.str.capsuleEditHint": "クリックで切替・削除、左右ドラッグで並替",
+"settings.str.moduleEditHint": "クリックで切替・削除、上下ドラッグで並替",
+"settings.str.metricEditHint": "クリックで切替・削除、ドラッグで並替",
+"settings.str.metricOrModuleEditHint": "クリックで指標切替、左右ドラッグで指標・上下ドラッグでモジュール移動",
+"settings.str.stepColEditHint": "クリックで切替・削除、ヘッダーを左右ドラッグで並替",
+"settings.str.canvasModuleMenuAria": "モジュールの切替・削除",
+"settings.str.canvasAddMetricAria": "指標を追加",
+"settings.str.canvasSwitchMetricTitle": "指標を切替",
+"settings.str.canvasAddCapsuleTitle": "カプセル指標を追加",
+"settings.str.canvasAddCliTitle": "CLI 指標を追加",
+"settings.str.canvasAddMetricTitle": "リアルタイム指標を追加",
+"settings.str.canvasSwitchModuleTitle": "モジュールを切替",
+"settings.str.canvasAddModuleTitle": "モジュールを追加",
+"settings.str.canvasSwitchColTitle": "列を切替",
+"settings.str.canvasAddColTitle": "列を追加",
+"settings.str.canvasOverflowChipHint": "クリックでグリッドと入替または削除",
 "settings.mock.sessionTitle": "認証ミドルウェアとセッションキャッシュのリファクタ",
 "settings.mock.subRole": "API 監査",
 "settings.mock.turnPromptLatest": "並列リクエスト時のトークン更新競合を修正し単体テストを追加",
@@ -8296,7 +8324,6 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.hoverSection": "호버 빠른 보기",
 "settings.str.hoverBadgeOff": "꺼짐",
 "settings.str.hoverBadgeCount": "{count}개 모듈",
-"settings.str.hoverModulesLabel": "호버 팝업 모듈",
 "settings.str.hoverEmptyHint": "호버 빠른 보기가 비활성화되었습니다 (캡슐 클릭 시 전체 패널 열기)",
 "settings.str.addHoverModule": "모듈 추가 ({count}/{max})",
 "settings.str.metricHeightLabel": "지표 영역 높이",
@@ -8314,18 +8341,13 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.metricSizeTall": "대",
 "settings.str.metricResizeHandleAria": "지표 카드 크기 변경 (소 / 중 / 와이드 / 세로 / 대)",
 "settings.str.metricResizeHandleHint": "드래그해 1×1 / 1/3 / 2×1 / 1×2 / 2×2 격자로 스냅, 클릭으로 순환 전환",
-"settings.str.metricSizePillHint": "클릭해 카드 크기 전환 (1×1 / 1/3 / 2×1 / 1×2 / 2×2)",
 "settings.str.hoverSyncOverviewLabel": "실시간 개요와 동기화",
-"settings.str.hoverMetricsLabel": "실시간 지표",
 "settings.str.hoverMetricsInactiveHint": "호버 모듈에서 \"실시간 지표\"가 숨겨져 있습니다. 표시하려면 아래에서 추가하세요",
 "settings.str.metricOverflowTag": "그리드 초과",
 "settings.str.overviewSection": "실시간 개요 레이아웃",
 "settings.str.overviewBadge": "{modCount} 모듈 · {metCount} 지표",
-"settings.str.overviewModulesLabel": "개요 모듈",
 "settings.str.addOverviewModule": "모듈 추가 ({count}/{max})",
-"settings.str.overviewMetricsLabel": "실시간 지표",
 "settings.str.overviewMetricsInactiveHint": "여기서 \"실시간 지표\"가 숨겨져 있습니다. 이 설정은 호버 빠른 보기나 모듈을 다시 추가할 때 적용됩니다",
-"settings.str.addOverviewMetric": "지표 추가 ({count}/{max})",
 "settings.str.quotaDisplayModeLabel": "할당량 표시",
 "settings.str.quotaDisplayUsed": "사용",
 "settings.str.quotaDisplayRemaining": "잔여",
@@ -8340,14 +8362,27 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.stepTokenComboLabel": "사용자 지정 토큰 조합 형식",
 "settings.str.stepTokenComboPlaceholder": "예: context:new:cache 또는 in:out:cache",
 "settings.str.stepTokenComboHint": "사용 가능 토큰: context(컨텍스트), in/new(신규 입력), out(출력), cache(캐시), think(추론), reply(응답), total(합계) — : 또는 / 로 구분 (1~4개)",
-"settings.str.stepsColsLabel": "\"스텝\" 표시 열 (왼쪽 → 오른쪽, 최소 2개, 드래그 가능)",
 "settings.str.addStepCol": "열 추가 ({count}/{max})",
-"settings.slot.dragHint": "상하로 드래그하여 순서 변경",
-"settings.slot.moveUp": "앞으로 이동",
-"settings.slot.moveDown": "뒤로 이동",
 "settings.slot.remove": "항목 제거",
 "settings.slot.minReached": "최소 {min}개 유지",
-"settings.slot.alreadyAdded": "추가됨",
+"settings.str.canvasSwapMeta": "교체",
+"settings.str.canvasClickSwitchHint": "클릭하여 전환 또는 제거",
+"settings.str.capsuleEditHint": "클릭하여 전환/제거, 좌우 드래그로 순서 변경",
+"settings.str.moduleEditHint": "클릭하여 전환/제거, 상하 드래그로 순서 변경",
+"settings.str.metricEditHint": "클릭하여 전환/제거, 드래그로 순서 변경",
+"settings.str.metricOrModuleEditHint": "클릭하여 지표 전환, 좌우 드래그로 지표·상하 드래그로 모듈 이동",
+"settings.str.stepColEditHint": "클릭하여 전환/제거, 헤더를 좌우 드래그로 순서 변경",
+"settings.str.canvasModuleMenuAria": "모듈 전환 또는 제거",
+"settings.str.canvasAddMetricAria": "실시간 지표 추가",
+"settings.str.canvasSwitchMetricTitle": "지표 전환",
+"settings.str.canvasAddCapsuleTitle": "캡슐 지표 추가",
+"settings.str.canvasAddCliTitle": "CLI 지표 추가",
+"settings.str.canvasAddMetricTitle": "실시간 지표 추가",
+"settings.str.canvasSwitchModuleTitle": "모듈 전환",
+"settings.str.canvasAddModuleTitle": "모듈 추가",
+"settings.str.canvasSwitchColTitle": "열 전환",
+"settings.str.canvasAddColTitle": "열 추가",
+"settings.str.canvasOverflowChipHint": "클릭하여 그리드와 교체하거나 제거",
 "settings.mock.sessionTitle": "인증 미들웨어 및 세션 캐시 리팩토링",
 "settings.mock.subRole": "API 감사",
 "settings.mock.turnPromptLatest": "동시 요청 시 토큰 갱신 경쟁 상태(race condition) 수정 및 테스트 추가",
@@ -9606,7 +9641,6 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.str.hoverSection": "Hover-Schnellansicht",
 "settings.str.hoverBadgeOff": "Aus",
 "settings.str.hoverBadgeCount": "{count} Module",
-"settings.str.hoverModulesLabel": "Hover-Popup-Module",
 "settings.str.hoverEmptyHint": "Hover-Schnellansicht aus (Kapselklick öffnet Vollpanel)",
 "settings.str.addHoverModule": "Modul hinzufügen ({count}/{max})",
 "settings.str.metricHeightLabel": "Höhe des Metrikbereichs",
@@ -9624,18 +9658,13 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.str.metricSizeTall": "G",
 "settings.str.metricResizeHandleAria": "Metrikkarten-Größe anpassen (1×1 / 1/3 / 2×1 / 1×2 / 2×2)",
 "settings.str.metricResizeHandleHint": "Ziehen zum Einrasten (1×1 / 1/3 / 2×1 / 1×2 / 2×2) oder klicken zum Wechseln",
-"settings.str.metricSizePillHint": "Klicken zum Wechseln der Kartengröße (1×1 / 1/3 / 2×1 / 1×2 / 2×2)",
 "settings.str.hoverSyncOverviewLabel": "Mit Live-Übersicht synchr.",
-"settings.str.hoverMetricsLabel": "Live-Metriken",
 "settings.str.hoverMetricsInactiveHint": "„Live-Metriken“ ist in Hover-Modulen ausgeblendet; unten zur Anzeige hinzufügen",
 "settings.str.metricOverflowTag": "Rasterüberlauf",
 "settings.str.overviewSection": "Live-Übersichtslayout",
 "settings.str.overviewBadge": "{modCount} Mod. · {metCount} Felder",
-"settings.str.overviewModulesLabel": "Übersichtsmodule",
 "settings.str.addOverviewModule": "Modul hinzufügen ({count}/{max})",
-"settings.str.overviewMetricsLabel": "Live-Metriken",
 "settings.str.overviewMetricsInactiveHint": "„Live-Metriken“ ist hier ausgeblendet; Felder gelten weiter für Hover oder beim Wiederhinzufügen",
-"settings.str.addOverviewMetric": "Metrik hinzufügen ({count}/{max})",
 "settings.str.quotaDisplayModeLabel": "Kontingentanzeige",
 "settings.str.quotaDisplayUsed": "Genutzt",
 "settings.str.quotaDisplayRemaining": "Verbleibend",
@@ -9650,14 +9679,27 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.str.stepTokenComboLabel": "Eigenes Token-Komboformat",
 "settings.str.stepTokenComboPlaceholder": "z. B. context:new:cache oder in:out:cache",
 "settings.str.stepTokenComboHint": "Tokens: context, in/new, out, cache, think, reply, total — getrennt durch : oder / (1–4 Werte)",
-"settings.str.stepsColsLabel": "Sichtbare Spalten „Schritte“ (Links → Rechts, min. 2, ziehbar)",
 "settings.str.addStepCol": "Spalte hinzufügen ({count}/{max})",
-"settings.slot.dragHint": "Zum Sortieren hoch/runter ziehen",
-"settings.slot.moveUp": "Nach vorn",
-"settings.slot.moveDown": "Nach hinten",
 "settings.slot.remove": "Element entfernen",
 "settings.slot.minReached": "Mind. {min} behalten",
-"settings.slot.alreadyAdded": "Hinzugefügt",
+"settings.str.canvasSwapMeta": "Tauschen",
+"settings.str.canvasClickSwitchHint": "Klicken zum Wechseln oder Entfernen",
+"settings.str.capsuleEditHint": "Klicken zum Wechseln/Entfernen, ziehen zum Sortieren",
+"settings.str.moduleEditHint": "Klicken zum Wechseln/Entfernen, vertikal ziehen zum Sortieren",
+"settings.str.metricEditHint": "Klicken zum Wechseln/Entfernen, ziehen zum Sortieren",
+"settings.str.metricOrModuleEditHint": "Klicken für Kennzahl; horizontal für Kennzahlen, vertikal für Module ziehen",
+"settings.str.stepColEditHint": "Klicken zum Wechseln/Entfernen, Kopfzeile ziehen zum Sortieren",
+"settings.str.canvasModuleMenuAria": "Modul wechseln oder entfernen",
+"settings.str.canvasAddMetricAria": "Kennzahl hinzufügen",
+"settings.str.canvasSwitchMetricTitle": "Kennzahl wechseln",
+"settings.str.canvasAddCapsuleTitle": "Kapsel-Kennzahl hinzufügen",
+"settings.str.canvasAddCliTitle": "CLI-Kennzahl hinzufügen",
+"settings.str.canvasAddMetricTitle": "Live-Kennzahl hinzufügen",
+"settings.str.canvasSwitchModuleTitle": "Modul wechseln",
+"settings.str.canvasAddModuleTitle": "Modul hinzufügen",
+"settings.str.canvasSwitchColTitle": "Spalte wechseln",
+"settings.str.canvasAddColTitle": "Spalte hinzufügen",
+"settings.str.canvasOverflowChipHint": "Klicken zum Tauschen ins Raster oder Entfernen",
 "settings.mock.sessionTitle": "Auth-Middleware & Sitzungs-Cache refaktorieren",
 "settings.mock.subRole": "API-Audit",
 "settings.mock.turnPromptLatest": "Race-Condition beim Token-Refresh unter parallelen Requests beheben und Tests ergänzen",
@@ -10916,7 +10958,6 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.str.hoverSection": "Aperçu au survol",
 "settings.str.hoverBadgeOff": "Désactivé",
 "settings.str.hoverBadgeCount": "{count} modules",
-"settings.str.hoverModulesLabel": "Modules du survol",
 "settings.str.hoverEmptyHint": "Aperçu au survol désactivé (cliquer la capsule ouvre le panneau)",
 "settings.str.addHoverModule": "Ajouter module ({count}/{max})",
 "settings.str.metricHeightLabel": "Hauteur de la zone métriques",
@@ -10934,18 +10975,13 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.str.metricSizeTall": "XL",
 "settings.str.metricResizeHandleAria": "Redimensionner la carte métrique (1×1 / 1/3 / 2×1 / 1×2 / 2×2)",
 "settings.str.metricResizeHandleHint": "Glisser pour aimanter (1×1 / 1/3 / 2×1 / 1×2 / 2×2) ou cliquer pour alterner",
-"settings.str.metricSizePillHint": "Cliquer pour changer la taille de carte (1×1 / 1/3 / 2×1 / 1×2 / 2×2)",
 "settings.str.hoverSyncOverviewLabel": "Synchro avec Vue globale",
-"settings.str.hoverMetricsLabel": "Métriques temps réel",
 "settings.str.hoverMetricsInactiveHint": "« Métriques temps réel » est masqué dans le survol ; ajoutez-le ci-dessous pour l’afficher",
 "settings.str.metricOverflowTag": "Hors grille",
 "settings.str.overviewSection": "Disposition Vue globale",
 "settings.str.overviewBadge": "{modCount} mod · {metCount} ind.",
-"settings.str.overviewModulesLabel": "Modules",
 "settings.str.addOverviewModule": "Ajouter module ({count}/{max})",
-"settings.str.overviewMetricsLabel": "Métriques temps réel",
 "settings.str.overviewMetricsInactiveHint": "« Métriques temps réel » est masqué ici ; ces cellules restent actives pour le survol ou si réajoutées",
-"settings.str.addOverviewMetric": "Ajouter métrique ({count}/{max})",
 "settings.str.quotaDisplayModeLabel": "Affichage du quota",
 "settings.str.quotaDisplayUsed": "Utilisé",
 "settings.str.quotaDisplayRemaining": "Restant",
@@ -10960,14 +10996,27 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.str.stepTokenComboLabel": "Format combo Token personnalisé",
 "settings.str.stepTokenComboPlaceholder": "ex. context:new:cache ou in:out:cache",
 "settings.str.stepTokenComboHint": "Tokens : context, in/new, out, cache, think, reply, total — séparés par : ou / (1–4 éléments)",
-"settings.str.stepsColsLabel": "Colonnes visibles « Étapes » (Gauche → Droite, min 2, glissable)",
 "settings.str.addStepCol": "Ajouter colonne ({count}/{max})",
-"settings.slot.dragHint": "Glisser haut ou bas pour réorganiser",
-"settings.slot.moveUp": "Déplacer avant",
-"settings.slot.moveDown": "Déplacer après",
 "settings.slot.remove": "Retirer l’élément",
 "settings.slot.minReached": "Garder au moins {min}",
-"settings.slot.alreadyAdded": "Ajouté",
+"settings.str.canvasSwapMeta": "Permuter",
+"settings.str.canvasClickSwitchHint": "Cliquer pour changer ou retirer",
+"settings.str.capsuleEditHint": "Cliquer pour changer/retirer, glisser pour réorganiser",
+"settings.str.moduleEditHint": "Cliquer pour changer/retirer, glisser verticalement pour réorganiser",
+"settings.str.metricEditHint": "Cliquer pour changer/retirer, glisser pour réorganiser",
+"settings.str.metricOrModuleEditHint": "Cliquer pour changer la mesure ; glisser horizontalement (mesure) ou verticalement (module)",
+"settings.str.stepColEditHint": "Cliquer pour changer/retirer, glisser l’en-tête pour réorganiser",
+"settings.str.canvasModuleMenuAria": "Changer ou retirer le module",
+"settings.str.canvasAddMetricAria": "Ajouter une mesure",
+"settings.str.canvasSwitchMetricTitle": "Changer de mesure",
+"settings.str.canvasAddCapsuleTitle": "Ajouter une mesure de capsule",
+"settings.str.canvasAddCliTitle": "Ajouter une mesure CLI",
+"settings.str.canvasAddMetricTitle": "Ajouter une mesure en direct",
+"settings.str.canvasSwitchModuleTitle": "Changer de module",
+"settings.str.canvasAddModuleTitle": "Ajouter un module",
+"settings.str.canvasSwitchColTitle": "Changer de colonne",
+"settings.str.canvasAddColTitle": "Ajouter une colonne",
+"settings.str.canvasOverflowChipHint": "Cliquer pour permuter dans la grille ou retirer",
 "settings.mock.sessionTitle": "Refactoriser middleware Auth & cache session",
 "settings.mock.subRole": "Audit API",
 "settings.mock.turnPromptLatest": "Corriger la concurrence de rafraîchissement de token et ajouter des tests",
@@ -12246,7 +12295,6 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.str.hoverSection': 'Xem nhanh khi di chuột',
 'settings.str.hoverBadgeOff': 'Tắt',
 'settings.str.hoverBadgeCount': '{count} khối',
-'settings.str.hoverModulesLabel': 'Các khối khi di chuột',
 'settings.str.hoverEmptyHint': 'Đã tắt xem nhanh khi di chuột (bấm capsule để mở bảng đầy đủ)',
 'settings.str.addHoverModule': 'Thêm khối ({count}/{max})',
 'settings.str.metricHeightLabel': 'Chiều cao chỉ số',
@@ -12264,18 +12312,13 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.str.metricSizeTall': 'L',
 'settings.str.metricResizeHandleAria': 'Đổi kích thước thẻ chỉ số (S / M / W / V / L)',
 'settings.str.metricResizeHandleHint': 'Kéo để bắt dính giữa kích thước lưới 1×1 / 1/3 / 2×1 / 1×2 / 2×2, hoặc bấm để xoay vòng',
-'settings.str.metricSizePillHint': 'Bấm để xoay vòng kích thước thẻ (1×1 / 1/3 / 2×1 / 1×2 / 2×2)',
 'settings.str.hoverSyncOverviewLabel': 'Đồng bộ với Tổng quan',
-'settings.str.hoverMetricsLabel': 'Chỉ số trực tiếp',
 'settings.str.hoverMetricsInactiveHint': '"Chỉ số trực tiếp" đang ẩn trong khối Di chuột; thêm lại bên dưới để hiện',
 'settings.str.metricOverflowTag': 'Tràn lưới',
 'settings.str.overviewSection': 'Bố cục Tổng quan',
 'settings.str.overviewBadge': '{modCount} khối · {metCount} ô',
-'settings.str.overviewModulesLabel': 'Các khối Tổng quan',
 'settings.str.addOverviewModule': 'Thêm khối ({count}/{max})',
-'settings.str.overviewMetricsLabel': 'Chỉ số trực tiếp',
 'settings.str.overviewMetricsInactiveHint': '"Chỉ số trực tiếp" đang ẩn ở đây; các ô này vẫn dùng cho Xem nhanh khi di chuột hoặc khi bật lại',
-'settings.str.addOverviewMetric': 'Thêm chỉ số ({count}/{max})',
 'settings.str.quotaDisplayModeLabel': 'Hiển thị Quota',
 'settings.str.quotaDisplayUsed': 'Đã dùng',
 'settings.str.quotaDisplayRemaining': 'Còn lại',
@@ -12290,14 +12333,27 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.str.stepTokenComboLabel': 'Định dạng gộp Token tùy chỉnh',
 'settings.str.stepTokenComboPlaceholder': 'vd: context:new:cache hoặc in:out:cache',
 'settings.str.stepTokenComboHint': 'Các từ khóa: context, in/new, out, cache, think, reply, total — ngăn cách bằng : hoặc / (1–4 mục)',
-'settings.str.stepsColsLabel': 'Cột hiển thị ở "Chi tiết" (Trái → Phải, tối thiểu 2, kéo thả được)',
 'settings.str.addStepCol': 'Thêm cột ({count}/{max})',
-'settings.slot.dragHint': 'Kéo lên hoặc xuống để sắp xếp',
-'settings.slot.moveUp': 'Đưa lên trước',
-'settings.slot.moveDown': 'Đưa xuống sau',
 'settings.slot.remove': 'Gỡ mục',
 'settings.slot.minReached': 'Giữ ít nhất {min}',
-'settings.slot.alreadyAdded': 'Đã thêm',
+'settings.str.canvasSwapMeta': 'Đổi chỗ',
+'settings.str.canvasClickSwitchHint': 'Chạm để đổi hoặc xóa',
+'settings.str.capsuleEditHint': 'Chạm để đổi/xóa, kéo trái phải để sắp xếp',
+'settings.str.moduleEditHint': 'Chạm để đổi/xóa, kéo lên xuống để sắp xếp',
+'settings.str.metricEditHint': 'Chạm để đổi/xóa, kéo để sắp xếp',
+'settings.str.metricOrModuleEditHint': 'Chạm để đổi chỉ số; kéo ngang cho chỉ số hoặc dọc cho khối',
+'settings.str.stepColEditHint': 'Chạm để đổi/xóa, kéo tiêu đề cột để sắp xếp',
+'settings.str.canvasModuleMenuAria': 'Đổi hoặc xóa khối này',
+'settings.str.canvasAddMetricAria': 'Thêm chỉ số trực tiếp',
+'settings.str.canvasSwitchMetricTitle': 'Đổi chỉ số',
+'settings.str.canvasAddCapsuleTitle': 'Thêm chỉ số thanh nổi',
+'settings.str.canvasAddCliTitle': 'Thêm chỉ số CLI',
+'settings.str.canvasAddMetricTitle': 'Thêm chỉ số trực tiếp',
+'settings.str.canvasSwitchModuleTitle': 'Đổi khối',
+'settings.str.canvasAddModuleTitle': 'Thêm khối',
+'settings.str.canvasSwitchColTitle': 'Đổi cột',
+'settings.str.canvasAddColTitle': 'Thêm cột',
+'settings.str.canvasOverflowChipHint': 'Chạm để đổi chỗ vào lưới hoặc xóa',
 'settings.mock.sessionTitle': 'Tái cấu trúc Auth Middleware & Session Cache',
 'settings.mock.subRole': 'Kiểm tra API',
 'settings.mock.turnPromptLatest': 'Sửa lỗi tranh chấp làm mới token khi có nhiều yêu cầu đồng thời và viết test',
@@ -13489,7 +13545,7 @@ return { THEME_ACCENT_PRESETS, FONT_SCALE_FACTORS, PANEL_SCALE_FACTORS, normaliz
 })();
 
 // --- src/core/domPatch.js ---
-const { h, patchText, patchAttr, patchClasses, patchStyleVar, isEventInside, getElementContentWidth, getVisualTransformScale, patchKeyedList, positionAnchoredPopup, applyRubberBand, buildReorderedItems, areSlotListsEqual, measureLinearMetrics, setTranslate3d, computeLinearPermutationLayout, hitTestLinearCenter, findScrollableAncestor, isInteractiveDragTarget, createDropSettleAnimator, startPointerDragSession, startLinearDragReorder } = (() => {
+const { h, patchText, patchAttr, patchClasses, patchStyleVar, isEventInside, getElementContentWidth, getVisualTransformScale, patchKeyedList, positionAnchoredPopup, positionFloatingPopup, applyRubberBand, buildReorderedItems, areSlotListsEqual, measureLinearMetrics, setTranslate3d, computeLinearPermutationLayout, hitTestLinearCenter, findScrollableAncestor, isInteractiveDragTarget, createDropSettleAnimator, createClickSuppressor, startPointerDragSession, startLinearDragReorder } = (() => {
 function h(tag,props ={},children =[]){
 const el = document.createElement(tag);
 if(props){
@@ -13956,6 +14012,95 @@ popupEl.style.maxHeight = `${Math.max(88,Math.floor(Math.min(maxHeight,spaceBelo
 }
 }
 
+function positionFloatingPopup(
+hostEl,
+anchorEl,
+popupEl,
+{margin = 6,gap = 4,maxHeight = 256,minFlipSpace = 140,align = 'left'} ={}
+){
+if(!hostEl || !anchorEl || !popupEl || !popupEl.style)return;
+if(popupEl.hasAttribute?.('hidden'))return;
+const hostRect = hostEl.getBoundingClientRect?.();
+const anchorRect = anchorEl.getBoundingClientRect?.();
+if(
+!hostRect ||
+!anchorRect ||
+!(anchorRect.width > 0 && anchorRect.height > 0)
+){
+return;
+}
+const bound = resolvePopupBoundaryRect(hostEl)|| hostRect;
+if(!bound || !(bound.width > 0 && bound.height > 0))return;
+popupEl.style.left = '';
+popupEl.style.right = 'auto';
+popupEl.style.top = '';
+popupEl.style.bottom = 'auto';
+popupEl.style.maxWidth = '';
+popupEl.style.maxHeight = '';
+const availWidth = Math.max(120,Math.floor(bound.width - margin * 2));
+let cssMaxW = NaN;
+if(typeof window !== 'undefined' && typeof window.getComputedStyle === 'function'){
+try{
+const rawMaxW = window.getComputedStyle(popupEl)?.maxWidth;
+if(rawMaxW && rawMaxW !== 'none'){
+cssMaxW = Number.parseFloat(rawMaxW);
+}
+} catch{
+
+}
+}
+const effectiveMaxW =
+Number.isFinite(cssMaxW)&& cssMaxW > 0
+? Math.max(120,Math.min(availWidth,Math.floor(cssMaxW)))
+: availWidth;
+popupEl.style.maxWidth = `${effectiveMaxW}px`;
+const rawRect = popupEl.getBoundingClientRect?.();
+const naturalW = Math.max(
+Number(popupEl.offsetWidth || 0),
+Math.ceil(Number(rawRect?.width || 0))
+);
+const popupW = Math.min(effectiveMaxW,naturalW > 0 ? naturalW : 210);
+const safeLeft = bound.left + margin;
+const safeRight = bound.right - margin;
+let targetLeft =
+align === 'right'
+? anchorRect.right - popupW
+: align === 'center'
+? anchorRect.left +(anchorRect.width - popupW)/ 2
+: anchorRect.left;
+if(targetLeft + popupW > safeRight){
+const rightAligned = anchorRect.right - popupW;
+targetLeft = rightAligned >= safeLeft ? rightAligned : Math.max(safeLeft,safeRight - popupW);
+}
+if(targetLeft < safeLeft){
+targetLeft = safeLeft;
+}
+popupEl.style.left = `${Math.round(targetLeft - hostRect.left)}px`;
+const spaceBelow = Math.max(0,bound.bottom - anchorRect.bottom - gap - margin);
+const spaceAbove = Math.max(0,anchorRect.top - bound.top - gap - margin);
+const naturalH = Math.max(
+Number(popupEl.scrollHeight || 0),
+Number(popupEl.offsetHeight || 0),
+Math.ceil(Number(rawRect?.height || 0))
+);
+const desiredH = maxHeight > 0 ? Math.min(maxHeight,naturalH || maxHeight): naturalH || 240;
+const shouldOpenAbove =
+spaceBelow < Math.min(desiredH,minFlipSpace)&& spaceAbove > spaceBelow;
+patchClasses(popupEl,{'is-above': shouldOpenAbove});
+const allowedH =
+maxHeight > 0
+? Math.max(88,Math.floor(Math.min(maxHeight,shouldOpenAbove ? spaceAbove : spaceBelow)))
+: desiredH;
+if(maxHeight > 0){
+popupEl.style.maxHeight = `${allowedH}px`;
+}
+const finalH = Math.min(allowedH,naturalH > 0 ? naturalH : desiredH);
+const targetTop = shouldOpenAbove
+? Math.max(bound.top + margin,anchorRect.top - gap - finalH)
+: anchorRect.bottom + gap;
+popupEl.style.top = `${Math.round(targetTop - hostRect.top)}px`;
+}
+
 function applyRubberBand(value,minVal,maxVal,maxOvershoot = 24,factor = 0.25){
 if(value < minVal){
 const excess = minVal - value;
@@ -14123,6 +14268,32 @@ if(activeEls === els)clear();
 },220);
 }
 return{clear,trigger};
+}
+
+function createClickSuppressor(windowMs = 140){
+let suppressed = false;
+let timer = null;
+function clear(){
+if(timer){
+clearTimeout(timer);
+timer = null;
+}
+suppressed = false;
+}
+function arm(){
+clear();
+suppressed = true;
+timer = setTimeout(()=>{
+timer = null;
+suppressed = false;
+},windowMs);
+}
+function consume(){
+if(!suppressed)return false;
+clear();
+return true;
+}
+return{arm,consume,clear};
 }
 function startPointerDragSession(
 e,
@@ -14403,7 +14574,7 @@ isMoved: session.isMoved,
 cancel: session.cancel,
 };
 }
-return { h, patchText, patchAttr, patchClasses, patchStyleVar, isEventInside, getElementContentWidth, getVisualTransformScale, patchKeyedList, positionAnchoredPopup, applyRubberBand, buildReorderedItems, areSlotListsEqual, measureLinearMetrics, setTranslate3d, computeLinearPermutationLayout, hitTestLinearCenter, findScrollableAncestor, isInteractiveDragTarget, createDropSettleAnimator, startPointerDragSession, startLinearDragReorder };
+return { h, patchText, patchAttr, patchClasses, patchStyleVar, isEventInside, getElementContentWidth, getVisualTransformScale, patchKeyedList, positionAnchoredPopup, positionFloatingPopup, applyRubberBand, buildReorderedItems, areSlotListsEqual, measureLinearMetrics, setTranslate3d, computeLinearPermutationLayout, hitTestLinearCenter, findScrollableAncestor, isInteractiveDragTarget, createDropSettleAnimator, createClickSuppressor, startPointerDragSession, startLinearDragReorder };
 })();
 
 // --- src/core/component.js ---
@@ -30595,6 +30766,9 @@ typeof props?.onReorderMetrics === 'function' || typeof props?.onPreviewMetrics 
 const hasMetricResize =
 typeof props?.onResizeMetricSizes === 'function' ||
 typeof props?.onPreviewMetricSizes === 'function';
+const hasMetricClick = typeof props?.onClickMetric === 'function';
+const hasMetricAdd = typeof props?.onClickAddMetric === 'function';
+const onDragStart = typeof props?.onDragStart === 'function' ? props.onDragStart : null;
 const onRequestVerticalDrag =
 typeof props?.onRequestVerticalDrag === 'function' ? props.onRequestVerticalDrag : null;
 const canParentDragModule =
@@ -30626,6 +30800,7 @@ let activeDrag = null;
 let activeResize = null;
 let suppressResizeClick = false;
 let suppressResizeClickTimer = null;
+let canAddMoreGhostMetrics = false;
 let lastLayoutGeomSig = '';
 let lastSparkGeomSig = '';
 let pendingSparkResizeRafId = 0;
@@ -30638,6 +30813,7 @@ let resizePullEl = null;
 const measuredWrapSizeByKey = new Map();
 const observedWrapToKey = new Map();
 const ghostElPool =[];
+const clickSuppressor = createClickSuppressor();
 const dropPreviewEl = hasMetricReorder
 ? h('div',{
 className: 'matrix-drop-preview',
@@ -30873,6 +31049,7 @@ return 'sm';
 const session = startPointerDragSession(e,{
 threshold: 4,
 onStart:()=>{
+onDragStart?.();
 resizingKey = cellKey;
 draggingSizesOverride ={...startSizes};
 patchClasses(matrixEl,{'is-resizing-metric': true});
@@ -31280,6 +31457,7 @@ if(candidates.length === 0){
 candidates =[activeCandidate];
 }
 patchClasses(matrixEl,{'is-dragging-matrix': true});
+onDragStart?.();
 for(let k = 0;k < count;k += 1){
 patchClasses(cellEls[k],{
 'is-cell-dragging': k === startIdx,
@@ -31340,6 +31518,10 @@ if(cancelled){
 teardownActiveDrag({revert: true,flushPending: true});
 return;
 }
+const shouldEmitClick = !moved && hasMetricClick;
+if(moved || shouldEmitClick){
+clickSuppressor.arm();
+}
 const finalCand = activeCandidate;
 const finalVisible =[...workingVisible];
 const finalFull =[...finalVisible,...overflowTail];
@@ -31374,6 +31556,11 @@ settings:{
 });
 }
 props?.onReorderMetrics?.(finalFull);
+} else if(shouldEmitClick){
+const targetCell = getMetricCellByKey(dragKey)|| cellEls[startIdx];
+if(targetCell){
+props?.onClickMetric?.(startIdx,dragKey,targetCell);
+}
 }
 const landedCell = getMetricCellByKey(dragKey);
 if(moved && landedCell){
@@ -31383,28 +31570,98 @@ settleAnimator.trigger(landedCell,residualX,residualY);
 });
 activeDrag ={startVisible,overflowTail,getWorkingVisible:()=> workingVisible,session};
 }
-function syncGhostCells(ghostSpecs){
+const inlineAddBtn = hasMetricAdd
+? h(
+'button',
+{
+type: 'button',
+className: 'canvas-add-slot matrix-inline-add-slot',
+'data-canvas-add': 'metric',
+hidden: true,
+onPointerdown:(e)=>{
+e?.stopPropagation?.();
+},
+onClick:(e)=>{
+e?.stopPropagation?.();
+if(!canAddMoreGhostMetrics)return;
+props?.onClickAddMetric?.(inlineAddBtn);
+},
+},
+[createSvgIcon('plus',{size: 13,className: 'canvas-add-plus'})]
+)
+: null;
+function syncGhostCells(ghostSpecs,canAddMore = false,showInlineAdd = false){
+canAddMoreGhostMetrics = Boolean(hasMetricAdd && canAddMore);
 const targetCount = Array.isArray(ghostSpecs)? ghostSpecs.length : 0;
+const addAria = canAddMoreGhostMetrics ? t('settings.str.canvasAddMetricAria'): '';
 while(ghostElPool.length < targetCount){
-ghostElPool.push(
-h('div',{
+if(hasMetricAdd){
+const plusIcon = createSvgIcon('plus',{size: 13,className: 'matrix-ghost-plus'});
+const ghostBtn = h(
+'button',
+{
+type: 'button',
+className: 'matrix-ghost-cell',
+'data-canvas-add': 'metric',
+onPointerdown:(e)=>{
+e?.stopPropagation?.();
+},
+onClick:(e)=>{
+e?.stopPropagation?.();
+if(!canAddMoreGhostMetrics)return;
+props?.onClickAddMetric?.(ghostBtn);
+},
+},
+[plusIcon]
+);
+ghostElPool.push({el: ghostBtn,plusIcon});
+} else{
+ghostElPool.push({
+el: h('div',{
 className: 'matrix-ghost-cell',
 'aria-hidden': 'true',
-})
-);
+}),
+plusIcon: null,
+});
+}
 }
 for(let i = 0;i < ghostElPool.length;i += 1){
-const ghostEl = ghostElPool[i];
+const entry = ghostElPool[i];
+const ghostEl = entry.el;
 if(i < targetCount){
 const spec = ghostSpecs[i];
 patchStyleVar(ghostEl,'--ghost-col-start',String(spec.colStart));
 patchStyleVar(ghostEl,'--ghost-col-span',String(spec.colSpan || 3));
 patchStyleVar(ghostEl,'--ghost-row-start',String(spec.rowStart));
+if(hasMetricAdd){
+patchClasses(ghostEl,{'is-add-slot': canAddMoreGhostMetrics});
+patchAttr(ghostEl,'disabled',!canAddMoreGhostMetrics);
+patchAttr(ghostEl,'aria-hidden',canAddMoreGhostMetrics ? null : 'true');
+patchAttr(ghostEl,'aria-label',canAddMoreGhostMetrics ? addAria : null);
+patchAttr(ghostEl,'title',canAddMoreGhostMetrics ? addAria : null);
+if(entry.plusIcon){
+patchAttr(entry.plusIcon,'hidden',!canAddMoreGhostMetrics);
+}
+}
 if(ghostEl.parentNode !== matrixEl){
 matrixEl.appendChild(ghostEl);
 }
 } else if(ghostEl.parentNode === matrixEl){
 matrixEl.removeChild(ghostEl);
+}
+}
+if(inlineAddBtn){
+const show = Boolean(canAddMoreGhostMetrics && showInlineAdd && targetCount === 0);
+patchAttr(inlineAddBtn,'hidden',!show);
+patchAttr(inlineAddBtn,'aria-label',show ? addAria : null);
+patchAttr(inlineAddBtn,'title',show ? addAria : null);
+patchClasses(matrixEl,{'has-inline-add-slot': show});
+if(show){
+if(inlineAddBtn.parentNode !== matrixEl){
+matrixEl.appendChild(inlineAddBtn);
+}
+} else if(inlineAddBtn.parentNode === matrixEl){
+matrixEl.removeChild(inlineAddBtn);
 }
 }
 }
@@ -31535,6 +31792,19 @@ if(idx >= 0)startMetricCellDrag(e,idx);
 },
 }
 :{}),
+...(hasMetricClick
+?{
+onClick:(e)=>{
+if(resizeHandleEl && isNodeWithin(e?.target,resizeHandleEl))return;
+if(clickSuppressor.consume())return;
+e?.stopPropagation?.();
+const idx = getMetricCellEls().indexOf(el);
+if(idx >= 0 && boundMetricKey){
+props?.onClickMetric?.(idx,boundMetricKey,el);
+}
+},
+}
+:{}),
 },
 children
 );
@@ -31583,12 +31853,17 @@ sizes: resolvedSizes,
 textMode,
 showTitle,
 showSub,
+allMetrics,
 layout,
 } = resolveEffectiveClientMetricMatrixConfig(widgetMode,effectiveSettings,{
 includeGhostCells: hasMetricResize,
 });
 const placements = layout.placements;
 const metricKeys = placements.map((p)=> p.key);
+const canAddMoreMetrics =
+hasMetricAdd &&
+Array.isArray(allMetrics)&&
+allMetrics.length < MAX_CLIENT_OVERVIEW_METRICS;
 currentVisibleKeys =[...metricKeys];
 currentOverflowKeys =[...layout.overflowKeys];
 currentLayoutRows = configuredRows;
@@ -31598,9 +31873,15 @@ currentSizesMap ={...resolvedSizes};
 currentPlacementsByKey = new Map(placements.map((p)=>[p.key,p]));
 const canDragCells = hasMetricReorder && metricKeys.length > 1;
 const dragHint = canDragCells
+? hasMetricClick
 ? canParentDragModule()
+? t('settings.str.metricOrModuleEditHint')
+: t('settings.str.metricEditHint')
+: canParentDragModule()
 ? t('settings.str.metricOrModuleDragHint')
 : t('settings.str.metricDragHint')
+: hasMetricClick
+? t('settings.str.canvasClickSwitchHint')
 : null;
 const trendPlacements = placements.filter((p)=> p.isTrend);
 const trendKeys = trendPlacements.map((p)=> p.key);
@@ -31625,6 +31906,7 @@ patchClasses(matrixEl,{
 'is-large-trend': layout.isThreeUpTrend,
 'is-two-row': layout.effectiveRows === 2,
 'is-metrics-reorderable': canDragCells,
+'is-metrics-clickable': hasMetricClick,
 'is-metrics-resizable': hasMetricResize,
 });
 patchAttr(matrixEl,'data-cols',String(layout.displayCols || 4));
@@ -31837,7 +32119,19 @@ patchAttr(refs.spark.dot,'hidden',true);
 }
 },
 });
-syncGhostCells(hasMetricResize ? layout.ghostCells :[]);
+const usedColsRow1 =
+configuredRows === 1
+? placements.reduce((sum,item)=> sum + Number(item.colSpan || 0),0)
+: CLIENT_METRIC_GRID_COLS;
+const showInlineRow1Add =
+configuredRows === 1 &&
+layout.overflowKeys.length === 0 &&
+usedColsRow1 <= CLIENT_METRIC_GRID_COLS - 3;
+syncGhostCells(
+hasMetricResize ? layout.ghostCells :[],
+canAddMoreMetrics,
+showInlineRow1Add
+);
 if(dropPreviewEl && dropPreviewEl.parentNode === matrixEl && !activeDrag){
 hideDropPreview();
 }
@@ -31860,6 +32154,7 @@ clearFlipAnimation();
 clearResizePullVisual();
 clearResizeClickSuppression();
 settleAnimator.clear();
+clickSuppressor.clear();
 hideDropPreview();
 if(pendingSparkResizeRafId && typeof cancelAnimationFrame === 'function'){
 cancelAnimationFrame(pendingSparkResizeRafId);
@@ -35573,6 +35868,9 @@ onPreviewMetrics,
 onReorderMetrics,
 onPreviewMetricSizes,
 onResizeMetricSizes,
+onClickMetric,
+onClickAddMetric,
+onDragStart,
 onRequestVerticalDrag,
 canDragParentModule,
 })=>
@@ -35585,6 +35883,9 @@ onPreviewMetrics,
 onReorderMetrics,
 onPreviewMetricSizes,
 onResizeMetricSizes,
+onClickMetric,
+onClickAddMetric,
+onDragStart,
 onRequestVerticalDrag,
 canDragParentModule,
 }),
@@ -35638,21 +35939,28 @@ getCtxAgentId: customGetCtxAgentId = undefined,
 setCtxAgentId: customSetCtxAgentId = undefined,
 onPreviewModules = undefined,
 onReorderModules = undefined,
+onClickModule = undefined,
 onPreviewMetrics = undefined,
 onReorderMetrics = undefined,
 onPreviewMetricSizes = undefined,
 onResizeMetricSizes = undefined,
+onClickMetric = undefined,
+onClickAddMetric = undefined,
+onDragStart = undefined,
 }){
 const instances = new Map();
 const modulePointerCleanups = new Map();
+const moduleMenuBtns = new Map();
 let currentKeys =[];
 let previewCtxAgentId = 'main';
 let latestUpdatePayload = null;
 let pendingUpdateArgs = null;
 let activeModuleDrag = null;
 const settleAnimator = createDropSettleAnimator('is-module-settling',' scale(1.012)');
+const clickSuppressor = createClickSuppressor();
 const hasModuleReorder =
 typeof onReorderModules === 'function' || typeof onPreviewModules === 'function';
+const hasModuleClick = typeof onClickModule === 'function';
 const canDragParentModule =()=> hasModuleReorder && currentKeys.length > 1;
 const getCtxAgentId =
 typeof customGetCtxAgentId === 'function'
@@ -35686,16 +35994,35 @@ el.style.transform = '';
 }
 }
 function syncModuleDragAffordances(validKeys){
-if(!hasModuleReorder)return;
-const canDrag = validKeys.length > 1;
-patchClasses(containerEl,{'is-modules-reorderable': canDrag});
-const moduleHint = canDrag ? t('settings.str.moduleDragHint'): null;
+if(!hasModuleReorder && !hasModuleClick)return;
+const canDrag = hasModuleReorder && validKeys.length > 1;
+patchClasses(containerEl,{
+'is-modules-reorderable': canDrag,
+'is-modules-clickable': hasModuleClick,
+});
+const moduleHint = canDrag
+? hasModuleClick
+? t('settings.str.moduleEditHint')
+: t('settings.str.moduleDragHint')
+: hasModuleClick
+? t('settings.str.canvasClickSwitchHint')
+: null;
+const moduleMenuAria = hasModuleClick ? t('settings.str.canvasModuleMenuAria'): '';
 for(const key of validKeys){
 const el = instances.get(key)?.el;
 if(!el)continue;
 patchAttr(el,'data-module-key',key);
-patchClasses(el,{'is-reorderable-module': canDrag});
+patchClasses(el,{
+'is-reorderable-module': canDrag,
+'is-clickable-module': hasModuleClick && key !== 'metrics',
+'has-preview-module-menu': hasModuleClick,
+});
 patchAttr(el,'title',key !== 'metrics' ? moduleHint : null);
+const menuBtn = moduleMenuBtns.get(key);
+if(menuBtn){
+patchAttr(menuBtn,'aria-label',moduleMenuAria);
+patchAttr(menuBtn,'title',moduleMenuAria);
+}
 }
 }
 function teardownActiveModuleDrag({revert = false,flushPending = true} ={}){
@@ -35743,6 +36070,7 @@ crossMax: 12,
 crossRatio: 0.16,
 dragScale: ' scale(1.012)',
 onStart:()=>{
+onDragStart?.();
 patchClasses(containerEl,{'is-dragging-modules': true});
 for(let k = 0;k < count;k += 1){
 patchClasses(moduleEls[k],{'is-module-dragging': k === startIdx,'is-module-drag-sibling': k !== startIdx});
@@ -35751,11 +36079,21 @@ patchClasses(moduleEls[k],{'is-module-dragging': k === startIdx,'is-module-drag-
 onPreview:(working)=> onPreviewModules?.(working),
 onCancel:()=> teardownActiveModuleDrag({revert: true,flushPending: true}),
 onFinish:({moved,changed,finalItems,residualX,residualY})=>{
+const shouldEmitClick = !moved && hasModuleClick && startKey !== 'metrics';
+if(moved || shouldEmitClick){
+clickSuppressor.arm();
+}
 teardownActiveModuleDrag({revert: false,flushPending: !changed});
 if(changed){
 pendingUpdateArgs = null;
 syncModules(finalItems);
 onReorderModules?.([...finalItems]);
+} else if(shouldEmitClick){
+const curIdx = currentKeys.indexOf(startKey);
+const targetEl = instances.get(startKey)?.el;
+if(curIdx >= 0 && targetEl){
+onClickModule(curIdx,startKey,targetEl);
+}
 }
 const landedEl = instances.get(startKey)?.el;
 if(moved && landedEl){
@@ -35772,10 +36110,44 @@ if(cleanup){
 cleanup();
 modulePointerCleanups.delete(key);
 }
+const menuBtn = moduleMenuBtns.get(key);
+if(menuBtn){
+try{
+menuBtn.remove?.();
+} catch{}
+moduleMenuBtns.delete(key);
+}
 }
 function attachModulePointer(key,moduleEl){
-if(!hasModuleReorder || !moduleEl)return;
+if((!hasModuleReorder && !hasModuleClick)|| !moduleEl)return;
 detachModulePointer(key);
+const cleanups =[];
+if(hasModuleClick){
+const menuBtn = h(
+'button',
+{
+type: 'button',
+className: 'preview-module-menu-btn',
+'data-module-menu-btn': key,
+'aria-label': t('settings.str.canvasModuleMenuAria'),
+title: t('settings.str.canvasModuleMenuAria'),
+onPointerdown:(e)=>{
+e?.stopPropagation?.();
+},
+onClick:(e)=>{
+e?.stopPropagation?.();
+const curIdx = currentKeys.indexOf(key);
+if(curIdx >= 0){
+onClickModule(curIdx,key,menuBtn);
+}
+},
+},
+[createSvgIcon('more-vertical',{size: 12})]
+);
+moduleEl.appendChild(menuBtn);
+moduleMenuBtns.set(key,menuBtn);
+}
+if(hasModuleReorder){
 const onPointerDown =(e)=>{
 if(currentKeys.length <= 1 ||(e && e.button != null && e.button !== 0))return;
 if(isInteractiveDragTarget(e?.target,moduleEl))return;
@@ -35783,7 +36155,24 @@ e?.preventDefault?.();
 startModuleDrag(e,key);
 };
 moduleEl.addEventListener?.('pointerdown',onPointerDown);
-modulePointerCleanups.set(key,()=> moduleEl.removeEventListener?.('pointerdown',onPointerDown));
+cleanups.push(()=> moduleEl.removeEventListener?.('pointerdown',onPointerDown));
+}
+if(hasModuleClick && key !== 'metrics'){
+const onClick =(e)=>{
+if(clickSuppressor.consume())return;
+if(isInteractiveDragTarget(e?.target,moduleEl))return;
+e?.stopPropagation?.();
+const curIdx = currentKeys.indexOf(key);
+if(curIdx >= 0){
+onClickModule(curIdx,key,moduleEl);
+}
+};
+moduleEl.addEventListener?.('click',onClick);
+cleanups.push(()=> moduleEl.removeEventListener?.('click',onClick));
+}
+modulePointerCleanups.set(key,()=>{
+for(const fn of cleanups)fn();
+});
 }
 function syncModules(nextKeys){
 const validKeys =[];
@@ -35820,6 +36209,9 @@ onPreviewMetrics,
 onReorderMetrics,
 onPreviewMetricSizes,
 onResizeMetricSizes,
+onClickMetric,
+onClickAddMetric,
+onDragStart,
 onRequestVerticalDrag: hasModuleReorder
 ?(downEv,cx,cy)=>
 startModuleDrag(downEv,'metrics',{
@@ -35887,6 +36279,7 @@ return instances.get(key)|| null;
 function destroy(){
 teardownActiveModuleDrag({revert: false,flushPending: false});
 settleAnimator.clear();
+clickSuppressor.clear();
 for(const key of[...modulePointerCleanups.keys()]){
 detachModulePointer(key);
 }
@@ -36792,11 +37185,14 @@ name: 'CapsuleBarWidget',
 setup({props,onCleanup}){
 const hasReorderCallbacks =
 typeof props?.onReorderSlots === 'function' || typeof props?.onPreviewSlots === 'function';
+const hasClickCallback = typeof props?.onClickSlot === 'function';
+const isEditable = hasReorderCallbacks || hasClickCallback;
 let currentSlotKeys =['tps','ttft','context'];
 let lastUpdatePayload = null;
 let pendingUpdatePayload = null;
 let activeDrag = null;
 const settleAnimator = createDropSettleAnimator('is-settling',' scale(1.04)');
+const clickSuppressor = createClickSuppressor();
 const multiDot = h('span',{className: 'wm-multi-dot'});
 const multiLabel = h('span',{
 className: 'wm-multi-label',
@@ -36831,7 +37227,7 @@ const capsuleBtn = h(
 type: 'button',
 className: 'wm-capsule-btn',
 tabindex: '-1',
-...(hasReorderCallbacks ?{} :{'aria-hidden': 'true'}),
+...(isEditable ?{} :{'aria-hidden': 'true'}),
 },
 [
 capsuleSlots[0].el,
@@ -36899,11 +37295,24 @@ sep.style.transform = '';
 }
 function syncSlotDragAffordances(slotCount){
 const canDrag = hasReorderCallbacks && slotCount > 1;
-patchClasses(hostBarEl,{'is-slot-reorderable': canDrag});
-patchClasses(capsuleBtn,{'is-slot-reorderable': canDrag});
-const hint = canDrag ? t('settings.str.capsuleDragHint'): null;
+const canClick = hasClickCallback && slotCount >= 1;
+patchClasses(hostBarEl,{
+'is-slot-reorderable': canDrag,
+'is-slot-clickable': canClick,
+});
+patchClasses(capsuleBtn,{
+'is-slot-reorderable': canDrag,
+'is-slot-clickable': canClick,
+});
+const hint = canDrag
+? canClick
+? t('settings.str.capsuleEditHint')
+: t('settings.str.capsuleDragHint')
+: canClick
+? t('settings.str.canvasClickSwitchHint')
+: null;
 for(let i = 0;i < capsuleSlots.length;i += 1){
-patchAttr(capsuleSlots[i].el,'title',canDrag && i < slotCount ? hint : null);
+patchAttr(capsuleSlots[i].el,'title',(canDrag || canClick)&& i < slotCount ? hint : null);
 }
 }
 function teardownActiveDrag({revert = false,flushPending = true} ={}){
@@ -36949,6 +37358,7 @@ crossMax: 4,
 crossRatio: 0.14,
 dragScale: ' scale(1.04)',
 onStart:({metrics})=>{
+props?.onDragStart?.();
 sepMetrics =[];
 for(let s = 0;s < count - 1;s += 1){
 const sr = capsuleSeps[s]?.getBoundingClientRect?.();
@@ -36974,6 +37384,10 @@ setTranslate3d(capsuleSeps[s],desiredSepLeft - sepMetrics[s].left);
 onPreview:(working)=> props?.onPreviewSlots?.(working),
 onCancel:()=> teardownActiveDrag({revert: true,flushPending: true}),
 onFinish:({moved,changed,targetIdx,finalItems,residualX,residualY})=>{
+const shouldEmitClick = !moved && hasClickCallback;
+if(moved || shouldEmitClick){
+clickSuppressor.arm();
+}
 teardownActiveDrag({revert: false,flushPending: !changed});
 if(changed){
 pendingUpdatePayload = null;
@@ -36987,6 +37401,8 @@ settings:{...(lastUpdatePayload.data.settings ||{}),topbarCapsuleSlots: finalIte
 });
 }
 props?.onReorderSlots?.([...finalItems]);
+} else if(shouldEmitClick){
+props?.onClickSlot?.(startIdx,startKeys[startIdx],capsuleSlots[startIdx].el);
 }
 if(moved && capsuleSlots[targetIdx]?.el){
 settleAnimator.trigger(capsuleSlots[targetIdx].el,residualX,residualY);
@@ -36996,14 +37412,28 @@ settleAnimator.trigger(capsuleSlots[targetIdx].el,residualX,residualY);
 activeDrag ={startKeys,getWorkingKeys: session.getWorkingItems,session};
 }
 const slotPointerCleanups =[];
-if(hasReorderCallbacks){
+if(isEditable){
 for(let i = 0;i < capsuleSlots.length;i += 1){
 const slotEl = capsuleSlots[i].el;
+if(hasReorderCallbacks){
 const onSlotPointerDown =(e)=> startSlotDrag(e,i);
 slotEl.addEventListener?.('pointerdown',onSlotPointerDown);
 slotPointerCleanups.push(()=>{
 slotEl.removeEventListener?.('pointerdown',onSlotPointerDown);
 });
+}
+if(hasClickCallback){
+const onSlotClick =(e)=>{
+if(clickSuppressor.consume())return;
+if(i < 0 || i >= currentSlotKeys.length)return;
+e?.stopPropagation?.();
+props?.onClickSlot?.(i,currentSlotKeys[i],slotEl);
+};
+slotEl.addEventListener?.('click',onSlotClick);
+slotPointerCleanups.push(()=>{
+slotEl.removeEventListener?.('click',onSlotClick);
+});
+}
 }
 }
 function applyUpdatePayload({data} ={}){
@@ -37070,6 +37500,7 @@ applyUpdatePayload(payload);
 onCleanup(()=>{
 teardownActiveDrag({revert: false,flushPending: false});
 settleAnimator.clear();
+clickSuppressor.clear();
 for(const cleanup of slotPointerCleanups){
 cleanup();
 }
@@ -37451,12 +37882,17 @@ const onPreviewColumns =
 typeof props.onPreviewColumns === 'function' ? props.onPreviewColumns : null;
 const onReorderColumns =
 typeof props.onReorderColumns === 'function' ? props.onReorderColumns : null;
+const onClickColumn =
+typeof props.onClickColumn === 'function' && !onSortChange ? props.onClickColumn : null;
+const onDragStart = typeof props.onDragStart === 'function' ? props.onDragStart : null;
 const hasColReorder = Boolean((onPreviewColumns || onReorderColumns)&& !onSortChange);
+const hasColClick = Boolean(onClickColumn);
 let currentHeaderColKeys =[...DEFAULT_STEP_COLUMN_KEYS];
 let lastRenderCallArgs = null;
 let pendingRenderCallArgs = null;
 let activeColDrag = null;
 const colSettleAnimator = createDropSettleAnimator('is-col-settling');
+const clickSuppressor = createClickSuppressor();
 const stepsTheadRow = h('tr');
 const stepsThead = h('thead',{},[stepsTheadRow]);
 const stepsTbody = h('tbody');
@@ -37470,12 +37906,18 @@ const activeSortDir = headerCtx?.sortDir === 'asc' || headerCtx?.sortDir === 'de
 : '';
 const ctx ={stepTokenComboFormat: fmtKey};
 const canReorderCols = hasColReorder && currentHeaderColKeys.length > 1;
-const colDragHint = canReorderCols ? t('settings.str.stepColDragHint'): null;
+const colEditHint = canReorderCols
+? hasColClick
+? t('settings.str.stepColEditHint')
+: t('settings.str.stepColDragHint')
+: hasColClick
+? t('settings.str.canvasClickSwitchHint')
+: null;
 patchKeyedList(stepsTheadRow,currentHeaderColKeys,{
 keyFn:(colKey)=> colKey,
 sigFn:(colKey)=>{
 const isSorted = activeSortKey === colKey && Boolean(activeSortDir);
-return `${locale}:${colKey}:${fmtKey}:${STEP_COLUMN_REGISTRY[colKey].thLabel(ctx)}:${onSortChange ? 1 : 0}:${isSorted ? activeSortDir : ''}:${canReorderCols ? 1 : 0}`;
+return `${locale}:${colKey}:${fmtKey}:${STEP_COLUMN_REGISTRY[colKey].thLabel(ctx)}:${onSortChange ? 1 : 0}:${isSorted ? activeSortDir : ''}:${canReorderCols ? 1 : 0}:${hasColClick ? 1 : 0}`;
 },
 createRow:(colKey)=>{
 const labelSpan = h('span',{
@@ -37490,11 +37932,21 @@ patchAttr(sortIcon,'hidden',true);
 const innerWrap = h('span',{className: 'step-th-inner'},[labelSpan,sortIcon]);
 const th = h(
 'th',
-hasColReorder
+hasColReorder || hasColClick
 ?{
 onPointerdown:(e)=>{
+if(!hasColReorder)return;
 const idx = Array.from(stepsTheadRow.children ||[]).indexOf(th);
 if(idx >= 0)startColumnDrag(e,idx);
+},
+onClick:(e)=>{
+if(!hasColClick)return;
+if(clickSuppressor.consume())return;
+e?.stopPropagation?.();
+const idx = Array.from(stepsTheadRow.children ||[]).indexOf(th);
+if(idx >= 0){
+onClickColumn(idx,currentHeaderColKeys[idx],th);
+}
 },
 }
 :{},
@@ -37514,6 +37966,7 @@ patchClasses(refs.th,{
 'is-sortable': sortable,
 'is-sorted': isSorted,
 'is-col-reorderable': canReorderCols,
+'is-col-clickable': hasColClick,
 });
 patchAttr(
 refs.th,
@@ -37523,14 +37976,14 @@ isSorted ?(activeSortDir === 'asc' ? 'ascending' : 'descending'): sortable ? 'no
 patchAttr(
 refs.th,
 'title',
-sortable ? t('steps.sortClickTip',{col: labelText}): colDragHint
+sortable ? t('steps.sortClickTip',{col: labelText}): colEditHint
 );
 patchAttr(refs.sortIcon,'hidden',!isSorted);
 if(isSorted){
 patchSvgIcon(refs.sortIcon,activeSortDir === 'asc' ? 'chevron-up' : 'chevron-down');
 }
-refs.th.onclick = sortable
-?()=>{
+if(sortable){
+refs.th.onclick =()=>{
 const defaultDir = STEP_COLUMN_REGISTRY[colKey]?.defaultSortDir || 'desc';
 let nextKey = colKey;
 let nextDir = defaultDir;
@@ -37543,13 +37996,21 @@ nextDir = '';
 }
 }
 onSortChange(nextKey,nextDir);
+};
+} else if(onSortChange){
+refs.th.onclick = null;
 }
-: null;
 },
 });
-patchClasses(stepsTableEl,{'is-col-reorderable': canReorderCols});
+patchClasses(stepsTableEl,{
+'is-col-reorderable': canReorderCols,
+'is-col-clickable': hasColClick,
+});
 if(standaloneHostEl){
-patchClasses(standaloneHostEl,{'is-col-reorderable': canReorderCols});
+patchClasses(standaloneHostEl,{
+'is-col-reorderable': canReorderCols,
+'is-col-clickable': hasColClick,
+});
 }
 }
 const stepsTableEl = h('table',{className: 'data-table steps-data-table'},[
@@ -37662,6 +38123,7 @@ fixedGap: 0,
 threshold: 4,
 rubberBandMax: 14,
 onStart:()=>{
+onDragStart?.();
 patchClasses(stepsTableEl,{'is-dragging-cols': true});
 if(standaloneHostEl)patchClasses(standaloneHostEl,{'is-dragging-cols': true});
 for(let c = 0;c < count;c += 1){
@@ -37673,6 +38135,10 @@ patchClasses(cell,{'is-col-dragging': c === startIdx,'is-col-drag-sibling': c !=
 onPreview:(working)=> onPreviewColumns?.(working),
 onCancel:()=> teardownActiveColDrag({revert: true,flushPending: true}),
 onFinish:({moved,changed,targetIdx,finalItems,residualX})=>{
+const shouldEmitClick = !moved && hasColClick;
+if(moved || shouldEmitClick){
+clickSuppressor.arm();
+}
 teardownActiveColDrag({revert: false,flushPending: !changed});
 if(changed){
 pendingRenderCallArgs = null;
@@ -37681,6 +38147,11 @@ const[stepsArg,cidArg,,locArg,optsArg]= lastRenderCallArgs;
 renderStepTable(stepsArg,cidArg,finalItems,locArg,optsArg);
 }
 onReorderColumns?.([...finalItems]);
+} else if(shouldEmitClick){
+const targetTh = stepsTheadRow.children?.[startIdx]|| colCells[startIdx]?.[0];
+if(targetTh){
+onClickColumn(startIdx,startKeys[startIdx],targetTh);
+}
 }
 if(moved){
 const nextGroups = collectColumnCells(currentHeaderColKeys.length);
@@ -39011,6 +39482,7 @@ lastRenderedRows = tableSteps;
 onCleanup(()=>{
 teardownActiveColDrag({revert: false,flushPending: false});
 colSettleAnimator.clear();
+clickSuppressor.clear();
 stepsTablePane.removeEventListener('scroll',onPaneScroll);
 stepsTbody.removeEventListener('mouseleave',onTbodyLeave);
 if(scrollRafId && typeof cancelAnimationFrame === 'function'){
@@ -41114,488 +41586,324 @@ isExpanded:()=> expanded,
 return { CollapsibleSection };
 })();
 
-// --- src/components/settings/EditableSlotList.js ---
-const { EditableSlotList } = (() => {
-function isNodeWithin(target,container){
-let cur = target;
-while(cur){
-if(cur === container)return true;
-cur = cur.parentNode || cur.host || null;
-}
-return false;
-}
-function normalizeDimmedValues(raw){
-if(raw == null)return null;
-if(raw instanceof Set)return new Set(raw);
-if(Array.isArray(raw))return new Set(raw);
+// --- src/components/settings/CanvasSlotMenu.js ---
+const { applyCanvasSlotSelection, CanvasSlotMenu } = (() => {
+function applyCanvasSlotSelection(items,index,nextValue){
+if(!Array.isArray(items)|| index < 0 || index >= items.length || !nextValue){
 return null;
 }
-const EditableSlotList = defineComponent({
-name: 'EditableSlotList',
+if(items[index]=== nextValue)return null;
+const next =[...items];
+const existingIdx = next.indexOf(nextValue);
+if(existingIdx >= 0 && existingIdx !== index){
+const prev = next[index];
+next[index]= nextValue;
+next[existingIdx]= prev;
+return next;
+}
+next[index]= nextValue;
+return next;
+}
+const CanvasSlotMenu = defineComponent({
+name: 'CanvasSlotMenu',
 setup({props,onCleanup}){
-const minItems = Math.max(0,Number(props.minItems ?? 1));
-let maxItems = Math.max(minItems,Number(props.maxItems ?? 5));
-let currentItems = Array.isArray(props.items)?[...props.items]:[];
-let currentOptions = Array.isArray(props.options)?[...props.options]:[];
-let emptyHintText = String(props.emptyHintText || '');
-let addBtnTextFn = typeof props.addBtnTextFn === 'function' ? props.addBtnTextFn : null;
-let dimmedFromIndex =
-Number.isInteger(props.dimmedFromIndex)&& props.dimmedFromIndex >= 0
-? props.dimmedFromIndex
-: null;
-let dimmedValuesSet = normalizeDimmedValues(props.dimmedValues);
-let dimmedTagText = String(props.dimmedTagText || '');
-let getItemBadge = typeof props.getItemBadge === 'function' ? props.getItemBadge : null;
-let onClickItemBadge =
-typeof props.onClickItemBadge === 'function' ? props.onClickItemBadge : null;
-let activeDrag = null;
-const settleAnimator = createDropSettleAnimator('is-settling',' scale(1.015)');
-let suppressClickTimer = null;
-let suppressNextClick = false;
-let pendingSyncAfterDrag = false;
-const listEl = h('div',{className: 'editable-slot-list'});
-const emptyEl = h('div',{
-className: 'editable-slot-empty',
-hidden: true,
-text: emptyHintText,
-});
-const addBtnLabel = h('span',{text: ''});
-const addBtn = h(
-'button',
-{
-type: 'button',
-className: 'slot-add-btn',
-onClick:()=>{
-if(currentItems.length >= maxItems)return;
-const usedSet = new Set(currentItems);
-const nextOpt = currentOptions.find((opt)=> !usedSet.has(opt.value));
-if(!nextOpt)return;
-emitChange([...currentItems,nextOpt.value]);
-},
-},
-[createSvgIcon('plus',{size: 11}),addBtnLabel]
-);
-const footerEl = h('div',{className: 'editable-slot-footer'},[addBtn]);
-const rootEl = h('div',{className: 'editable-slot-wrap'},[emptyEl,listEl,footerEl]);
-const rowPool =[];
-function isSlotDimmed(itemVal,visualSlot){
-if(dimmedValuesSet !== null){
-return dimmedValuesSet.has(itemVal);
-}
-return dimmedFromIndex !== null && visualSlot >= dimmedFromIndex;
-}
-function clearSettleAnimation(){
-settleAnimator.clear();
-}
-function clearClickSuppression(){
-if(suppressClickTimer){
-clearTimeout(suppressClickTimer);
-suppressClickTimer = null;
-}
-suppressNextClick = false;
-}
-function armClickSuppression(){
-clearClickSuppression();
-suppressNextClick = true;
-suppressClickTimer = setTimeout(()=>{
-suppressClickTimer = null;
-suppressNextClick = false;
-},120);
-}
-function emitChange(nextItems){
-currentItems =[...nextItems];
-syncRows();
-props.onPreview?.([...currentItems]);
-props.onChange?.([...currentItems]);
-}
-function resetRowDragStyles(){
-for(const r of rowPool){
-patchClasses(r.rowEl,{'is-dragging': false,'is-drag-sibling': false});
-if(r.rowEl?.style){
-r.rowEl.style.transition = '';
-r.rowEl.style.transform = '';
-}
-}
-}
-function teardownActiveDrag({revert = false} ={}){
-if(!activeDrag)return;
-const{startItems,session} = activeDrag;
-const moved = session.isMoved();
-activeDrag = null;
-session.cancel(true);
-patchClasses(listEl,{'is-dragging-list': false});
-resetRowDragStyles();
-if(revert && moved && !areSlotListsEqual(startItems,currentItems)){
-currentItems =[...startItems];
-pendingSyncAfterDrag = false;
-syncRows();
-props.onPreview?.([...currentItems]);
-} else if(pendingSyncAfterDrag){
-pendingSyncAfterDrag = false;
-syncRows();
-}
-}
-function startPointerDrag(e,initialRowIdx,{threshold = 3} ={}){
-if(e && e.button != null && e.button !== 0)return;
-if(currentItems.length <= 1)return;
-if(activeDrag)teardownActiveDrag({revert: false});
-clearSettleAnimation();
-const startItems =[...currentItems];
-const count = startItems.length;
-const startIdx = initialRowIdx;
-function applySlotDimState(entry,itemVal,visualSlot){
-const isDimmed = isSlotDimmed(itemVal,visualSlot);
-patchClasses(entry.rowEl,{'is-dimmed': isDimmed});
-patchAttr(entry.dimmedTagEl,'hidden',!isDimmed || !dimmedTagText);
-if(dimmedTagText)patchText(entry.dimmedTagEl,dimmedTagText);
-}
-const session = startLinearDragReorder(e,{
-axis: 'y',
-items: startItems,
-startIdx,
-itemEls: rowPool.slice(0,count).map((r)=> r?.rowEl),
-containerEl: listEl,
-fallbackSize: 28,
-fallbackGap: 5,
-threshold,
-autoScroll: true,
-rubberBandMax: 26,
-crossMax: 18,
-crossRatio: 0.22,
-dragScale: ' scale(1.015)',
-onStart:()=>{
-for(let k = 0;k < count;k += 1)rowPool[k]?.selectComp?.close?.();
-patchClasses(listEl,{'is-dragging-list': true});
-for(let k = 0;k < count;k += 1){
-if(!rowPool[k])continue;
-patchClasses(rowPool[k].rowEl,{
-'is-dragging': k === startIdx,
-'is-drag-sibling': k !== startIdx,
-});
-}
-},
-onLayout:({perm})=>{
-for(let visualSlot = 0;visualSlot < perm.length;visualSlot += 1){
-const origIdx = perm[visualSlot];
-const entry = rowPool[origIdx];
-if(!entry)continue;
-patchText(entry.indexBadge,String(visualSlot + 1));
-applySlotDimState(entry,startItems[origIdx],visualSlot);
-}
-},
-onPreview:(working)=>{
-currentItems = working;
-props.onPreview?.([...currentItems]);
-},
-onCancel:()=> teardownActiveDrag({revert: true}),
-onFinish:({moved,changed,targetIdx,finalItems,residualX,residualY})=>{
-teardownActiveDrag({revert: false});
-if(moved)armClickSuppression();
-if(changed)emitChange(finalItems);
-else if(moved)syncRows();
-if(moved && rowPool[targetIdx]?.rowEl){
-settleAnimator.trigger(rowPool[targetIdx].rowEl,residualX,residualY);
-}
-},
-});
-activeDrag ={startItems,session};
-}
-function createSlotRow(){
-let rowIndex = 0;
-const dragHandle = h(
-'span',
-{
-className: 'slot-drag-handle',
-'aria-hidden': 'true',
-onPointerdown:(e)=>{
-e.preventDefault?.();
-e.stopPropagation?.();
-startPointerDrag(e,rowIndex);
-},
-},
-[createSvgIcon('grip',{size: 12})]
-);
-const indexBadge = h('span',{className: 'slot-index-badge text-mono',text: '1'});
-const selectComp = CustomSelect({
-modelValue: '',
-options:[],
-onUpdateModelValue:(nextVal)=>{
-if(!nextVal || currentItems[rowIndex]=== nextVal)return;
-if(currentItems.some((v,idx)=> idx !== rowIndex && v === nextVal))return;
-const next =[...currentItems];
-next[rowIndex]= nextVal;
-emitChange(next);
-},
-});
-const itemBadgeBtn = h('button',{
-type: 'button',
-className: 'slot-size-pill',
+const getHostEl =
+typeof props?.getHostEl === 'function' ? props.getHostEl :()=> menuEl.parentNode;
+let isOpen = false;
+let focusedIndex = -1;
+let activeConfig = null;
+let visibleOptions =[];
+let boundListeners = false;
+const headerTitleEl = h('span',{className: 'canvas-menu-title',text: ''});
+const headerEl = h('div',{className: 'canvas-menu-header',hidden: true},[headerTitleEl]);
+const optionsListEl = h('div',{className: 'select-options-list canvas-menu-options'});
+const removeLabelEl = h('span',{className: 'canvas-menu-remove-label',text: ''});
+const removeMetaEl = h('span',{
+className: 'canvas-menu-remove-meta text-muted',
 hidden: true,
 text: '',
-onClick:(e)=>{
-e.stopPropagation();
-const val = currentItems[rowIndex];
-if(val !== undefined){
-onClickItemBadge?.(val,rowIndex);
-}
-},
 });
-const upBtn = h(
-'button',
-{
-type: 'button',
-className: 'slot-move-btn',
-onClick:(e)=>{
-e.stopPropagation();
-if(rowIndex <= 0)return;
-const next =[...currentItems];
-const tmp = next[rowIndex - 1];
-next[rowIndex - 1]= next[rowIndex];
-next[rowIndex]= tmp;
-emitChange(next);
-},
-},
-[createSvgIcon('chevron-up',{size: 12})]
-);
-const downBtn = h(
-'button',
-{
-type: 'button',
-className: 'slot-move-btn',
-onClick:(e)=>{
-e.stopPropagation();
-if(rowIndex >= currentItems.length - 1)return;
-const next =[...currentItems];
-const tmp = next[rowIndex + 1];
-next[rowIndex + 1]= next[rowIndex];
-next[rowIndex]= tmp;
-emitChange(next);
-},
-},
-[createSvgIcon('chevron-down',{size: 12})]
-);
 const removeBtn = h(
 'button',
 {
 type: 'button',
-className: 'slot-move-btn slot-remove-btn',
+className: 'select-option canvas-menu-remove-btn',
 onClick:(e)=>{
 e.stopPropagation();
-if(currentItems.length <= minItems)return;
-const next = currentItems.filter((_,idx)=> idx !== rowIndex);
-emitChange(next);
+if(!activeConfig || activeConfig.canRemove === false)return;
+const cb = activeConfig.onRemove;
+close();
+cb?.();
 },
 },
-[createSvgIcon('minus',{size: 12})]
+[createSvgIcon('trash',{size: 12}),removeLabelEl,removeMetaEl]
 );
-const selectMenuEl = selectComp.el?.querySelector?.('.select-menu')|| null;
-const dimmedTagEl = h('span',{className: 'slot-dimmed-tag',hidden: true,text: ''});
-const orderBtnsEl = h('span',{className: 'slot-order-btns'},[upBtn,downBtn,removeBtn]);
-const rowEl = h(
+const footerEl = h('div',{className: 'canvas-menu-footer',hidden: true},[removeBtn]);
+const menuEl = h(
 'div',
 {
-className: 'editable-slot-row',
-onPointerdown:(e)=>{
-if(isNodeWithin(e?.target,orderBtnsEl))return;
-if(isNodeWithin(e?.target,itemBadgeBtn))return;
-if(selectMenuEl && isNodeWithin(e?.target,selectMenuEl))return;
-const onSelectTrigger = isNodeWithin(e?.target,selectComp.el);
-startPointerDrag(e,rowIndex,{threshold: onSelectTrigger ? 5 : 3});
+className: 'select-menu canvas-slot-menu',
+role: 'menu',
+tabindex: '-1',
+hidden: true,
+onKeydown: handleKeydown,
 },
-},
-[dragHandle,indexBadge,selectComp.el,dimmedTagEl,itemBadgeBtn,orderBtnsEl]
+[headerEl,optionsListEl,footerEl]
 );
-if(typeof rowEl.addEventListener === 'function'){
-rowEl.addEventListener(
-'click',
-(e)=>{
-if(!suppressNextClick)return;
-clearClickSuppression();
-e.preventDefault?.();
-e.stopPropagation?.();
-},
-true
-);
+function syncActiveAnchorClass(nextActive){
+const anchor = activeConfig?.anchorEl;
+if(anchor?.classList){
+patchClasses(anchor,{'is-canvas-menu-open': Boolean(nextActive)});
 }
-return{
-rowEl,
-dragHandle,
-indexBadge,
-dimmedTagEl,
-itemBadgeBtn,
-selectComp,
-upBtn,
-downBtn,
-removeBtn,
-setIndex(idx){
-rowIndex = idx;
-},
-};
 }
-function syncRows(){
-const count = currentItems.length;
-patchAttr(emptyEl,'hidden',count > 0 || !emptyHintText);
-if(emptyHintText){
-patchText(emptyEl,emptyHintText);
-}
-patchAttr(listEl,'hidden',count === 0);
-while(rowPool.length < count){
-rowPool.push(createSlotRow());
-}
-while(listEl.children && listEl.children.length > count){
-const tailIdx = listEl.children.length - 1;
-const tailChild = listEl.children[tailIdx];
-tailChild?.remove?.();
-}
-const canDrag = count > 1;
-const dragTitle = canDrag ? t('settings.slot.dragHint'): '';
-const canRemove = count > minItems;
-const removeTitle = canRemove
-? t('settings.slot.remove')
-: t('settings.slot.minReached',{min: minItems});
-for(let i = 0;i < count;i += 1){
-const entry = rowPool[i];
-const itemVal = currentItems[i];
-entry.setIndex(i);
-const isDimmed = isSlotDimmed(itemVal,i);
-patchAttr(entry.rowEl,'data-slot-row',String(i));
-patchAttr(entry.rowEl,'data-slot-value',String(itemVal));
-patchClasses(entry.rowEl,{'is-dimmed': isDimmed});
-patchText(entry.indexBadge,String(i + 1));
-patchAttr(entry.dimmedTagEl,'hidden',!isDimmed || !dimmedTagText);
-if(dimmedTagText){
-patchText(entry.dimmedTagEl,dimmedTagText);
-}
-const badge = getItemBadge ? getItemBadge(itemVal,i): null;
-if(badge && badge.text){
-patchAttr(entry.itemBadgeBtn,'hidden',false);
-patchText(entry.itemBadgeBtn,badge.text);
-patchAttr(entry.itemBadgeBtn,'title',badge.title || null);
-patchAttr(entry.itemBadgeBtn,'aria-label',badge.ariaLabel || badge.title || badge.text);
-patchAttr(entry.itemBadgeBtn,'data-badge-tone',badge.tone || null);
-patchClasses(entry.itemBadgeBtn,{'is-active': Boolean(badge.active)});
-} else{
-patchAttr(entry.itemBadgeBtn,'hidden',true);
-}
-patchClasses(entry.dragHandle,{'is-disabled': !canDrag});
-patchAttr(entry.dragHandle,'title',dragTitle || null);
-const otherUsed = new Set(currentItems.filter((_,idx)=> idx !== i));
-const rowOpts = currentOptions.map((opt)=>{
-const isTaken = otherUsed.has(opt.value);
-return isTaken
-?{
-...opt,
-disabled: true,
-meta: t('settings.slot.alreadyAdded'),
-}
-: opt;
+function positionMenu(){
+if(!isOpen || !activeConfig?.anchorEl)return;
+const hostEl = getHostEl?.();
+if(!hostEl)return;
+positionFloatingPopup(hostEl,activeConfig.anchorEl,menuEl,{
+margin: 6,
+gap: 5,
+maxHeight: 272,
+minFlipSpace: 140,
+align: activeConfig.align || 'left',
 });
-entry.selectComp.setProps({
-modelValue: itemVal,
-options: rowOpts,
-});
-patchAttr(entry.upBtn,'disabled',i === 0);
-patchAttr(entry.upBtn,'title',t('settings.slot.moveUp'));
-patchAttr(entry.upBtn,'aria-label',t('settings.slot.moveUp'));
-patchAttr(entry.downBtn,'disabled',i === count - 1);
-patchAttr(entry.downBtn,'title',t('settings.slot.moveDown'));
-patchAttr(entry.downBtn,'aria-label',t('settings.slot.moveDown'));
-patchAttr(entry.removeBtn,'disabled',!canRemove);
-patchAttr(entry.removeBtn,'title',removeTitle);
-patchAttr(entry.removeBtn,'aria-label',removeTitle);
-if(!listEl.children || listEl.children[i]!== entry.rowEl){
-listEl.appendChild(entry.rowEl);
 }
-}
-
-for(let j = count;j < rowPool.length;j += 1){
-rowPool[j].selectComp.close();
-}
-const usedAll = new Set(currentItems);
-const hasAvailableOption = currentOptions.some((opt)=> !usedAll.has(opt.value));
-const disableAdd = count >= maxItems || !hasAvailableOption;
-patchAttr(addBtn,'disabled',disableAdd);
-const addLabel = addBtnTextFn
-? addBtnTextFn(count,maxItems)
-: `+ (${count}/${maxItems})`;
-patchText(addBtnLabel,addLabel);
-}
-function setProps(next ={}){
-if(!activeDrag && Array.isArray(next.items)){
-currentItems =[...next.items];
-}
-if(Array.isArray(next.options)){
-currentOptions =[...next.options];
-}
-if(next.maxItems !== undefined && Number.isFinite(Number(next.maxItems))){
-maxItems = Math.max(minItems,Number(next.maxItems));
-}
-if(next.emptyHintText !== undefined){
-emptyHintText = String(next.emptyHintText || '');
-}
-if(typeof next.addBtnTextFn === 'function'){
-addBtnTextFn = next.addBtnTextFn;
-}
-if(next.dimmedFromIndex !== undefined){
-dimmedFromIndex =
-Number.isInteger(next.dimmedFromIndex)&& next.dimmedFromIndex >= 0
-? next.dimmedFromIndex
-: null;
-}
-if(next.dimmedValues !== undefined){
-dimmedValuesSet = normalizeDimmedValues(next.dimmedValues);
-}
-if(next.dimmedTagText !== undefined){
-dimmedTagText = String(next.dimmedTagText || '');
-}
-if(next.getItemBadge !== undefined){
-getItemBadge = typeof next.getItemBadge === 'function' ? next.getItemBadge : null;
-}
-if(next.onClickItemBadge !== undefined){
-onClickItemBadge =
-typeof next.onClickItemBadge === 'function' ? next.onClickItemBadge : null;
-}
-if(activeDrag){
-pendingSyncAfterDrag = true;
-if(next.dimmedValues !== undefined || next.dimmedFromIndex !== undefined){
-for(let k = 0;k < activeDrag.startItems.length;k += 1){
-const entry = rowPool[k];
-if(!entry)continue;
-const itemVal = activeDrag.startItems[k];
-const isDimmed = isSlotDimmed(itemVal,k);
-patchClasses(entry.rowEl,{'is-dimmed': isDimmed});
-patchAttr(entry.dimmedTagEl,'hidden',!isDimmed || !dimmedTagText);
-if(dimmedTagText)patchText(entry.dimmedTagEl,dimmedTagText);
-}
-}
+function handleViewportChange(e){
+if(!isOpen)return;
+if(
+e?.type === 'scroll' &&
+(e.target === menuEl || e.target === optionsListEl)
+){
 return;
 }
-syncRows();
+positionMenu();
 }
-syncRows();
+function handleDocPointerDown(e){
+if(!isOpen)return;
+if(isEventInside(e,menuEl))return;
+if(activeConfig?.anchorEl && isEventInside(e,activeConfig.anchorEl))return;
+close();
+}
+function handleDocKeydown(e){
+if(!isOpen)return;
+if(e?.key === 'Escape'){
+e.preventDefault?.();
+e.stopPropagation?.();
+const prevAnchor = activeConfig?.anchorEl;
+close();
+prevAnchor?.focus?.();
+}
+}
+function setGlobalListeners(active){
+if(active === boundListeners)return;
+boundListeners = active;
+if(typeof document !== 'undefined' && document.addEventListener){
+if(active){
+document.addEventListener('pointerdown',handleDocPointerDown,true);
+document.addEventListener('keydown',handleDocKeydown,true);
+} else{
+document.removeEventListener('pointerdown',handleDocPointerDown,true);
+document.removeEventListener('keydown',handleDocKeydown,true);
+}
+}
+if(typeof window !== 'undefined' && window.addEventListener){
+if(active){
+window.addEventListener('resize',handleViewportChange,{passive: true});
+window.addEventListener('scroll',handleViewportChange,true);
+} else{
+window.removeEventListener('resize',handleViewportChange);
+window.removeEventListener('scroll',handleViewportChange,true);
+}
+}
+}
+function renderOptions(){
+if(!activeConfig)return;
+const mode = activeConfig.mode === 'add' ? 'add' : 'replace';
+const currentValue = activeConfig.currentValue ?? null;
+const usedSet = new Set(Array.isArray(activeConfig.items)? activeConfig.items :[]);
+const rawOptions = Array.isArray(activeConfig.options)? activeConfig.options :[];
+const swapTag = t('settings.str.canvasSwapMeta');
+visibleOptions =
+mode === 'add'
+? rawOptions.filter((opt)=> !usedSet.has(opt.value)&& !opt.disabled)
+: rawOptions.map((opt)=>{
+const isCurrent = opt.value === currentValue;
+const isInOtherSlot = !isCurrent && usedSet.has(opt.value);
+return{
+...opt,
+isCurrent,
+isSwap: isInOtherSlot,
+meta: isInOtherSlot ? swapTag : opt.meta || '',
+dimMeta: isInOtherSlot ? true : Boolean(opt.dimMeta),
+};
+});
+if(focusedIndex >= visibleOptions.length){
+focusedIndex = visibleOptions.length > 0 ? 0 : -1;
+}
+patchKeyedList(optionsListEl,visibleOptions,{
+keyFn:(opt)=> opt.value,
+sigFn:(opt,idx)=>
+`${mode}::${opt.value}::${opt.label}::${opt.meta || ''}::${Boolean(opt.isCurrent)}::${Boolean(opt.isSwap)}::${Boolean(opt.disabled)}::${idx === focusedIndex}`,
+createRow:(opt)=>{
+const textSpan = h('span',{className: 'select-option-text'});
+const bodyWrap = h('span',{className: 'select-option-body'},[textSpan]);
+const metaSpan = h('span',{className: 'text-muted select-option-meta'});
+const checkIcon = createSvgIcon('check',{size: 12,className: 'select-option-check'});
+const btn = h(
+'button',
+{
+type: 'button',
+role: 'menuitem',
+className: 'select-option',
+onClick:(e)=>{
+e.stopPropagation();
+const latestOpt = visibleOptions.find((o)=> o.value === opt.value)|| opt;
+if(latestOpt.disabled && !latestOpt.isCurrent)return;
+selectOption(latestOpt);
+},
+},
+[bodyWrap,metaSpan,checkIcon]
+);
+return{el: btn,refs:{textSpan,metaSpan,checkIcon}};
+},
+updateRow:(refs,opt,idx,el)=>{
+const isCurrent = Boolean(opt.isCurrent);
+const isDisabled = Boolean(opt.disabled && !isCurrent);
+patchText(refs.textSpan,opt.label);
+patchText(refs.metaSpan,opt.meta || '');
+patchAttr(refs.metaSpan,'hidden',!opt.meta);
+patchClasses(refs.metaSpan,{
+'is-dim': Boolean(opt.dimMeta),
+'is-swap-meta': Boolean(opt.isSwap),
+});
+patchAttr(refs.checkIcon,'hidden',!isCurrent);
+patchClasses(el,{
+'is-selected': isCurrent,
+'is-focused': idx === focusedIndex,
+'is-disabled': isDisabled,
+'is-swap-option': Boolean(opt.isSwap),
+});
+patchAttr(el,'disabled',isDisabled);
+patchAttr(el,'aria-disabled',isDisabled ? 'true' : null);
+patchAttr(el,'data-value',opt.value);
+},
+});
+}
+function selectOption(opt){
+if(!activeConfig || !opt)return;
+const cb = activeConfig.onSelect;
+close();
+cb?.(opt.value,{isSwap: Boolean(opt.isSwap),isCurrent: Boolean(opt.isCurrent)});
+}
+function handleKeydown(e){
+if(!isOpen)return;
+if(e.key === 'ArrowDown'){
+if(!visibleOptions.length)return;
+e.preventDefault();
+focusedIndex =(focusedIndex + 1)% visibleOptions.length;
+renderOptions();
+optionsListEl.children[focusedIndex]?.scrollIntoView?.({block: 'nearest'});
+} else if(e.key === 'ArrowUp'){
+if(!visibleOptions.length)return;
+e.preventDefault();
+focusedIndex =(focusedIndex - 1 + visibleOptions.length)% visibleOptions.length;
+renderOptions();
+optionsListEl.children[focusedIndex]?.scrollIntoView?.({block: 'nearest'});
+} else if(e.key === 'Enter' || e.key === ' '){
+if(!visibleOptions.length)return;
+e.preventDefault();
+const target = visibleOptions[focusedIndex]|| visibleOptions[0];
+if(target && !(target.disabled && !target.isCurrent)){
+selectOption(target);
+}
+} else if(e.key === 'Escape'){
+e.preventDefault();
+const prevAnchor = activeConfig?.anchorEl;
+close();
+prevAnchor?.focus?.();
+}
+}
+function open(config ={}){
+if(!config?.anchorEl)return false;
+
+if(isOpen && activeConfig?.anchorEl === config.anchorEl){
+close();
+return false;
+}
+if(isOpen){
+syncActiveAnchorClass(false);
+}
+activeConfig ={...config};
+isOpen = true;
+const mode = activeConfig.mode === 'add' ? 'add' : 'replace';
+const title = String(activeConfig.title || '');
+patchText(headerTitleEl,title);
+patchAttr(headerEl,'hidden',!title);
+const showRemove = mode === 'replace' && typeof activeConfig.onRemove === 'function';
+const canRemove = activeConfig.canRemove !== false;
+patchAttr(footerEl,'hidden',!showRemove);
+if(showRemove){
+patchText(removeLabelEl,activeConfig.removeLabel || t('settings.slot.remove'));
+const hint = !canRemove ? String(activeConfig.minRemoveHint || ''): '';
+patchText(removeMetaEl,hint);
+patchAttr(removeMetaEl,'hidden',!hint);
+patchAttr(removeBtn,'disabled',!canRemove);
+patchAttr(removeBtn,'aria-disabled',!canRemove ? 'true' : null);
+patchClasses(removeBtn,{'is-disabled': !canRemove});
+}
+focusedIndex = -1;
+renderOptions();
+if(mode === 'replace' && activeConfig.currentValue != null){
+focusedIndex = Math.max(
+0,
+visibleOptions.findIndex((o)=> o.value === activeConfig.currentValue)
+);
+renderOptions();
+} else if(visibleOptions.length > 0){
+focusedIndex = 0;
+renderOptions();
+}
+patchAttr(menuEl,'data-menu-mode',mode);
+patchAttr(menuEl,'hidden',false);
+patchClasses(menuEl,{'is-open': true});
+syncActiveAnchorClass(true);
+setGlobalListeners(true);
+positionMenu();
+return true;
+}
+function close(){
+if(!isOpen)return;
+syncActiveAnchorClass(false);
+isOpen = false;
+activeConfig = null;
+visibleOptions =[];
+focusedIndex = -1;
+patchAttr(menuEl,'hidden',true);
+patchClasses(menuEl,{'is-open': false,'is-above': false});
+setGlobalListeners(false);
+}
 onCleanup(()=>{
-teardownActiveDrag({revert: false});
-clearSettleAnimation();
-clearClickSuppression();
-for(const entry of rowPool){
-entry.selectComp.destroy();
-}
-rowPool.length = 0;
+close();
 });
 return{
-el: rootEl,
+el: menuEl,
 refs:{
-listEl,
-addBtn,
-emptyEl,
-setProps,
-getItems:()=>[...currentItems],
-getSelects:()=> rowPool.slice(0,currentItems.length).map((r)=> r.selectComp),
+menuEl,
+optionsListEl,
+removeBtn,
+footerEl,
+headerEl,
+},
+methods:{
+open,
+close,
+isOpen:()=> isOpen,
+getAnchor:()=> activeConfig?.anchorEl || null,
 },
 };
 },
 });
-return { EditableSlotList };
+return { applyCanvasSlotSelection, CanvasSlotMenu };
 })();
 
 // --- src/components/settings/ThemeColorPicker.js ---
@@ -45395,54 +45703,93 @@ if(left[k]!== right[k])return false;
 }
 return true;
 }
-function formatMetricSizePillSpec(metricKey,rows,sizesMap){
-const raw = normalizeClientMetricCardSize(sizesMap?.[metricKey]);
-const eff = rows === 1 ?(raw === 'tall' ? 'wide' : raw === 'narrow' ? 'sm' : raw): raw;
-const text =
-eff === 'tall'
-? t('settings.str.metricSizeTall')
-: eff === 'narrow'
-? t('settings.str.metricSizeNarrow')
-: eff === 'wide'
-? t('settings.str.metricSizeWide')
-: eff === 'third'
-? t('settings.str.metricSizeThird')
-: t('settings.str.metricSizeSm');
+function hasUnusedOption(items,options){
+const used = new Set(Array.isArray(items)? items :[]);
+return(Array.isArray(options)? options :[]).some((opt)=> !opt.disabled && !used.has(opt.value));
+}
+function createCanvasAddSlot({dataTarget = '',className = '',onClick}){
+const iconEl = createSvgIcon('plus',{size: 13,className: 'canvas-add-plus'});
+const labelEl = h('span',{className: 'canvas-add-label',hidden: true,text: ''});
+const btn = h(
+'button',
+{
+type: 'button',
+className: `canvas-add-slot${className ? ` ${className}` : ''}`,
+'data-canvas-add': dataTarget,
+hidden: true,
+onClick:(e)=>{
+e?.stopPropagation?.();
+onClick?.(btn);
+},
+},
+[iconEl,labelEl]
+);
 return{
-text,
-title: t('settings.str.metricSizePillHint'),
-ariaLabel: `${text} · ${t('settings.str.metricSizePillHint')}`,
-active: eff !== 'sm',
-tone: eff,
+el: btn,
+setState({visible = false,ariaLabel = '',label = '',emptyState = false} ={}){
+patchAttr(btn,'hidden',!visible);
+patchAttr(btn,'aria-label',ariaLabel || label || null);
+patchAttr(btn,'title',ariaLabel || label || null);
+patchText(labelEl,label || '');
+patchAttr(labelEl,'hidden',!label);
+patchClasses(btn,{
+'has-label': Boolean(label),
+'is-empty-state': Boolean(emptyState),
+});
+},
 };
 }
-function cycleDraftMetricCardSize(baseSizes,metricKey,rows){
-const curRaw = normalizeClientMetricCardSize(baseSizes?.[metricKey]);
-const curEff =
-rows === 1 ?(curRaw === 'tall' ? 'wide' : curRaw === 'narrow' ? 'sm' : curRaw): curRaw;
-const nextSize =
-rows === 2
-? curEff === 'sm'
-? 'third'
-: curEff === 'third'
-? 'wide'
-: curEff === 'wide'
-? 'narrow'
-: curEff === 'narrow'
-? 'tall'
-: 'sm'
-: curEff === 'sm'
-? 'third'
-: curEff === 'third'
-? 'wide'
-: 'sm';
-const next ={...(baseSizes ||{})};
-if(nextSize === 'sm'){
-delete next[metricKey];
-} else{
-next[metricKey]= nextSize;
+function createMetricOverflowStrip({dataTarget = '',onClickChip}){
+const tagEl = h('span',{
+className: 'canvas-overflow-tag',
+text: t('settings.str.metricOverflowTag'),
+});
+const chipsWrapEl = h('div',{className: 'canvas-overflow-chips'});
+const stripEl = h(
+'div',
+{
+className: 'canvas-overflow-strip',
+'data-overflow-strip': dataTarget,
+hidden: true,
+},
+[tagEl,chipsWrapEl]
+);
+function update({visible = false,overflowKeys =[],options =[]} ={}){
+const keys = visible && Array.isArray(overflowKeys)? overflowKeys :[];
+patchAttr(stripEl,'hidden',keys.length === 0);
+if(keys.length === 0)return;
+patchText(tagEl,t('settings.str.metricOverflowTag'));
+const labelByKey = new Map((options ||[]).map((opt)=>[opt.value,opt.label]));
+const chipHint = t('settings.str.canvasOverflowChipHint');
+patchKeyedList(chipsWrapEl,keys,{
+keyFn:(k)=> k,
+sigFn:(k)=> `${k}:${labelByKey.get(k)|| k}:${chipHint}`,
+createRow:(k)=>{
+const textSpan = h('span',{text: labelByKey.get(k)|| k});
+const chipBtn = h(
+'button',
+{
+type: 'button',
+className: 'canvas-overflow-chip',
+'data-metric-key': k,
+onClick:(e)=>{
+e?.stopPropagation?.();
+const curKey = chipBtn.getAttribute('data-metric-key')|| k;
+onClickChip?.(curKey,chipBtn);
+},
+},
+[textSpan]
+);
+return{el: chipBtn,refs:{chipBtn,textSpan}};
+},
+updateRow:(refs,k)=>{
+patchAttr(refs.chipBtn,'data-metric-key',k);
+patchAttr(refs.chipBtn,'title',chipHint);
+patchText(refs.textSpan,labelByKey.get(k)|| k);
+},
+});
 }
-return next;
+return{el: stripEl,update};
 }
 function formatCliPreviewSlot(slotKey,slotCtx){
 const safeCtx = slotCtx ||{};
@@ -45604,6 +45951,11 @@ let latestWindowBridge = null;
 let latestCliStatusLine = null;
 let latestHostPlatform = 'win32';
 let latestQuotas = null;
+let rootEl = null;
+const canvasMenu = CanvasSlotMenu({
+getHostEl:()=> rootEl,
+});
+const closeCanvasMenu =()=> canvasMenu.close();
 function getEffectiveDraftCliSlots(){
 return resolveEffectiveClientCliStatusLineSlots({
 cliStatusLineSlots: draftCliStatusLineSlots,
@@ -45750,27 +46102,70 @@ STRUCTURE_THIRD_TABS.findIndex((it)=> it.key === activeThirdTab)
 )
 );
 
-const syncTopbarList =()=>
-topbarSlotsList.refs.setProps({
-items: draftTopbarSlots,
-options: getCapsuleMetricOptions({quotas: latestQuotas,selectedSlots: draftTopbarSlots}),
-addBtnTextFn:(count,max)=> t('settings.str.addCapsuleSlot',{count,max}),
-});
-const capsulePreviewWidget = CapsuleBarWidget({
-onPreviewSlots:(previewKeys)=>{
-draftTopbarSlots = normalizeClientTopbarSlots(previewKeys);
-syncTopbarList();
-refreshCliPreview();
-},
-onReorderSlots:(nextKeys)=>{
-draftTopbarSlots = normalizeClientTopbarSlots(nextKeys);
+function commitTopbarSlots(nextSlots){
+draftTopbarSlots = normalizeClientTopbarSlots(nextSlots);
 syncMountSectionMeta();
 props.onLayoutChange?.();
 void persistStructurePatch(mountSection,{topbarCapsuleSlots: draftTopbarSlots});
+}
+function openTopbarSlotMenu(slotIdx,slotKey,anchorEl){
+const options = getCapsuleMetricOptions({
+quotas: latestQuotas,
+selectedSlots: draftTopbarSlots,
+});
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+title: t('settings.str.canvasSwitchMetricTitle'),
+currentValue: slotKey,
+items: draftTopbarSlots,
+options,
+canRemove: draftTopbarSlots.length > 1,
+minRemoveHint: t('settings.slot.minReached',{min: 1}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(draftTopbarSlots,slotIdx,nextVal);
+if(next)commitTopbarSlots(next);
+},
+onRemove:()=>{
+if(draftTopbarSlots.length <= 1)return;
+commitTopbarSlots(draftTopbarSlots.filter((_,idx)=> idx !== slotIdx));
+},
+});
+}
+const capsulePreviewWidget = CapsuleBarWidget({
+onDragStart: closeCanvasMenu,
+onClickSlot:(slotIdx,slotKey,slotEl)=> openTopbarSlotMenu(slotIdx,slotKey,slotEl),
+onPreviewSlots:(previewKeys)=>{
+draftTopbarSlots = normalizeClientTopbarSlots(previewKeys);
+refreshCliPreview();
+},
+onReorderSlots: commitTopbarSlots,
+});
+const mountAddSlot = createCanvasAddSlot({
+dataTarget: 'topbar-slot',
+onClick:(btnEl)=>{
+if(draftTopbarSlots.length >= 5)return;
+const options = getCapsuleMetricOptions({
+quotas: latestQuotas,
+selectedSlots: draftTopbarSlots,
+});
+canvasMenu.open({
+anchorEl: btnEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddCapsuleTitle'),
+items: draftTopbarSlots,
+options,
+onSelect:(nextVal)=>{
+if(draftTopbarSlots.length >= 5 || draftTopbarSlots.includes(nextVal))return;
+commitTopbarSlots([...draftTopbarSlots,nextVal]);
+},
+});
 },
 });
 const mountPreviewCanvas = h('div',{className: 'structure-preview-canvas'},[
 capsulePreviewWidget.el,
+mountAddSlot.el,
 ]);
 const mountModeLabelEl = h('span',{
 className: 'form-label',
@@ -45927,11 +46322,46 @@ contextAgentMode: nextMode,
 });
 },
 });
+
+function commitCliSlots(nextSlots){
+draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(nextSlots);
+syncCliSectionMeta();
+props.onLayoutChange?.();
+void persistStructurePatch(cliSection,{
+cliStatusLineSlots: draftCliStatusLineSlots,
+});
+}
+function openCliSlotMenu(slotIdx,slotKey,anchorEl){
+const effectiveSlots = getEffectiveDraftCliSlots();
+const options = getCapsuleMetricOptions({
+quotas: latestQuotas,
+selectedSlots: effectiveSlots,
+});
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+title: t('settings.str.canvasSwitchMetricTitle'),
+currentValue: slotKey,
+items: effectiveSlots,
+options,
+canRemove: effectiveSlots.length > 1,
+minRemoveHint: t('settings.slot.minReached',{min: 1}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(effectiveSlots,slotIdx,nextVal);
+if(next)commitCliSlots(next);
+},
+onRemove:()=>{
+if(effectiveSlots.length <= 1)return;
+commitCliSlots(effectiveSlots.filter((_,idx)=> idx !== slotIdx));
+},
+});
+}
 const cliCapsuleToggle = ToggleSwitch({
 ariaLabelKey: 'settings.str.cliCapsuleToggle',
 preset: 'enable',
 modelValue: 'on',
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 draftEnableCliStatusLine = val !== 'off';
 syncCliSectionMeta();
 props.onLayoutChange?.();
@@ -45950,6 +46380,95 @@ cliPreviewMultiTextEl,
 const cliPreviewSlotParts =[];
 const cliPreviewSepEls =[];
 const cliPreviewChildren =[cliPreviewMultiEl];
+let activeCliDrag = null;
+const cliSettleAnimator = createDropSettleAnimator('is-settling',' scale(1.04)');
+const cliClickSuppressor = createClickSuppressor();
+function resetCliDragVisuals(){
+patchClasses(cliPreviewEl,{'is-dragging-cli': false});
+for(const parts of cliPreviewSlotParts){
+patchClasses(parts.slotEl,{'is-dragging': false,'is-drag-sibling': false});
+if(parts.slotEl?.style){
+parts.slotEl.style.transition = '';
+parts.slotEl.style.transform = '';
+}
+}
+for(const sep of cliPreviewSepEls){
+patchClasses(sep,{'is-drag-sep': false});
+if(sep?.style){
+sep.style.transition = '';
+sep.style.transform = '';
+}
+}
+}
+function teardownActiveCliDrag({revert = false} ={}){
+if(!activeCliDrag)return;
+const{startSlots,getWorkingSlots,session} = activeCliDrag;
+const moved = session.isMoved();
+activeCliDrag = null;
+session.cancel(true);
+resetCliDragVisuals();
+if(revert && moved && !areSlotListsEqual(startSlots,getWorkingSlots())){
+draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(startSlots);
+refreshCliPreview();
+}
+}
+function startCliSlotDrag(e,startIdx){
+if(e && e.button != null && e.button !== 0)return;
+const effectiveSlots = getEffectiveDraftCliSlots();
+if(effectiveSlots.length <= 1 || startIdx < 0 || startIdx >= effectiveSlots.length)return;
+e?.preventDefault?.();
+e?.stopPropagation?.();
+if(activeCliDrag)teardownActiveCliDrag({revert: false});
+cliSettleAnimator.clear();
+const startSlots =[...effectiveSlots];
+const count = startSlots.length;
+const slotEls = cliPreviewSlotParts.slice(0,count).map((p)=> p.slotEl);
+const session = startLinearDragReorder(e,{
+axis: 'x',
+items: startSlots,
+startIdx,
+itemEls: slotEls,
+containerEl: cliPreviewEl,
+fallbackSize: 56,
+fallbackGap: 18,
+threshold: 3,
+rubberBandMax: 12,
+crossMax: 4,
+crossRatio: 0.14,
+dragScale: ' scale(1.04)',
+onStart:()=>{
+closeCanvasMenu();
+patchClasses(cliPreviewEl,{'is-dragging-cli': true});
+for(let k = 0;k < count;k += 1){
+patchClasses(slotEls[k],{
+'is-dragging': k === startIdx,
+'is-drag-sibling': k !== startIdx,
+});
+}
+for(let s = 0;s < count - 1;s += 1){
+patchClasses(cliPreviewSepEls[s],{'is-drag-sep': true});
+}
+},
+onPreview:(working)=>{
+draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(working);
+},
+onCancel:()=> teardownActiveCliDrag({revert: true}),
+onFinish:({moved,changed,targetIdx,finalItems,residualX,residualY})=>{
+const shouldEmitClick = !moved;
+cliClickSuppressor.arm();
+teardownActiveCliDrag({revert: false});
+if(changed){
+commitCliSlots(finalItems);
+} else if(shouldEmitClick){
+openCliSlotMenu(startIdx,startSlots[startIdx],cliPreviewSlotParts[startIdx].slotEl);
+}
+if(moved && cliPreviewSlotParts[targetIdx]?.slotEl){
+cliSettleAnimator.trigger(cliPreviewSlotParts[targetIdx].slotEl,residualX,residualY);
+}
+},
+});
+activeCliDrag ={startSlots,getWorkingSlots: session.getWorkingItems,session};
+}
 for(let i = 0;i < 6;i += 1){
 if(i > 0){
 const sepEl = h('span',{
@@ -45962,30 +46481,46 @@ cliPreviewChildren.push(sepEl);
 }
 const prefixEl = h('span',{className: 'cli-preview-prefix'});
 const valueEl = h('span',{className: 'cli-preview-val'});
-const slotEl = h('span',{className: 'cli-preview-slot'},[
-prefixEl,
-valueEl,
-]);
+const slotEl = h(
+'span',
+{
+className: 'cli-preview-slot',
+'data-cli-slot-idx': String(i),
+onPointerdown:(e)=> startCliSlotDrag(e,i),
+onClick:(e)=>{
+if(cliClickSuppressor.consume())return;
+const effectiveSlots = getEffectiveDraftCliSlots();
+if(i < 0 || i >= effectiveSlots.length)return;
+e?.stopPropagation?.();
+openCliSlotMenu(i,effectiveSlots[i],slotEl);
+},
+},
+[prefixEl,valueEl]
+);
 cliPreviewSlotParts.push({slotEl,prefixEl,valueEl});
 cliPreviewChildren.push(slotEl);
 }
 const cliPreviewEl = h('div',{className: 'cli-status-preview'},cliPreviewChildren);
-const cliSlotsList = EditableSlotList({
-items: getEffectiveDraftCliSlots(),
-options: getCapsuleMetricOptions(),
-minItems: 1,
-maxItems: 6,
-addBtnTextFn:(count,max)=> t('settings.str.addCliSlot',{count,max}),
-onPreview:(previewItems)=>{
-draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(previewItems);
-refreshCliPreview();
+const cliAddSlot = createCanvasAddSlot({
+dataTarget: 'cli-slot',
+onClick:(btnEl)=>{
+const effectiveSlots = getEffectiveDraftCliSlots();
+if(effectiveSlots.length >= 6)return;
+const options = getCapsuleMetricOptions({
+quotas: latestQuotas,
+selectedSlots: effectiveSlots,
+});
+canvasMenu.open({
+anchorEl: btnEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddCliTitle'),
+items: effectiveSlots,
+options,
+onSelect:(nextVal)=>{
+if(effectiveSlots.length >= 6 || effectiveSlots.includes(nextVal))return;
+commitCliSlots([...effectiveSlots,nextVal]);
 },
-onChange:(nextItems)=>{
-draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(nextItems);
-syncCliSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(cliSection,{
-cliStatusLineSlots: draftCliStatusLineSlots,
 });
 },
 });
@@ -45995,8 +46530,7 @@ cliStatusActionBtn,
 ]);
 const cliStatusDetailEl = h('div',{className: 'cli-statusline-detail'},[
 cliPreviewEl,
-h('div',{className: 'settings-divider'}),
-h('div',{className: 'form-row'},[cliSlotsList.el]),
+cliAddSlot.el,
 cliStatusFooterEl,
 ]);
 const cliSection = CollapsibleSection({
@@ -46005,6 +46539,7 @@ icon: 'terminal',
 title: t('settings.str.cliSection'),
 badgeText: t('settings.str.cliBadge',{count: getEffectiveDraftCliSlots().length}),
 onReset:()=>{
+closeCanvasMenu();
 draftEnableCliStatusLine = true;
 draftCliStatusLineSlots = null;
 syncCliSectionMeta();
@@ -46026,25 +46561,6 @@ cliStatusDetailEl,
 patchClasses(cliSection.el,{'cli-statusline-group': true});
 patchAttr(cliSection.el,'hidden',true);
 const cliStatusGroupEl = cliSection.el;
-const topbarSlotsList = EditableSlotList({
-items: draftTopbarSlots,
-options: getCapsuleMetricOptions(),
-minItems: 1,
-maxItems: 5,
-addBtnTextFn:(count,max)=> t('settings.str.addCapsuleSlot',{count,max}),
-onPreview:(previewItems)=>{
-draftTopbarSlots = normalizeClientTopbarSlots(previewItems);
-refreshMountPreview();
-},
-onChange:(nextItems)=>{
-draftTopbarSlots = normalizeClientTopbarSlots(nextItems);
-syncMountSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(mountSection,{
-topbarCapsuleSlots: draftTopbarSlots,
-});
-},
-});
 const mountBridgeNotice = BridgeStatusNotice({});
 const mountSection = CollapsibleSection({
 collapsible: false,
@@ -46052,6 +46568,7 @@ icon: 'dock',
 title: t('settings.str.mountSection'),
 badgeText: t('settings.str.mountBadge',{count: draftTopbarSlots.length}),
 onReset:()=>{
+closeCanvasMenu();
 const vsCodeHost = isVsCodeExtensionHost();
 const forceTopbar = vsCodeHost && isForceTopbarOverlay();
 draftWindowMountMode = vsCodeHost ?(forceTopbar ? 'dual' : 'composer'): 'dual';
@@ -46102,7 +46619,6 @@ h('div',{className: 'settings-inline-row'},[
 contextAgentModeLabelEl,
 contextAgentModeToggle.el,
 ]),
-h('div',{className: 'form-row'},[topbarSlotsList.el]),
 ],
 });
 function refreshCliPreview(previewData = null){
@@ -46125,6 +46641,14 @@ cliPreviewMultiEl,
 !isClientTopbarMultiSessionVisible(draftTopbarMultiSessionMode,runningCount)
 );
 patchText(cliPreviewMultiTextEl,t('settings.str.cliPreviewRunning',{count: runningCount}));
+const canReorderCli = effectiveSlots.length > 1;
+patchClasses(cliPreviewEl,{
+'is-cli-reorderable': canReorderCli,
+'is-cli-clickable': effectiveSlots.length >= 1,
+});
+const cliSlotHint = canReorderCli
+? t('settings.str.capsuleEditHint')
+: t('settings.str.canvasClickSwitchHint');
 for(let i = 0;i < cliPreviewSlotParts.length;i += 1){
 const parts = cliPreviewSlotParts[i];
 const sepEl = i > 0 ? cliPreviewSepEls[i - 1]: null;
@@ -46136,6 +46660,7 @@ if(visible){
 const item = formatCliPreviewSlot(key,slotCtx,isEn);
 const isPill = Number.isFinite(item.pillPct);
 patchAttr(parts.slotEl,'data-metric',key);
+patchAttr(parts.slotEl,'title',cliSlotHint);
 patchText(parts.prefixEl,item.prefix || '');
 patchText(parts.valueEl,item.text || '');
 patchStyleVar(parts.slotEl,'--cli-pill-pct',isPill ? `${item.pillPct}%` : '');
@@ -46167,13 +46692,16 @@ modelValue: draftEnableCliStatusLine ? 'on' : 'off',
 });
 patchAttr(cliStatusDetailEl,'hidden',!draftEnableCliStatusLine);
 const effectiveCliSlots = getEffectiveDraftCliSlots();
-cliSlotsList.refs.setProps({
-items: effectiveCliSlots,
-options: getCapsuleMetricOptions({
+const cliOptions = getCapsuleMetricOptions({
 quotas: latestQuotas,
 selectedSlots: effectiveCliSlots,
-}),
-addBtnTextFn:(count,max)=> t('settings.str.addCliSlot',{count,max}),
+});
+cliAddSlot.setState({
+visible:
+draftEnableCliStatusLine &&
+effectiveCliSlots.length < 6 &&
+hasUnusedOption(effectiveCliSlots,cliOptions),
+ariaLabel: t('settings.str.addCliSlot',{count: effectiveCliSlots.length,max: 6}),
 });
 cliSection.refs.setBadge(
 draftEnableCliStatusLine
@@ -46188,7 +46716,8 @@ const isConfigured = Boolean(latestCliStatusLine?.configured);
 const hasInlineSlotFlags = /(?:^|\s)--(?:slots|preset)(?:=|\s|$)/i.test(
 String(latestCliStatusLine?.managedFlags || '')
 );
-const isPausedInCli = cliInstalled && !preservedCustom && !isConfigured && draftEnableCliStatusLine;
+const isPausedInCli =
+cliInstalled && !preservedCustom && !isConfigured && draftEnableCliStatusLine;
 const cliHintText = preservedCustom
 ? t('settings.str.cliCustomCmdHint')
 : isPausedInCli
@@ -46199,7 +46728,8 @@ const cliHintText = preservedCustom
 patchAttr(cliStatusFooterEl,'hidden',!cliHintText);
 patchClasses(cliStatusHintEl,{'is-warn': preservedCustom || isPausedInCli});
 patchText(cliStatusHintEl,cliHintText);
-activeCliStatusAction = preservedCustom || isPausedInCli
+activeCliStatusAction =
+preservedCustom || isPausedInCli
 ? 'force_install'
 : hasInlineSlotFlags
 ? 'clear_flags'
@@ -46252,7 +46782,15 @@ modelValue: draftContextAgentMode,
 options: getContextAgentModeOptions(),
 ariaLabel: t('settings.str.contextAgentModeLabel'),
 });
-syncTopbarList();
+const capsuleOptions = getCapsuleMetricOptions({
+quotas: latestQuotas,
+selectedSlots: draftTopbarSlots,
+});
+mountAddSlot.setState({
+visible:
+draftTopbarSlots.length < 5 && hasUnusedOption(draftTopbarSlots,capsuleOptions),
+ariaLabel: t('settings.str.addCapsuleSlot',{count: draftTopbarSlots.length,max: 5}),
+});
 mountSection.refs.setBadge(
 t('settings.str.mountBadge',{count: draftTopbarSlots.length})
 );
@@ -46272,11 +46810,6 @@ const hoverWidgetsContainerEl = h('div',{className: 'wm-hover-widgets'});
 const hoverPreviewTipEl = h('div',{className: 'wm-hover-tip is-preview'},[
 hoverWidgetsContainerEl,
 ]);
-const hoverPreviewEmptyEl = h('div',{
-className: 'structure-preview-empty',
-hidden: true,
-text: t('settings.str.hoverEmptyHint'),
-});
 function getEffectiveHoverMetricRows(){
 return draftHoverSyncOverview ? draftOverviewMetricRows : draftHoverMetricRows;
 }
@@ -46349,44 +46882,6 @@ draftOverviewMetricSizes
 ),
 });
 };
-const syncHoverMetricListProps =()=>{
-const rows = getEffectiveHoverMetricRows();
-const metrics = getEffectiveHoverMetrics();
-const sizes = getEffectiveHoverMetricSizes();
-const layout = packClientMetricBentoLayout({rows,metrics,sizes});
-const maxSlots = rows === 2 ? MAX_CLIENT_OVERVIEW_METRICS : Math.max(4,metrics.length);
-hoverMetricsList.refs.setProps({
-items: metrics,
-options: getOverviewMetricOptions(),
-maxItems: maxSlots,
-dimmedValues: layout.overflowKeys,
-dimmedTagText: t('settings.str.metricOverflowTag'),
-getItemBadge:(key)=> formatMetricSizePillSpec(key,rows,sizes),
-onClickItemBadge:(key)=>
-commitHoverMetricSizes(cycleDraftMetricCardSize(getEffectiveHoverMetricSizes(),key,getEffectiveHoverMetricRows())),
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewMetric',{count,max}),
-});
-};
-const syncOverviewMetricListProps =()=>{
-const rows = draftOverviewMetricRows;
-const metrics = draftOverviewMetrics;
-const sizes = draftOverviewMetricSizes;
-const layout = packClientMetricBentoLayout({rows,metrics,sizes});
-const maxSlots = rows === 2 ? MAX_CLIENT_OVERVIEW_METRICS : Math.max(4,metrics.length);
-overviewMetricsList.refs.setProps({
-items: metrics,
-options: getOverviewMetricOptions(),
-maxItems: maxSlots,
-dimmedValues: layout.overflowKeys,
-dimmedTagText: t('settings.str.metricOverflowTag'),
-getItemBadge:(key)=> formatMetricSizePillSpec(key,rows,sizes),
-onClickItemBadge:(key)=>
-commitOverviewMetricSizes(
-cycleDraftMetricCardSize(draftOverviewMetricSizes,key,draftOverviewMetricRows)
-),
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewMetric',{count,max}),
-});
-};
 const commitHoverMetricsOrder =(nextMetrics)=>{
 const normalized = normalizeClientHoverMetrics(nextMetrics);
 if(draftHoverSyncOverview){
@@ -46436,6 +46931,70 @@ draftOverviewMetricSizes
 ),
 });
 };
+function commitHoverModules(nextModules){
+draftHoverModules = normalizeClientHoverModules(nextModules);
+syncHoverSectionMeta();
+props.onLayoutChange?.();
+void persistStructurePatch(hoverSection,{hoverModules: draftHoverModules});
+}
+function openHoverMetricMenu(metricKey,anchorEl){
+const metrics = getEffectiveHoverMetrics();
+const fullIdx = metrics.indexOf(metricKey);
+if(fullIdx < 0)return;
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+title: t('settings.str.canvasSwitchMetricTitle'),
+currentValue: metricKey,
+items: metrics,
+options: getOverviewMetricOptions(),
+canRemove: metrics.length > 1,
+minRemoveHint: t('settings.slot.minReached',{min: 1}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(metrics,fullIdx,nextVal);
+if(next)commitHoverMetricsOrder(next);
+},
+onRemove:()=>{
+if(metrics.length <= 1)return;
+commitHoverMetricsOrder(metrics.filter((_,idx)=> idx !== fullIdx));
+},
+});
+}
+function openHoverAddMetricMenu(anchorEl){
+const metrics = getEffectiveHoverMetrics();
+if(metrics.length >= MAX_CLIENT_OVERVIEW_METRICS)return;
+canvasMenu.open({
+anchorEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddMetricTitle'),
+items: metrics,
+options: getOverviewMetricOptions(),
+onSelect:(nextVal)=>{
+if(metrics.length >= MAX_CLIENT_OVERVIEW_METRICS || metrics.includes(nextVal))return;
+commitHoverMetricsOrder([...metrics,nextVal]);
+},
+});
+}
+function openHoverModuleMenu(moduleIdx,moduleKey,anchorEl){
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+align: 'right',
+title: t('settings.str.canvasSwitchModuleTitle'),
+currentValue: moduleKey,
+items: draftHoverModules,
+options: getOverviewModuleOptions(),
+canRemove: true,
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(draftHoverModules,moduleIdx,nextVal);
+if(next)commitHoverModules(next);
+},
+onRemove:()=>{
+commitHoverModules(draftHoverModules.filter((_,idx)=> idx !== moduleIdx));
+},
+});
+}
 const hoverPreviewHost = createDynamicWidgetHost({
 containerEl: hoverWidgetsContainerEl,
 mode: 'hover',
@@ -46447,50 +47006,65 @@ resolveOverlayCtxInspectorAgentId(
 {settings:{contextAgentMode: draftContextAgentMode}},
 'auto'
 ),
+onDragStart: closeCanvasMenu,
+onClickModule: openHoverModuleMenu,
+onClickMetric:(_,metricKey,cellEl)=> openHoverMetricMenu(metricKey,cellEl),
+onClickAddMetric: openHoverAddMetricMenu,
 onPreviewModules:(previewModules)=>{
 draftHoverModules = normalizeClientHoverModules(previewModules);
 patchAttr(hoverMetricsInactiveHintEl,'hidden',draftHoverModules.includes('metrics'));
-hoverModulesList.refs.setProps({items: draftHoverModules});
 },
-onReorderModules:(nextModules)=>{
-draftHoverModules = normalizeClientHoverModules(nextModules);
-syncHoverSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(hoverSection,{hoverModules: draftHoverModules});
-},
+onReorderModules: commitHoverModules,
 onPreviewMetrics:(previewMetrics)=>{
 const normalized = normalizeClientHoverMetrics(previewMetrics);
 if(draftHoverSyncOverview){
 draftOverviewMetrics = normalized;
-syncOverviewMetricListProps();
 refreshOverviewPreview();
 } else{
 draftHoverMetrics = normalized;
 }
-syncHoverMetricListProps();
+syncHoverOverflowStrip();
 },
 onReorderMetrics: commitHoverMetricsOrder,
 onPreviewMetricSizes:(previewSizes)=>{
 const normalized = normalizeClientHoverMetricSizes(previewSizes);
 if(draftHoverSyncOverview){
 draftOverviewMetricSizes = normalized;
-syncOverviewMetricListProps();
 refreshOverviewPreview();
 } else{
 draftHoverMetricSizes = normalized;
 }
-syncHoverMetricListProps();
+syncHoverOverflowStrip();
 },
 onResizeMetricSizes: commitHoverMetricSizes,
 });
+const hoverMetricOverflowStrip = createMetricOverflowStrip({
+dataTarget: 'hover',
+onClickChip:(metricKey,chipEl)=> openHoverMetricMenu(metricKey,chipEl),
+});
+const hoverModuleAddSlot = createCanvasAddSlot({
+dataTarget: 'hover-module',
+onClick:(btnEl)=>{
+if(draftHoverModules.length >= 4)return;
+canvasMenu.open({
+anchorEl: btnEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddModuleTitle'),
+items: draftHoverModules,
+options: getOverviewModuleOptions(),
+onSelect:(nextVal)=>{
+if(draftHoverModules.length >= 4 || draftHoverModules.includes(nextVal))return;
+commitHoverModules([...draftHoverModules,nextVal]);
+},
+});
+},
+});
 const hoverPreviewCanvas = h('div',{className: 'structure-preview-canvas'},[
 hoverPreviewTipEl,
-hoverPreviewEmptyEl,
+hoverMetricOverflowStrip.el,
+hoverModuleAddSlot.el,
 ]);
-const hoverModulesLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.hoverModulesLabel'),
-});
 const hoverMetricRowsLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.metricHeightLabel'),
@@ -46508,15 +47082,12 @@ className: 'settings-hint-text',
 hidden: true,
 text: t('settings.str.hoverMetricsInactiveHint'),
 });
-const hoverMetricsLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.hoverMetricsLabel'),
-});
 const hoverMetricRowsSwitch = SegmentedControl({
 ariaLabel: t('settings.str.metricHeightLabel'),
 modelValue: String(getEffectiveHoverMetricRows()),
 options: getMetricRowsOptions(),
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextRows = normalizeClientHoverMetricRows(val);
 if(nextRows === getEffectiveHoverMetricRows())return;
 if(draftHoverSyncOverview){
@@ -46554,6 +47125,7 @@ ariaLabel: t('settings.str.metricTextModeLabel'),
 modelValue: getEffectiveHoverMetricTextMode(),
 options: getMetricTextModeOptions(),
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextMode = normalizeClientHoverMetricTextMode(val);
 if(nextMode === getEffectiveHoverMetricTextMode())return;
 if(draftHoverSyncOverview){
@@ -46579,10 +47151,10 @@ ariaLabelKey: 'settings.str.hoverSyncOverviewLabel',
 preset: 'enable',
 modelValue: draftHoverSyncOverview ? 'on' : 'off',
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextSync = val !== 'off';
 if(nextSync === draftHoverSyncOverview)return;
 if(!nextSync){
-
 draftHoverMetricRows = draftOverviewMetricRows;
 draftHoverMetricSizes ={...draftOverviewMetricSizes};
 draftHoverMetricTextMode = draftOverviewMetricTextMode;
@@ -46612,67 +47184,13 @@ hoverSyncOverviewMetrics: true,
 }
 },
 });
-const hoverMetricsList = EditableSlotList({
-items: getEffectiveHoverMetrics(),
-options: getOverviewMetricOptions(),
-minItems: 1,
-maxItems: 4,
-dimmedValues: getEffectiveHoverLayout().overflowKeys,
-dimmedTagText: t('settings.str.metricOverflowTag'),
-getItemBadge:(key)=>
-formatMetricSizePillSpec(key,getEffectiveHoverMetricRows(),getEffectiveHoverMetricSizes()),
-onClickItemBadge:(key)=>
-commitHoverMetricSizes(
-cycleDraftMetricCardSize(
-getEffectiveHoverMetricSizes(),
-key,
-getEffectiveHoverMetricRows()
-)
-),
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewMetric',{count,max}),
-onPreview:(previewItems)=>{
-const normalized = normalizeClientHoverMetrics(previewItems);
-if(draftHoverSyncOverview){
-draftOverviewMetrics = normalized;
-syncOverviewMetricListProps();
-refreshOverviewPreview();
-} else{
-draftHoverMetrics = normalized;
-}
-hoverMetricsList.refs.setProps({
-dimmedValues: getEffectiveHoverLayout().overflowKeys,
-});
-refreshHoverPreview();
-},
-onChange: commitHoverMetricsOrder,
-});
-const hoverModulesList = EditableSlotList({
-items: draftHoverModules,
-options: getOverviewModuleOptions(),
-minItems: 0,
-maxItems: 4,
-emptyHintText: t('settings.str.hoverEmptyHint'),
-addBtnTextFn:(count,max)=> t('settings.str.addHoverModule',{count,max}),
-onPreview:(previewItems)=>{
-draftHoverModules = normalizeClientHoverModules(previewItems);
-patchAttr(hoverMetricsInactiveHintEl,'hidden',draftHoverModules.includes('metrics'));
-refreshHoverPreview();
-},
-onChange:(nextItems)=>{
-draftHoverModules = normalizeClientHoverModules(nextItems);
-syncHoverSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(hoverSection,{
-hoverModules: draftHoverModules,
-});
-},
-});
 const hoverSection = CollapsibleSection({
 collapsible: false,
 icon: 'layers',
 title: t('settings.str.hoverSection'),
 badgeText: t('settings.str.hoverBadgeCount',{count: draftHoverModules.length}),
 onReset:()=>{
+closeCanvasMenu();
 draftHoverModules =[...DEFAULT_CLIENT_HOVER_MODULES];
 draftHoverSyncOverview = DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS;
 draftHoverMetricRows = DEFAULT_CLIENT_HOVER_METRIC_ROWS;
@@ -46716,19 +47234,22 @@ hoverSyncOverviewLabelEl,
 hoverSyncOverviewToggle.el,
 ]),
 hoverMetricsInactiveHintEl,
-hoverMetricsLabelEl,
-hoverMetricsList.el,
 ]),
-h('div',{className: 'settings-divider'}),
-h('div',{className: 'form-row'},[hoverModulesLabelEl,hoverModulesList.el]),
 ],
 });
+function syncHoverOverflowStrip(){
+const metricsEnabled = draftHoverModules.includes('metrics');
+const layout = getEffectiveHoverLayout();
+hoverMetricOverflowStrip.update({
+visible: metricsEnabled,
+overflowKeys: layout.overflowKeys,
+options: getOverviewMetricOptions(),
+});
+}
 function refreshHoverPreview(){
 if(!isStructureVisible()|| activeThirdTab !== 'hover')return;
 const hasModules = draftHoverModules.length > 0;
 patchAttr(hoverPreviewTipEl,'hidden',!hasModules);
-patchAttr(hoverPreviewEmptyEl,'hidden',hasModules);
-patchText(hoverPreviewEmptyEl,t('settings.str.hoverEmptyHint'));
 hoverPreviewHost.update({
 moduleKeys: draftHoverModules,
 data: buildDraftTelemetry(),
@@ -46738,6 +47259,8 @@ function syncHoverSectionMeta(){
 const effectiveRows = getEffectiveHoverMetricRows();
 const effectiveTextMode = getEffectiveHoverMetricTextMode();
 const metricsEnabled = draftHoverModules.includes('metrics');
+const moduleOpts = getOverviewModuleOptions();
+const isEmptyHover = draftHoverModules.length === 0;
 hoverMetricRowsSwitch.setProps({
 modelValue: String(effectiveRows),
 options: getMetricRowsOptions(),
@@ -46753,15 +47276,19 @@ modelValue: draftHoverSyncOverview ? 'on' : 'off',
 });
 patchAttr(hoverMetricsInactiveHintEl,'hidden',metricsEnabled);
 patchText(hoverMetricsInactiveHintEl,t('settings.str.hoverMetricsInactiveHint'));
-syncHoverMetricListProps();
-hoverModulesList.refs.setProps({
-items: draftHoverModules,
-options: getOverviewModuleOptions(),
-emptyHintText: t('settings.str.hoverEmptyHint'),
-addBtnTextFn:(count,max)=> t('settings.str.addHoverModule',{count,max}),
+syncHoverOverflowStrip();
+hoverModuleAddSlot.setState({
+visible:
+draftHoverModules.length < 4 && hasUnusedOption(draftHoverModules,moduleOpts),
+ariaLabel: t('settings.str.addHoverModule',{
+count: draftHoverModules.length,
+max: 4,
+}),
+label: isEmptyHover ? t('settings.str.hoverEmptyHint'): '',
+emptyState: isEmptyHover,
 });
 hoverSection.refs.setBadge(
-draftHoverModules.length === 0
+isEmptyHover
 ? t('settings.str.hoverBadgeOff')
 : t('settings.str.hoverBadgeCount',{count: draftHoverModules.length})
 );
@@ -46777,44 +47304,135 @@ refreshHoverPreview();
 }
 
 const overviewPreviewContainerEl = h('div',{className: 'overview-modules-host is-preview'});
+function commitOverviewModules(nextModules){
+draftOverviewModules = normalizeClientOverviewModules(nextModules);
+syncOverviewSectionMeta();
+props.onLayoutChange?.();
+void persistStructurePatch(overviewSection,{overviewModules: draftOverviewModules});
+}
+function openOverviewMetricMenu(metricKey,anchorEl){
+const fullIdx = draftOverviewMetrics.indexOf(metricKey);
+if(fullIdx < 0)return;
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+title: t('settings.str.canvasSwitchMetricTitle'),
+currentValue: metricKey,
+items: draftOverviewMetrics,
+options: getOverviewMetricOptions(),
+canRemove: draftOverviewMetrics.length > 1,
+minRemoveHint: t('settings.slot.minReached',{min: 1}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(draftOverviewMetrics,fullIdx,nextVal);
+if(next)commitOverviewMetricsOrder(next);
+},
+onRemove:()=>{
+if(draftOverviewMetrics.length <= 1)return;
+commitOverviewMetricsOrder(draftOverviewMetrics.filter((_,idx)=> idx !== fullIdx));
+},
+});
+}
+function openOverviewAddMetricMenu(anchorEl){
+if(draftOverviewMetrics.length >= MAX_CLIENT_OVERVIEW_METRICS)return;
+canvasMenu.open({
+anchorEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddMetricTitle'),
+items: draftOverviewMetrics,
+options: getOverviewMetricOptions(),
+onSelect:(nextVal)=>{
+if(
+draftOverviewMetrics.length >= MAX_CLIENT_OVERVIEW_METRICS ||
+draftOverviewMetrics.includes(nextVal)
+){
+return;
+}
+commitOverviewMetricsOrder([...draftOverviewMetrics,nextVal]);
+},
+});
+}
+function openOverviewModuleMenu(moduleIdx,moduleKey,anchorEl){
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+align: 'right',
+title: t('settings.str.canvasSwitchModuleTitle'),
+currentValue: moduleKey,
+items: draftOverviewModules,
+options: getOverviewModuleOptions(),
+canRemove: draftOverviewModules.length > 1,
+minRemoveHint: t('settings.slot.minReached',{min: 1}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(draftOverviewModules,moduleIdx,nextVal);
+if(next)commitOverviewModules(next);
+},
+onRemove:()=>{
+if(draftOverviewModules.length <= 1)return;
+commitOverviewModules(draftOverviewModules.filter((_,idx)=> idx !== moduleIdx));
+},
+});
+}
 const overviewPreviewHost = createDynamicWidgetHost({
 containerEl: overviewPreviewContainerEl,
 mode: 'overview',
 preview: true,
 isVisibleFn:()=> isStructureVisible()&& activeThirdTab === 'overview',
 initialModuleKeys:[],
+onDragStart: closeCanvasMenu,
+onClickModule: openOverviewModuleMenu,
+onClickMetric:(_,metricKey,cellEl)=> openOverviewMetricMenu(metricKey,cellEl),
+onClickAddMetric: openOverviewAddMetricMenu,
 onPreviewModules:(previewModules)=>{
 draftOverviewModules = normalizeClientOverviewModules(previewModules);
 patchAttr(overviewMetricsHintEl,'hidden',draftOverviewModules.includes('metrics'));
-overviewModulesList.refs.setProps({items: draftOverviewModules});
 },
-onReorderModules:(nextModules)=>{
-draftOverviewModules = normalizeClientOverviewModules(nextModules);
-syncOverviewSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(overviewSection,{overviewModules: draftOverviewModules});
-},
+onReorderModules: commitOverviewModules,
 onPreviewMetrics:(previewMetrics)=>{
 draftOverviewMetrics = normalizeClientOverviewMetrics(previewMetrics);
-syncOverviewMetricListProps();
+syncOverviewOverflowStrip();
 if(draftHoverSyncOverview){
-syncHoverMetricListProps();
+syncHoverOverflowStrip();
 refreshHoverPreview();
 }
 },
 onReorderMetrics: commitOverviewMetricsOrder,
 onPreviewMetricSizes:(previewSizes)=>{
 draftOverviewMetricSizes = normalizeClientOverviewMetricSizes(previewSizes);
-syncOverviewMetricListProps();
+syncOverviewOverflowStrip();
 if(draftHoverSyncOverview){
-syncHoverMetricListProps();
+syncHoverOverflowStrip();
 refreshHoverPreview();
 }
 },
 onResizeMetricSizes: commitOverviewMetricSizes,
 });
+const overviewMetricOverflowStrip = createMetricOverflowStrip({
+dataTarget: 'overview',
+onClickChip:(metricKey,chipEl)=> openOverviewMetricMenu(metricKey,chipEl),
+});
+const overviewModuleAddSlot = createCanvasAddSlot({
+dataTarget: 'overview-module',
+onClick:(btnEl)=>{
+if(draftOverviewModules.length >= 4)return;
+canvasMenu.open({
+anchorEl: btnEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddModuleTitle'),
+items: draftOverviewModules,
+options: getOverviewModuleOptions(),
+onSelect:(nextVal)=>{
+if(draftOverviewModules.length >= 4 || draftOverviewModules.includes(nextVal))return;
+commitOverviewModules([...draftOverviewModules,nextVal]);
+},
+});
+},
+});
 const overviewPreviewCanvas = h('div',{className: 'structure-preview-canvas'},[
 overviewPreviewContainerEl,
+overviewMetricOverflowStrip.el,
+overviewModuleAddSlot.el,
 ]);
 const overviewMetricRowsLabelEl = h('span',{
 className: 'form-label',
@@ -46823,14 +47441,6 @@ text: t('settings.str.metricHeightLabel'),
 const overviewMetricTextModeLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.metricTextModeLabel'),
-});
-const overviewModulesLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.overviewModulesLabel'),
-});
-const overviewMetricsLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.overviewMetricsLabel'),
 });
 const overviewMetricsHintEl = h('span',{
 className: 'settings-hint-text',
@@ -46846,6 +47456,7 @@ ariaLabel: t('settings.str.metricHeightLabel'),
 modelValue: String(draftOverviewMetricRows),
 options: getMetricRowsOptions(),
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextRows = normalizeClientOverviewMetricRows(val);
 if(nextRows === draftOverviewMetricRows)return;
 draftOverviewMetricRows = nextRows;
@@ -46870,6 +47481,7 @@ ariaLabel: t('settings.str.metricTextModeLabel'),
 modelValue: draftOverviewMetricTextMode,
 options: getMetricTextModeOptions(),
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextMode = normalizeClientOverviewMetricTextMode(val);
 if(nextMode === draftOverviewMetricTextMode)return;
 draftOverviewMetricTextMode = nextMode;
@@ -46888,6 +47500,7 @@ ariaLabel: t('settings.str.quotaDisplayModeLabel'),
 modelValue: draftQuotaDisplayMode,
 options: getQuotaDisplayModeOptions(),
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextMode = normalizeClientQuotaDisplayMode(val);
 if(nextMode === draftQuotaDisplayMode)return;
 draftQuotaDisplayMode = nextMode;
@@ -46899,53 +47512,6 @@ quotaDisplayMode: draftQuotaDisplayMode,
 });
 },
 });
-const overviewModulesList = EditableSlotList({
-items: draftOverviewModules,
-options: getOverviewModuleOptions(),
-minItems: 1,
-maxItems: 4,
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewModule',{count,max}),
-onPreview:(previewItems)=>{
-draftOverviewModules = normalizeClientOverviewModules(previewItems);
-patchAttr(overviewMetricsHintEl,'hidden',draftOverviewModules.includes('metrics'));
-refreshOverviewPreview();
-},
-onChange:(nextItems)=>{
-draftOverviewModules = normalizeClientOverviewModules(nextItems);
-syncOverviewSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(overviewSection,{
-overviewModules: draftOverviewModules,
-});
-},
-});
-const overviewMetricsList = EditableSlotList({
-items: draftOverviewMetrics,
-options: getOverviewMetricOptions(),
-minItems: 1,
-maxItems: 4,
-dimmedValues: getEffectiveOverviewLayout().overflowKeys,
-dimmedTagText: t('settings.str.metricOverflowTag'),
-getItemBadge:(key)=>
-formatMetricSizePillSpec(key,draftOverviewMetricRows,draftOverviewMetricSizes),
-onClickItemBadge:(key)=>
-commitOverviewMetricSizes(
-cycleDraftMetricCardSize(draftOverviewMetricSizes,key,draftOverviewMetricRows)
-),
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewMetric',{count,max}),
-onPreview:(previewItems)=>{
-draftOverviewMetrics = normalizeClientOverviewMetrics(previewItems);
-overviewMetricsList.refs.setProps({
-dimmedValues: getEffectiveOverviewLayout().overflowKeys,
-});
-refreshOverviewPreview();
-if(draftHoverSyncOverview){
-syncHoverMetricListProps();
-refreshHoverPreview();
-}
-},
-onChange: commitOverviewMetricsOrder,
-});
 const overviewSection = CollapsibleSection({
 collapsible: false,
 icon: 'pulse',
@@ -46955,6 +47521,7 @@ modCount: draftOverviewModules.length,
 metCount: draftOverviewMetrics.length,
 }),
 onReset:()=>{
+closeCanvasMenu();
 draftOverviewModules =[...DEFAULT_CLIENT_OVERVIEW_MODULES];
 draftOverviewMetricRows = DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS;
 draftOverviewMetricSizes ={...DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES};
@@ -47003,13 +47570,18 @@ quotaDisplayModeLabelEl,
 quotaDisplayModeToggle.el,
 ]),
 overviewMetricsHintEl,
-overviewMetricsLabelEl,
-overviewMetricsList.el,
 ]),
-h('div',{className: 'settings-divider'}),
-h('div',{className: 'form-row'},[overviewModulesLabelEl,overviewModulesList.el]),
 ],
 });
+function syncOverviewOverflowStrip(){
+const metricsModuleActive = draftOverviewModules.includes('metrics');
+const layout = getEffectiveOverviewLayout();
+overviewMetricOverflowStrip.update({
+visible: metricsModuleActive,
+overflowKeys: layout.overflowKeys,
+options: getOverviewMetricOptions(),
+});
+}
 function refreshOverviewPreview(){
 if(!isStructureVisible()|| activeThirdTab !== 'overview')return;
 overviewPreviewHost.update({
@@ -47019,6 +47591,7 @@ data: buildDraftTelemetry(),
 }
 function syncOverviewSectionMeta(){
 const layout = getEffectiveOverviewLayout();
+const moduleOpts = getOverviewModuleOptions();
 overviewMetricRowsSwitch.setProps({
 modelValue: String(draftOverviewMetricRows),
 options: getMetricRowsOptions(),
@@ -47034,14 +47607,17 @@ modelValue: draftQuotaDisplayMode,
 options: getQuotaDisplayModeOptions(),
 ariaLabel: t('settings.str.quotaDisplayModeLabel'),
 });
-overviewModulesList.refs.setProps({
-items: draftOverviewModules,
-options: getOverviewModuleOptions(),
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewModule',{count,max}),
-});
-syncOverviewMetricListProps();
 const metricsModuleActive = draftOverviewModules.includes('metrics');
 patchAttr(overviewMetricsHintEl,'hidden',metricsModuleActive);
+syncOverviewOverflowStrip();
+overviewModuleAddSlot.setState({
+visible:
+draftOverviewModules.length < 4 && hasUnusedOption(draftOverviewModules,moduleOpts),
+ariaLabel: t('settings.str.addOverviewModule',{
+count: draftOverviewModules.length,
+max: 4,
+}),
+});
 overviewSection.refs.setBadge(
 t('settings.str.overviewBadge',{
 modCount: draftOverviewModules.length,
@@ -47059,22 +47635,65 @@ overviewSection.refs.setResetDisabled(isDefault);
 refreshOverviewPreview();
 }
 
-const stepTablePreview = StepTableWidget({
-standalone: true,
-interactiveBadges: false,
-onPreviewColumns:(previewCols)=>{
-draftStepColumns = normalizeClientStepColumns(previewCols);
-stepColumnsList.refs.setProps({items: draftStepColumns});
-},
-onReorderColumns:(nextCols)=>{
+function commitStepColumns(nextCols){
 draftStepColumns = normalizeClientStepColumns(nextCols);
 syncStepsSectionMeta();
 props.onLayoutChange?.();
 void persistStructurePatch(stepsSection,{stepTableColumns: draftStepColumns});
+}
+function openStepColumnMenu(colIdx,colKey,thEl){
+const options = getStepColumnOptions(draftStepTokenComboFormat);
+canvasMenu.open({
+anchorEl: thEl,
+mode: 'replace',
+title: t('settings.str.canvasSwitchColTitle'),
+currentValue: colKey,
+items: draftStepColumns,
+options,
+canRemove: draftStepColumns.length > 2,
+minRemoveHint: t('settings.slot.minReached',{min: 2}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(draftStepColumns,colIdx,nextVal);
+if(next)commitStepColumns(next);
+},
+onRemove:()=>{
+if(draftStepColumns.length <= 2)return;
+commitStepColumns(draftStepColumns.filter((_,idx)=> idx !== colIdx));
+},
+});
+}
+const stepTablePreview = StepTableWidget({
+standalone: true,
+interactiveBadges: false,
+onDragStart: closeCanvasMenu,
+onClickColumn: openStepColumnMenu,
+onPreviewColumns:(previewCols)=>{
+draftStepColumns = normalizeClientStepColumns(previewCols);
+},
+onReorderColumns: commitStepColumns,
+});
+const stepColAddSlot = createCanvasAddSlot({
+dataTarget: 'step-column',
+onClick:(btnEl)=>{
+if(draftStepColumns.length >= 14)return;
+const options = getStepColumnOptions(draftStepTokenComboFormat);
+canvasMenu.open({
+anchorEl: btnEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddColTitle'),
+items: draftStepColumns,
+options,
+onSelect:(nextVal)=>{
+if(draftStepColumns.length >= 14 || draftStepColumns.includes(nextVal))return;
+commitStepColumns([...draftStepColumns,nextVal]);
+},
+});
 },
 });
 const stepsPreviewCanvas = h('div',{className: 'structure-preview-canvas'},[
 stepTablePreview.el,
+stepColAddSlot.el,
 ]);
 const stepTurnRailLabelEl = h('span',{
 className: 'form-label',
@@ -47107,10 +47726,6 @@ text: t('settings.str.stepTokenComboLabel'),
 const stepTokenComboHintEl = h('span',{
 className: 'settings-hint-text',
 text: t('settings.str.stepTokenComboHint'),
-});
-const stepColsLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.stepsColsLabel'),
 });
 const stepTurnRailToggle = ToggleSwitch({
 ariaLabelKey: 'settings.str.stepTurnRailToggle',
@@ -47207,11 +47822,6 @@ placeholder: t('settings.str.stepTokenComboPlaceholder'),
 onInput:()=>{
 rawStepTokenComboText = stepTokenComboInput.value;
 draftStepTokenComboFormat = normalizeClientStepTokenComboFormat(rawStepTokenComboText);
-stepColumnsList.refs.setProps({
-items: draftStepColumns,
-options: getStepColumnOptions(draftStepTokenComboFormat),
-addBtnTextFn:(count,max)=> t('settings.str.addStepCol',{count,max}),
-});
 refreshStepsPreview();
 },
 onChange:()=>{
@@ -47224,31 +47834,13 @@ stepTokenComboInput.blur();
 }
 },
 });
-const stepColumnsList = EditableSlotList({
-items: draftStepColumns,
-options: getStepColumnOptions(draftStepTokenComboFormat),
-minItems: 2,
-maxItems: 14,
-addBtnTextFn:(count,max)=> t('settings.str.addStepCol',{count,max}),
-onPreview:(previewItems)=>{
-draftStepColumns = normalizeClientStepColumns(previewItems);
-refreshStepsPreview();
-},
-onChange:(nextItems)=>{
-draftStepColumns = normalizeClientStepColumns(nextItems);
-syncStepsSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(stepsSection,{
-stepTableColumns: draftStepColumns,
-});
-},
-});
 const stepsSection = CollapsibleSection({
 collapsible: false,
 icon: 'table',
 title: t('settings.str.stepsSection'),
 badgeText: t('settings.str.stepsBadge',{count: draftStepColumns.length}),
 onReset:()=>{
+closeCanvasMenu();
 draftShowStepTurnRail = false;
 draftShowStepAgentBadge = true;
 draftShowStepSpeedColor = false;
@@ -47304,7 +47896,6 @@ stepTokenComboLabelEl,
 stepTokenComboInput,
 stepTokenComboHintEl,
 ]),
-h('div',{className: 'form-row'},[stepColsLabelEl,stepColumnsList.el]),
 ],
 });
 function refreshStepsPreview(){
@@ -47360,10 +47951,11 @@ modelValue: draftShowStepSafetyReview ? 'on' : 'off',
 if(document?.activeElement !== stepTokenComboInput){
 stepTokenComboInput.value = rawStepTokenComboText;
 }
-stepColumnsList.refs.setProps({
-items: draftStepColumns,
-options: getStepColumnOptions(draftStepTokenComboFormat),
-addBtnTextFn:(count,max)=> t('settings.str.addStepCol',{count,max}),
+const stepOptions = getStepColumnOptions(draftStepTokenComboFormat);
+stepColAddSlot.setState({
+visible:
+draftStepColumns.length < 14 && hasUnusedOption(draftStepColumns,stepOptions),
+ariaLabel: t('settings.str.addStepCol',{count: draftStepColumns.length,max: 14}),
 });
 stepsSection.refs.setBadge(t('settings.str.stepsBadge',{count: draftStepColumns.length}));
 const isDefault =
@@ -47401,6 +47993,7 @@ else if(activeThirdTab === 'overview')refreshOverviewPreview();
 else if(activeThirdTab === 'steps')refreshStepsPreview();
 }
 function applyActiveThirdTab(nextRawTab){
+closeCanvasMenu();
 const nextTab = normalizeStructureTabKey(nextRawTab);
 activeThirdTab = nextTab;
 const activeIdx = Math.max(
@@ -47422,12 +48015,13 @@ refreshActivePreview();
 syncPreviewTickers();
 props.onLayoutChange?.();
 }
-const rootEl = h('div',{className: 'settings-tab-stack'},[
+rootEl = h('div',{className: 'settings-tab-stack settings-structure-stack'},[
 mountSection.el,
 cliSection.el,
 hoverSection.el,
 overviewSection.el,
 stepsSection.el,
+canvasMenu.el,
 ]);
 function renderSettings(
 settings,
@@ -47511,6 +48105,7 @@ syncOverviewSectionMeta();
 syncStepsSectionMeta();
 }
 function refreshLabels(){
+closeCanvasMenu();
 patchAttr(thirdNavBar,'aria-label',t('settings.str.thirdTabAria'));
 for(const entry of thirdNavBtnMap.values()){
 patchText(entry.labelEl,t(entry.labelKey));
@@ -47527,17 +48122,13 @@ patchText(contextAgentModeLabelEl,t('settings.str.contextAgentModeLabel'));
 patchText(cliCapsuleLabelEl,t('settings.str.cliCapsuleToggle'));
 hoverSection.refs.setTitle(t('settings.str.hoverSection'));
 hoverSection.refs.setResetLabel(t('settings.resetBtn'));
-patchText(hoverModulesLabelEl,t('settings.str.hoverModulesLabel'));
 patchText(hoverMetricRowsLabelEl,t('settings.str.metricHeightLabel'));
 patchText(hoverMetricTextModeLabelEl,t('settings.str.metricTextModeLabel'));
 patchText(hoverSyncOverviewLabelEl,t('settings.str.hoverSyncOverviewLabel'));
-patchText(hoverMetricsLabelEl,t('settings.str.hoverMetricsLabel'));
 overviewSection.refs.setTitle(t('settings.str.overviewSection'));
 overviewSection.refs.setResetLabel(t('settings.resetBtn'));
 patchText(overviewMetricRowsLabelEl,t('settings.str.metricHeightLabel'));
 patchText(overviewMetricTextModeLabelEl,t('settings.str.metricTextModeLabel'));
-patchText(overviewModulesLabelEl,t('settings.str.overviewModulesLabel'));
-patchText(overviewMetricsLabelEl,t('settings.str.overviewMetricsLabel'));
 patchText(overviewMetricsHintEl,t('settings.str.overviewMetricsInactiveHint'));
 patchText(quotaDisplayModeLabelEl,t('settings.str.quotaDisplayModeLabel'));
 stepsSection.refs.setTitle(t('settings.str.stepsSection'));
@@ -47554,7 +48145,6 @@ patchText(stepTokenComboLabelEl,t('settings.str.stepTokenComboLabel'));
 patchText(stepTokenComboHintEl,t('settings.str.stepTokenComboHint'));
 patchAttr(stepTokenComboInput,'placeholder',t('settings.str.stepTokenComboPlaceholder'));
 patchAttr(stepTokenComboInput,'aria-label',t('settings.str.stepTokenComboLabel'));
-patchText(stepColsLabelEl,t('settings.str.stepsColsLabel'));
 syncMountSectionMeta();
 syncCliSectionMeta();
 syncHoverSectionMeta();
@@ -47572,6 +48162,9 @@ settingsStructureTab: st.settingsStructureTab,
 const nowVisible =
 slice.activeView === 'settings' && slice.settingsSubTab === 'structure';
 const enteredStructure = nowVisible && !wasStructureVisible;
+if(!nowVisible){
+closeCanvasMenu();
+}
 wasStructureVisible = nowVisible;
 if(normalizeStructureTabKey(slice.settingsStructureTab)!== activeThirdTab){
 applyActiveThirdTab(slice.settingsStructureTab);
@@ -47591,6 +48184,10 @@ syncStepsSectionMeta();
 applyActiveThirdTab(activeThirdTab);
 onCleanup(()=>{
 unsubUi();
+teardownActiveCliDrag({revert: false});
+cliSettleAnimator.clear();
+cliClickSuppressor.clear();
+canvasMenu.destroy();
 mountBridgeNotice.destroy();
 capsulePreviewWidget.destroy();
 hoverPreviewHost.destroy();
@@ -47602,24 +48199,17 @@ popoverWidthModeToggle.destroy();
 multiSessionToggle.destroy();
 contextAgentModeToggle.destroy();
 cliCapsuleToggle.destroy();
-cliSlotsList.destroy();
-topbarSlotsList.destroy();
-hoverModulesList.destroy();
 hoverMetricRowsSwitch.destroy();
 hoverMetricTextModeSwitch.destroy();
 hoverSyncOverviewToggle.destroy();
-hoverMetricsList.destroy();
 overviewMetricRowsSwitch.destroy();
 overviewMetricTextModeSwitch.destroy();
 quotaDisplayModeToggle.destroy();
-overviewModulesList.destroy();
-overviewMetricsList.destroy();
 stepTurnRailToggle.destroy();
 stepAgentBadgeToggle.destroy();
 stepSpeedColorToggle.destroy();
 stepFilterToolbarToggle.destroy();
 stepSafetyReviewToggle.destroy();
-stepColumnsList.destroy();
 mountSection.destroy();
 cliSection.destroy();
 hoverSection.destroy();
@@ -47630,11 +48220,18 @@ return{
 el: rootEl,
 refs:{
 thirdNavBar,
+canvasMenu,
 capsulePreviewWidget,
+mountAddSlot,
 mountBridgeNotice,
 hoverPreviewHost,
+hoverModuleAddSlot,
+hoverMetricOverflowStrip,
 overviewPreviewHost,
+overviewModuleAddSlot,
+overviewMetricOverflowStrip,
 stepTablePreview,
+stepColAddSlot,
 windowMountSelect,
 multiSessionToggle,
 contextAgentModeToggle,
@@ -47643,27 +48240,21 @@ cliSection,
 cliStatusGroupEl,
 cliStatusDetailEl,
 cliPreviewEl,
-cliSlotsList,
+cliAddSlot,
 cliStatusFooterEl,
 cliStatusHintEl,
 cliStatusActionBtn,
-topbarSlotsList,
-hoverModulesList,
 hoverMetricRowsSwitch,
 hoverMetricTextModeSwitch,
 hoverSyncOverviewToggle,
-hoverMetricsList,
 overviewMetricRowsSwitch,
 overviewMetricTextModeSwitch,
 quotaDisplayModeToggle,
-overviewModulesList,
-overviewMetricsList,
 stepTurnRailToggle,
 stepAgentBadgeToggle,
 stepSpeedColorToggle,
 stepFilterToolbarToggle,
 stepSafetyReviewToggle,
-stepColumnsList,
 mountSection,
 hoverSection,
 overviewSection,
@@ -54914,7 +55505,7 @@ viewScrollbar,
 
 windowMountSelect: structureTab.refs.windowMountSelect,
 multiSessionToggle: structureTab.refs.multiSessionToggle,
-topbarSlotsList: structureTab.refs.topbarSlotsList,
+canvasMenu: structureTab.refs.canvasMenu,
 sessionMigrationCard: sessionsTab.refs.sessionMigrationCard,
 stepModelSelect: otherTab.refs.stepModelSelect,
 autoUpdateSelect: generalTab.refs.autoUpdateSelect,

@@ -8,6 +8,7 @@ import { isModernUiActiveForElement } from '../../core/appearance.js';
 import { defineComponent } from '../../core/component.js';
 import {
   areSlotListsEqual,
+  createClickSuppressor,
   createDropSettleAnimator,
   h,
   patchAttr,
@@ -508,11 +509,14 @@ export const CapsuleBarWidget = defineComponent({
   setup({ props, onCleanup }) {
     const hasReorderCallbacks =
       typeof props?.onReorderSlots === 'function' || typeof props?.onPreviewSlots === 'function';
+    const hasClickCallback = typeof props?.onClickSlot === 'function';
+    const isEditable = hasReorderCallbacks || hasClickCallback;
     let currentSlotKeys = ['tps', 'ttft', 'context'];
     let lastUpdatePayload = null;
     let pendingUpdatePayload = null;
     let activeDrag = null;
     const settleAnimator = createDropSettleAnimator('is-settling', ' scale(1.04)');
+    const clickSuppressor = createClickSuppressor();
 
     const multiDot = h('span', { className: 'wm-multi-dot' });
     const multiLabel = h('span', {
@@ -550,7 +554,7 @@ export const CapsuleBarWidget = defineComponent({
         type: 'button',
         className: 'wm-capsule-btn',
         tabindex: '-1',
-        ...(hasReorderCallbacks ? {} : { 'aria-hidden': 'true' }),
+        ...(isEditable ? {} : { 'aria-hidden': 'true' }),
       },
       [
         capsuleSlots[0].el,
@@ -626,11 +630,24 @@ export const CapsuleBarWidget = defineComponent({
 
     function syncSlotDragAffordances(slotCount) {
       const canDrag = hasReorderCallbacks && slotCount > 1;
-      patchClasses(hostBarEl, { 'is-slot-reorderable': canDrag });
-      patchClasses(capsuleBtn, { 'is-slot-reorderable': canDrag });
-      const hint = canDrag ? t('settings.str.capsuleDragHint') : null;
+      const canClick = hasClickCallback && slotCount >= 1;
+      patchClasses(hostBarEl, {
+        'is-slot-reorderable': canDrag,
+        'is-slot-clickable': canClick,
+      });
+      patchClasses(capsuleBtn, {
+        'is-slot-reorderable': canDrag,
+        'is-slot-clickable': canClick,
+      });
+      const hint = canDrag
+        ? canClick
+          ? t('settings.str.capsuleEditHint')
+          : t('settings.str.capsuleDragHint')
+        : canClick
+          ? t('settings.str.canvasClickSwitchHint')
+          : null;
       for (let i = 0; i < capsuleSlots.length; i += 1) {
-        patchAttr(capsuleSlots[i].el, 'title', canDrag && i < slotCount ? hint : null);
+        patchAttr(capsuleSlots[i].el, 'title', (canDrag || canClick) && i < slotCount ? hint : null);
       }
     }
 
@@ -680,6 +697,7 @@ export const CapsuleBarWidget = defineComponent({
         crossRatio: 0.14,
         dragScale: ' scale(1.04)',
         onStart: ({ metrics }) => {
+          props?.onDragStart?.();
           sepMetrics = [];
           for (let s = 0; s < count - 1; s += 1) {
             const sr = capsuleSeps[s]?.getBoundingClientRect?.();
@@ -705,6 +723,10 @@ export const CapsuleBarWidget = defineComponent({
         onPreview: (working) => props?.onPreviewSlots?.(working),
         onCancel: () => teardownActiveDrag({ revert: true, flushPending: true }),
         onFinish: ({ moved, changed, targetIdx, finalItems, residualX, residualY }) => {
+          const shouldEmitClick = !moved && hasClickCallback;
+          if (moved || shouldEmitClick) {
+            clickSuppressor.arm();
+          }
           teardownActiveDrag({ revert: false, flushPending: !changed });
           if (changed) {
             pendingUpdatePayload = null;
@@ -718,6 +740,8 @@ export const CapsuleBarWidget = defineComponent({
               });
             }
             props?.onReorderSlots?.([...finalItems]);
+          } else if (shouldEmitClick) {
+            props?.onClickSlot?.(startIdx, startKeys[startIdx], capsuleSlots[startIdx].el);
           }
           if (moved && capsuleSlots[targetIdx]?.el) {
             settleAnimator.trigger(capsuleSlots[targetIdx].el, residualX, residualY);
@@ -729,14 +753,28 @@ export const CapsuleBarWidget = defineComponent({
     }
 
     const slotPointerCleanups = [];
-    if (hasReorderCallbacks) {
+    if (isEditable) {
       for (let i = 0; i < capsuleSlots.length; i += 1) {
         const slotEl = capsuleSlots[i].el;
-        const onSlotPointerDown = (e) => startSlotDrag(e, i);
-        slotEl.addEventListener?.('pointerdown', onSlotPointerDown);
-        slotPointerCleanups.push(() => {
-          slotEl.removeEventListener?.('pointerdown', onSlotPointerDown);
-        });
+        if (hasReorderCallbacks) {
+          const onSlotPointerDown = (e) => startSlotDrag(e, i);
+          slotEl.addEventListener?.('pointerdown', onSlotPointerDown);
+          slotPointerCleanups.push(() => {
+            slotEl.removeEventListener?.('pointerdown', onSlotPointerDown);
+          });
+        }
+        if (hasClickCallback) {
+          const onSlotClick = (e) => {
+            if (clickSuppressor.consume()) return;
+            if (i < 0 || i >= currentSlotKeys.length) return;
+            e?.stopPropagation?.();
+            props?.onClickSlot?.(i, currentSlotKeys[i], slotEl);
+          };
+          slotEl.addEventListener?.('click', onSlotClick);
+          slotPointerCleanups.push(() => {
+            slotEl.removeEventListener?.('click', onSlotClick);
+          });
+        }
       }
     }
 
@@ -812,6 +850,7 @@ export const CapsuleBarWidget = defineComponent({
     onCleanup(() => {
       teardownActiveDrag({ revert: false, flushPending: false });
       settleAnimator.clear();
+      clickSuppressor.clear();
       for (const cleanup of slotPointerCleanups) {
         cleanup();
       }
