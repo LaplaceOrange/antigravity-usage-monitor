@@ -307,6 +307,10 @@ export function buildSparklineGeometry(
   };
 }
 
+function isPresentPct(value) {
+  return value != null && Number.isFinite(Number(value));
+}
+
 export function resolveQuotaCapsuleSummary(quotas) {
   if (!quotas) return null;
   const activePool = quotas.activePool;
@@ -317,7 +321,7 @@ export function resolveQuotaCapsuleSummary(quotas) {
   const wkTag = t('fmt.weekTag');
   const wkCompact = t('fmt.weekCompact');
 
-  if (activePool && Number.isFinite(Number(activePool.remainingPct))) {
+  if (activePool && isPresentPct(activePool.remainingPct)) {
     candidates.push({
       pct: Number(activePool.remainingPct),
       label: formatQuotaPoolLabel(activePool.poolLabel || activePool.family, {
@@ -326,7 +330,7 @@ export function resolveQuotaCapsuleSummary(quotas) {
       windowTag: '5h',
     });
   }
-  if (activePool && Number.isFinite(Number(activePool.weeklyRemainingPct))) {
+  if (activePool && isPresentPct(activePool.weeklyRemainingPct)) {
     candidates.push({
       pct: Number(activePool.weeklyRemainingPct),
       label: formatQuotaPoolLabel(activePool.poolLabel || activePool.family, {
@@ -335,7 +339,7 @@ export function resolveQuotaCapsuleSummary(quotas) {
       windowTag: wkTag,
     });
   }
-  if (!candidates.length && weekly && Number.isFinite(Number(weekly.remainingPct))) {
+  if (!candidates.length && weekly && isPresentPct(weekly.remainingPct)) {
     candidates.push({
       pct: Number(weekly.remainingPct),
       label: formatQuotaPoolLabel(weekly.poolFamily, {
@@ -349,10 +353,10 @@ export function resolveQuotaCapsuleSummary(quotas) {
       const pLabel = formatQuotaPoolLabel(p?.poolLabel || p?.family, {
         fallback: defaultPoolName,
       });
-      if (p && Number.isFinite(Number(p.remainingPct))) {
+      if (p && isPresentPct(p.remainingPct)) {
         candidates.push({ pct: Number(p.remainingPct), label: pLabel, windowTag: '5h' });
       }
-      if (p && Number.isFinite(Number(p.weeklyRemainingPct))) {
+      if (p && isPresentPct(p.weeklyRemainingPct)) {
         candidates.push({ pct: Number(p.weeklyRemainingPct), label: pLabel, windowTag: wkTag });
       }
     }
