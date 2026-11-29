@@ -1683,6 +1683,8 @@ test('i18n static t(...) key completeness guard across all supported locales, ba
   assert.equal(formatShortMonthName(0, 'fr-FR', { stripTrailingDot: true }), 'janv');
   assert.equal(formatShortMonthName(0, 'vi-VN'), 'Th1');
   assert.equal(formatShortWeekdayName(1, 'vi-VN'), 'T2');
+  assert.equal(formatShortMonthName(0, 'ru-RU'), 'янв');
+  assert.equal(formatShortWeekdayName(1, 'ru-RU'), 'Пн');
   assert.ok(formatShortMonthName(0, 'es-ES').length > 0);
   assert.ok(formatShortWeekdayName(1, 'es-ES').length > 0);
 
@@ -1695,6 +1697,7 @@ test('i18n static t(...) key completeness guard across all supported locales, ba
   assert.equal(resolveLocaleFromLanguageTag('de-AT'), 'de-DE');
   assert.equal(resolveLocaleFromLanguageTag('fr-CA'), 'fr-FR');
   assert.equal(resolveLocaleFromLanguageTag('vi'), 'vi-VN');
+  assert.equal(resolveLocaleFromLanguageTag('ru'), 'ru-RU');
 
   const missingKeys = [];
   for (const filePath of walkJs(srcRoot)) {

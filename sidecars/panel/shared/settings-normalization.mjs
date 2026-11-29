@@ -44,6 +44,11 @@ export const SUPPORTED_LOCALE_ENTRIES = Object.freeze([
     nativeName: 'Tiếng Việt',
     prefixes: Object.freeze(['vi']),
   }),
+  Object.freeze({
+    locale: 'ru-RU',
+    nativeName: 'Русский',
+    prefixes: Object.freeze(['ru']),
+  }),
 ]);
 
 export const SUPPORTED_LOCALES = Object.freeze(

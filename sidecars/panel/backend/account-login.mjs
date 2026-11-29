@@ -135,6 +135,12 @@ export const LOGIN_CALLBACK_COPY = Object.freeze({
     failTitle: 'Đăng nhập chưa hoàn tất',
     detail: 'Quay lại trang tài khoản Antigravity. Bạn có thể đóng tab trình duyệt này.',
   },
+  'ru-RU': {
+    htmlLang: 'ru-RU',
+    okTitle: 'Аккаунт добавлен',
+    failTitle: 'Вход не завершён',
+    detail: 'Вернитесь на страницу аккаунта Antigravity. Эту вкладку браузера можно закрыть.',
+  },
 });
 
 function loginCallbackPage(language, success) {
