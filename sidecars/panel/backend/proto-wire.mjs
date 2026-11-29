@@ -106,8 +106,27 @@ export function readProtoVarint(buf, state, limit = buf.length) {
   return BigInt.asUintN(64, result);
 }
 
+/** 读取 varint 的低 32 位，并消费完整字段。 */
+export function readProtoUint32(buf, state, limit = buf.length) {
+  let result = 0;
+  let shift = 0;
+  while (state.off < limit) {
+    const byte = buf[state.off++];
+    result |= (byte & 0x7f) << shift;
+    if ((byte & 0x80) === 0) return result >>> 0;
+    shift += 7;
+    if (shift >= 32) {
+      while (state.off < limit && (buf[state.off++] & 0x80) !== 0) {
+        // 消费高位的延续字节，保留下一字段的起点。
+      }
+      break;
+    }
+  }
+  return result >>> 0;
+}
+
 export function readSubEnd(buf, state, limit = buf.length) {
-  const len = Number(BigInt.asUintN(32, readProtoVarint(buf, state, limit)));
+  const len = readProtoUint32(buf, state, limit);
   return Math.min(limit, state.off + len);
 }
 
@@ -129,7 +148,7 @@ export function skipProtoField(buf, state, wireType, limit = buf.length) {
     state.off = Math.min(limit, state.off + 4);
   } else if (wireType === 3) {
     while (state.off < limit) {
-      const innerTag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, limit)));
+      const innerTag = readProtoUint32(buf, state, limit);
       const innerWt = innerTag & 7;
       if (innerWt === 4) break;
       skipProtoField(buf, state, innerWt, limit);
@@ -139,25 +158,32 @@ export function skipProtoField(buf, state, wireType, limit = buf.length) {
   }
 }
 
+let protoLastIsoSecond = 0n;
+let protoLastIsoBase = '';
+
 export function decodeProtoTimestampSlice(buf, state, end) {
   let seconds = 0n;
-  let nanos = 0n;
+  let nanos = 0;
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 0) {
       seconds = BigInt.asIntN(64, readProtoVarint(buf, state, end));
     } else if (fn === 2 && wt === 0) {
-      nanos = BigInt.asIntN(32, readProtoVarint(buf, state, end));
+      nanos = readProtoUint32(buf, state, end) | 0;
     } else {
       skipProtoField(buf, state, wt, end);
     }
   }
   state.off = end;
   if (seconds <= 0n || seconds > 253402300799n) return '';
-  const baseIso = new Date(Number(seconds) * 1000).toISOString().slice(0, 19);
-  if (nanos > 0n && nanos < 1_000_000_000n) {
+  if (seconds !== protoLastIsoSecond) {
+    protoLastIsoBase = new Date(Number(seconds) * 1000).toISOString().slice(0, 19);
+    protoLastIsoSecond = seconds;
+  }
+  const baseIso = protoLastIsoBase;
+  if (nanos > 0 && nanos < 1_000_000_000) {
     const frac = String(nanos).padStart(9, '0').replace(/0+$/, '');
     return frac ? `${baseIso}.${frac}Z` : `${baseIso}Z`;
   }
@@ -168,7 +194,7 @@ export function decodeProtoDurationSlice(buf, state, end) {
   let seconds = 0n;
   let nanos = 0n;
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 0) {
@@ -194,7 +220,7 @@ export function decodeProtoMapStringEntry(buf, state, end) {
   let key = '';
   let val = '';
   while (state.off < end) {
-    const tag = Number(BigInt.asUintN(32, readProtoVarint(buf, state, end)));
+    const tag = readProtoUint32(buf, state, end);
     const fn = tag >>> 3;
     const wt = tag & 7;
     if (fn === 1 && wt === 2) {
