@@ -1012,6 +1012,32 @@ export const CLI_STATUS_COPY = Object.freeze({
       error: (n) => `Err${n}`,
     },
   },
+  'ru-RU': {
+    ctx: 'Ctx',
+    gen: 'Генер...',
+    idle: 'Ожид.',
+    avg: 'ср. ',
+    sum: 'всего ',
+    cache: 'кэш ',
+    quotaAuto: '5ч',
+    quotaEmpty: 'Квота --',
+    wk: 'Н',
+    activeSub: (r, s) => `${r} акт. · ${s} суб`,
+    active: (r) => `${r} акт.`,
+    idleZero: '0 акт.',
+    anom: {
+      capacity: (n) => (n === 1 ? '503' : `503x${n}`),
+      upstream: (n) => (n === 1 ? '500' : `500x${n}`),
+      rate_limit: (n) => `429x${n}`,
+      timeout: (n) => `TO${n}`,
+      disconnect: (n) => `Drop${n}`,
+      model_output: (n) => `Fix${n}`,
+      safety: (n) => `Safe${n}`,
+      auth_or_model: (n) => `Err${n}`,
+      mixed: (n) => `Warn${n}`,
+      error: (n) => `Err${n}`,
+    },
+  },
 });
 
 function getCliCopy(locale) {

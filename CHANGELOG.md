@@ -2,6 +2,22 @@
 
 All notable changes to **Antigravity Usage & Speed Monitor** are documented in this file.
 
+## [1.5.8] - 2026-11
+
+### Added
+- **Russian (`ru-RU`) Full-Stack Localization (#75)**: Added `src/i18n/ru-RU.js` synced across all 1,312 panel keys alongside localized CLI statusLine, OAuth callback, standalone Web auth views, month/weekday formatters, and currency defaults.
+- **Pure-Canvas Direct Controls in Structure Settings (#81)**: Replaced all seven `EditableSlotList` control lists under **Control Center → Structure** with direct preview-canvas interactions (`CanvasSlotMenu` for in-place replacement, swap, and min-item removal), dashed `+` add slots, overflow metric chips, and direct CLI statusLine drag-reorder.
+- **Always-On Safety Monitor Redesign & Opt-In Step Safety Review Markers (#78, #79)**: Made local background safety review tracking always-on, rebuilt `SafetyMonitorCard` onto `ConsumptionView`'s native 3+3 matrix and segmented bar synced with the selected time range (with 7-day log retention cap indicator and help popover), and added the opt-in `showStepSafetyReview` toggle to color-highlight reviewed steps with hover diagnostics.
+- **Opt-In Non-Self Quota Detection & Runtime Settings Card (#85)**: Added `detectExternalQuotaUsage` (default `false`) in **Control Center → Other** to gate shared/external quota detection and clear stale external state when disabled, while renaming the host/remote card to **Runtime Settings**.
+
+### Changed & Optimized
+- **SQLite Read, Protobuf Decode & Error-Path Optimization (#76)**: Cached per-database conversation summary snapshots by path and WAL signature, switched hot protobuf varints/ISO timestamps to 32-bit math and second-level caching, validated incremental SQLite boundaries from the shorter side, chunked ledger hydrations in read transactions, and skipped transcript tail reads for idle or offline-recovered RPC errors.
+
+### Fixed
+- **Quota Attribution, Dual-Window History & Capsule Display (#83)**: Deducted safety-review-attributed jumps from subsequent external/cold-start quota claims, preserved both 5h and weekly extrema when downsampling account quota history with deferred persistence for <=30m reset drift, skipped `null` 5h pools instead of reporting `0%` in capsule summaries, and aligned compact token/cost/TTFT thresholds with rounding boundaries.
+- **Session Hub Guard, Online Delete Cache & Standalone Update Check (#82, #86)**: Identified `agy` Hub storage ownership by `--app_data_dir` while conservatively guarding ambiguous CLI flags, prevented stale in-flight endpoint probes from overwriting newer online-delete cache entries, and restored standalone version checks against GitHub Contents API fallback.
+- **Host UI Dynamic `NodeList` Translation (#80)**: Handled `NodeList` mutations safely in `host-i18n` `MutationObserver` callbacks for dynamically mounted UI dialogs (`Closes #77`).
+
 ## [1.5.7] - 2026-11
 
 ### Added

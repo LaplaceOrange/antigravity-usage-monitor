@@ -1838,7 +1838,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.enableCliStatusLine, true, 'CLI bottom capsule toggle restores enableCliStatusLine');
 
-    // Dynamic 1..5 capsule slots via EditableSlotList (+ / - / ↑ / ↓ & mouse drag-and-drop)
+    // Pure-canvas 1..5 capsule slots via click-to-switch / swap / remove + dashed '+' add + drag-and-drop
     const capSlots = capsuleHost.shadowRoot.querySelectorAll('.wm-cap-slot');
     const capSeps = capsuleHost.shadowRoot.querySelectorAll('.wm-sep');
     assert.equal(capSlots.length, 5, '5 capsule slot nodes pre-reserved');
@@ -1846,14 +1846,23 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(capSlots[3].hasAttribute('hidden'), true, 'Slot 4 hidden by default (3 slots)');
     assert.equal(capSlots[4].hasAttribute('hidden'), true, 'Slot 5 hidden by default (3 slots)');
 
-    const capSlotWrap = sec0.querySelector('.editable-slot-wrap');
-    let capRowSelects = capSlotWrap.querySelectorAll('.custom-select');
-    assert.equal(capRowSelects.length, 3, 'Default 3 capsule slot rows in EditableSlotList');
+    assert.equal(sec0.querySelectorAll('.editable-slot-wrap').length, 0, 'No bulky EditableSlotList rendered under mount preview');
+    const strCanvasMenuEl = allPanes[3].querySelector('.canvas-slot-menu');
+    assert.ok(strCanvasMenuEl, 'Shared CanvasSlotMenu mounted inside structure stack');
+    const clickCanvasMenuOption = (val) => {
+      const opt = Array.from(strCanvasMenuEl.querySelectorAll('.select-option')).find(
+        (el) => el.getAttribute('data-value') === val
+      );
+      assert.ok(opt, `Canvas menu option "${val}" exists`);
+      opt.dispatchEvent({ type: 'click', stopPropagation() {} });
+    };
 
-    // Slot 0 ('tps') -> Gemini 5h (index 9), Slot 1 stays TTFT, Slot 2 ('context') -> Cost (index 4)
-    capRowSelects[0].querySelector('.select-trigger').dispatchEvent({ type: 'click', stopPropagation() {} });
-    capRowSelects[0].querySelectorAll('.select-option')[9].dispatchEvent({ type: 'click', stopPropagation() {} });
+    // Light-click preview slot 0 ('tps') -> Gemini 5h; slot 2 ('context') -> Cost
+    previewCapsuleSlots[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.equal(strCanvasMenuEl.hasAttribute('hidden'), false, 'Clicking preview capsule slot opens CanvasSlotMenu');
+    clickCanvasMenuOption('gemini_5h');
     await new Promise((r) => setTimeout(r, 30));
+    assert.equal(strCanvasMenuEl.hasAttribute('hidden'), true, 'Selecting option closes CanvasSlotMenu');
     assert.equal(capSlots[0].getAttribute('data-metric'), 'gemini_5h');
     assert.equal(capSlots[0].querySelector('.wm-slot-prefix')?.textContent, 'G5h');
     assert.equal(readCapVal(capSlots[0].querySelector('.wm-quota-text')), '44%');
@@ -1864,63 +1873,28 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(capSlots[1].getAttribute('data-metric'), 'ttft');
     assert.equal(readCapVal(capSlots[1].children[0]), '0.85s');
 
-    capRowSelects[2].querySelector('.select-trigger').dispatchEvent({ type: 'click', stopPropagation() {} });
-    capRowSelects[2].querySelectorAll('.select-option')[4].dispatchEvent({ type: 'click', stopPropagation() {} });
+    previewCapsuleSlots[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+    clickCanvasMenuOption('cost');
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(capSlots[2].getAttribute('data-metric'), 'cost');
     assert.equal(capSlots[2].children.length, 1, 'Ring SVG detached cleanly when slot leaves context');
     assert.equal(readCapVal(capSlots[2].children[0]), '$0.040');
     assert.deepEqual(mockSettings.topbarCapsuleSlots, ['gemini_5h', 'ttft', 'cost']);
 
-    // Move Row 1 up (left): each row has [up, down, remove], so Row 1 up is index 3
-    capSlotWrap.querySelectorAll('.slot-move-btn')[3].dispatchEvent({ type: 'click', stopPropagation() {} });
+    // Light-click slot 1 ('ttft') and choose already-present 'gemini_5h' -> swaps in-place to ['ttft', 'gemini_5h', 'cost']
+    previewCapsuleSlots[1].dispatchEvent({ type: 'click', stopPropagation() {} });
+    const swapOptEl = Array.from(strCanvasMenuEl.querySelectorAll('.select-option')).find(
+      (el) => el.getAttribute('data-value') === 'gemini_5h'
+    );
+    assert.equal(swapOptEl?.classList.contains('is-swap-option'), true, 'Already-added metric shows swap affordance');
+    swapOptEl.dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.deepEqual(mockSettings.topbarCapsuleSlots, ['ttft', 'gemini_5h', 'cost']);
     assert.equal(readCapVal(capSlots[0].children[0]), '0.85s');
     assert.equal(capSlots[1].querySelector('.wm-slot-prefix')?.textContent, 'G5h');
     assert.equal(readCapVal(capSlots[1].querySelector('.wm-quota-text')), '44%');
 
-    // Mouse drag-and-drop reorder: drag Row 0 ('ttft') down below Row 2 ('cost') -> ['gemini_5h', 'cost', 'ttft']
-    const capSlotListEl = capSlotWrap.querySelector('.editable-slot-list');
-    for (const rowEl of capSlotListEl.children) {
-      rowEl.getBoundingClientRect = () => {
-        const curIdx = capSlotListEl.children.indexOf(rowEl);
-        return { left: 0, right: 280, top: curIdx * 30, bottom: curIdx * 30 + 28, width: 280, height: 28 };
-      };
-    }
-    const firstDragHandle = capSlotListEl.children[0].querySelector('.slot-drag-handle');
-    assert.ok(firstDragHandle, 'Drag handle rendered on EditableSlotList row');
-    firstDragHandle.dispatchEvent({ type: 'pointerdown', button: 0, clientY: 14, preventDefault() {}, stopPropagation() {} });
-    mockDocument.dispatchEvent({ type: 'pointermove', clientY: 78, preventDefault() {} });
-    assert.equal(capSlotListEl.classList.contains('is-dragging-list'), true, 'List enters dragging state on pointermove');
-    assert.deepEqual(
-      mockSettings.topbarCapsuleSlots,
-      ['ttft', 'gemini_5h', 'cost'],
-      'Settings API not spammed mid-drag before pointerup'
-    );
-    assert.equal(
-      previewCapsuleSlots[0].getAttribute('data-metric'),
-      'gemini_5h',
-      'Real CapsuleBarWidget preview updates live during mouse drag'
-    );
-    assert.equal(
-      previewCapsuleSlots[2].getAttribute('data-metric'),
-      'ttft',
-      'Dragged metric moved to slot 2 in live preview'
-    );
-    mockDocument.dispatchEvent({ type: 'pointerup', clientY: 78 });
-    await new Promise((r) => setTimeout(r, 30));
-    assert.equal(capSlotListEl.classList.contains('is-dragging-list'), false, 'Dragging state cleared on pointerup');
-    assert.deepEqual(
-      mockSettings.topbarCapsuleSlots,
-      ['gemini_5h', 'cost', 'ttft'],
-      'Mouse drag order persisted once on pointerup'
-    );
-    assert.equal(capSlots[0].getAttribute('data-metric'), 'gemini_5h');
-    assert.equal(capSlots[1].getAttribute('data-metric'), 'cost');
-    assert.equal(capSlots[2].getAttribute('data-metric'), 'ttft');
-
-    // Direct drag-to-reorder on the preview capsule bar itself: drag slot 2 ('ttft') left to slot 0 -> ['ttft', 'gemini_5h', 'cost']
+    // Direct drag-to-reorder on the preview capsule bar itself: drag slot 0 ('ttft') right past slot 2 ('cost') -> ['gemini_5h', 'cost', 'ttft']
     assert.equal(
       previewCapsuleBar.classList.contains('is-slot-reorderable'),
       true,
@@ -1936,66 +1910,78 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     for (let i = 0; i < 3; i += 1) {
       previewCapsuleSlots[i].getBoundingClientRect = () => prevSlotRects[i];
     }
-    previewCapsuleSlots[2].dispatchEvent({
+    previewCapsuleSlots[0].dispatchEvent({
       type: 'pointerdown',
       button: 0,
-      clientX: 197,
+      clientX: 40,
       clientY: 24,
       preventDefault() {},
       stopPropagation() {},
     });
-    mockDocument.dispatchEvent({ type: 'pointermove', clientX: 30, clientY: 24, preventDefault() {} });
+    mockDocument.dispatchEvent({ type: 'pointermove', clientX: 210, clientY: 24, preventDefault() {} });
     assert.equal(previewCapsuleBar.classList.contains('is-dragging-capsule'), true);
     assert.deepEqual(
       mockSettings.topbarCapsuleSlots,
-      ['gemini_5h', 'cost', 'ttft'],
+      ['ttft', 'gemini_5h', 'cost'],
       'Direct capsule drag does not spam settings API before pointerup'
     );
-    const liveRowVals = Array.from(capSlotListEl.children)
-      .slice(0, 3)
-      .map((row) => row.querySelector('.select-trigger .select-label')?.textContent || '');
+    mockDocument.dispatchEvent({ type: 'pointerup', clientX: 210, clientY: 24 });
+    // Real browsers dispatch a synthetic click immediately after pointerup; verify the 140ms suppressor consumes it cleanly
+    previewCapsuleSlots[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     assert.equal(
-      liveRowVals[0] !== liveRowVals[2],
+      strCanvasMenuEl.hasAttribute('hidden'),
       true,
-      'EditableSlotList below updates live while dragging preview capsule directly'
+      'Post-drag synthetic click is suppressed without opening CanvasSlotMenu'
     );
-    mockDocument.dispatchEvent({ type: 'pointerup', clientX: 30, clientY: 24 });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(previewCapsuleBar.classList.contains('is-dragging-capsule'), false);
     assert.deepEqual(
       mockSettings.topbarCapsuleSlots,
-      ['ttft', 'gemini_5h', 'cost'],
+      ['gemini_5h', 'cost', 'ttft'],
       'Direct preview capsule drag persists new order once on pointerup'
     );
-    assert.equal(capSlots[0].getAttribute('data-metric'), 'ttft');
-    assert.equal(capSlots[1].getAttribute('data-metric'), 'gemini_5h');
-    assert.equal(capSlots[2].getAttribute('data-metric'), 'cost');
+    assert.equal(capSlots[0].getAttribute('data-metric'), 'gemini_5h');
+    assert.equal(capSlots[1].getAttribute('data-metric'), 'cost');
+    assert.equal(capSlots[2].getAttribute('data-metric'), 'ttft');
 
-    // Click `+ 添加指标` twice to expand from 3 -> 5 slots
-    const capAddBtn = capSlotWrap.querySelector('.slot-add-btn');
-    capAddBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
+    // Click dashed '+' add slot twice to expand from 3 -> 5 slots, hiding '+' at max 5
+    const capAddSlot = sec0.querySelector('[data-canvas-add="topbar-slot"]');
+    assert.ok(capAddSlot, 'Dashed + add slot rendered under capsule preview');
+    assert.equal(capAddSlot.hasAttribute('hidden'), false);
+    capAddSlot.dispatchEvent({ type: 'click', stopPropagation() {} });
+    clickCanvasMenuOption('tps');
     await new Promise((r) => setTimeout(r, 30));
-    capAddBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
+    capAddSlot.dispatchEvent({ type: 'click', stopPropagation() {} });
+    clickCanvasMenuOption('context');
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.topbarCapsuleSlots.length, 5, 'Expanded to maximum 5 capsule slots');
-    assert.equal(capAddBtn.hasAttribute('disabled'), true, '+ button disabled at max 5 slots');
+    assert.equal(capAddSlot.hasAttribute('hidden'), true, 'Dashed + add slot hides cleanly at max 5 slots');
     assert.equal(capSlots[3].hasAttribute('hidden'), false, 'Slot 4 now visible');
     assert.equal(capSlots[4].hasAttribute('hidden'), false, 'Slot 5 now visible');
     assert.equal(capSeps[3].hasAttribute('hidden'), false, 'Separator 4 now visible');
 
-    // Remove down to 1 slot using `-` button, verifying min=1 protection
+    // Remove down to 1 slot using canvas menu remove button, verifying min=1 protection & lone-slot click
     for (let r = 0; r < 4; r += 1) {
-      const remBtns = capSlotWrap.querySelectorAll('.slot-remove-btn');
-      remBtns[remBtns.length - 1].dispatchEvent({ type: 'click', stopPropagation() {} });
+      const lastIdx = mockSettings.topbarCapsuleSlots.length - 1;
+      previewCapsuleSlots[lastIdx].dispatchEvent({ type: 'click', stopPropagation() {} });
+      strCanvasMenuEl.querySelector('.canvas-menu-remove-btn').dispatchEvent({ type: 'click', stopPropagation() {} });
       await new Promise((r) => setTimeout(r, 25));
     }
     assert.equal(mockSettings.topbarCapsuleSlots.length, 1, 'Shrunk to minimum 1 capsule slot');
-    assert.equal(capSlotWrap.querySelector('.slot-remove-btn').hasAttribute('disabled'), true, '- button disabled at min 1 slot');
+    assert.equal(capAddSlot.hasAttribute('hidden'), false, 'Dashed + add slot reappears below max');
+    previewCapsuleSlots[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.equal(strCanvasMenuEl.hasAttribute('hidden'), false, 'Single remaining capsule slot still opens switcher menu');
+    assert.equal(
+      strCanvasMenuEl.querySelector('.canvas-menu-remove-btn').hasAttribute('disabled'),
+      true,
+      'Remove button disabled at min 1 slot'
+    );
     assert.equal(capSeps[0].hasAttribute('hidden'), true, 'All separators hidden when 1 slot');
 
     // Reset Section 0 restores default 3 slots ['tps', 'ttft', 'context']
     sec0.querySelector('.btn-ghost-sm').dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 40));
+    assert.equal(strCanvasMenuEl.hasAttribute('hidden'), true, 'Reset closes open canvas menu');
     assert.deepEqual(mockSettings.topbarCapsuleSlots, ['tps', 'ttft', 'context']);
     assert.equal(capSlots[0].getAttribute('data-metric'), 'tps');
     assert.equal(capSlots[1].getAttribute('data-metric'), 'ttft');
@@ -2010,21 +1996,26 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(thirdNavBtns[1].classList.contains('is-active'), true, 'Hover 3rd-level tab active');
     assert.equal(sec0.hasAttribute('hidden'), true, 'Mount pane hidden');
     assert.equal(sec1.hasAttribute('hidden'), false, 'Hover pane visible');
+    assert.equal(sec1.querySelectorAll('.editable-slot-wrap').length, 0, 'No EditableSlotList in hover pane');
     const hoverPreviewTip = sec1.querySelector('.wm-hover-tip');
     const hoverPreviewWidgets = hoverPreviewTip.querySelector('.wm-hover-widgets');
+    const hoverAddModuleSlot = sec1.querySelector('[data-canvas-add="hover-module"]');
     assert.equal(hoverPreviewTip.classList.contains('is-preview'), true, 'Real .wm-hover-tip mounted inline in preview');
     assert.equal(hoverPreviewWidgets.children.length, 3, 'Default 3 real hover widgets mounted in preview');
+    assert.equal(hoverAddModuleSlot.hasAttribute('hidden'), false, 'Dashed + module add slot shown while 3/4 modules active');
 
-    const [hoverMetricsWrap, hoverSlotWrap] = sec1.querySelectorAll('.editable-slot-wrap');
+    // Remove all 3 hover modules via hover-revealed module menu buttons -> 0 modules turns off hover popup
     for (let r = 0; r < 3; r += 1) {
-      const remBtns = hoverSlotWrap.querySelectorAll('.slot-remove-btn');
-      remBtns[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+      const modMenuBtn = hoverPreviewWidgets.children[0].querySelector('.preview-module-menu-btn');
+      assert.ok(modMenuBtn, 'Preview module mounts corner menu trigger');
+      modMenuBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
+      strCanvasMenuEl.querySelector('.canvas-menu-remove-btn').dispatchEvent({ type: 'click', stopPropagation() {} });
       await new Promise((r) => setTimeout(r, 25));
     }
     assert.deepEqual(mockSettings.hoverModules, [], 'Hover modules emptied to 0 items');
-    assert.equal(hoverSlotWrap.querySelector('.editable-slot-empty').hasAttribute('hidden'), false, '0-module empty hint visible');
     assert.equal(hoverPreviewTip.hasAttribute('hidden'), true, 'Hover preview tip hidden when 0 modules');
-    assert.equal(sec1.querySelector('.structure-preview-empty').hasAttribute('hidden'), false, 'Empty preview state shown');
+    assert.equal(hoverAddModuleSlot.hasAttribute('hidden'), false, 'Empty-state dashed + add box stays visible');
+    assert.equal(hoverAddModuleSlot.classList.contains('is-empty-state'), true, 'Dashed + box switches to empty hint state at 0 modules');
     // Temporarily set pluginUpdateMode=off via Settings UI so update banner is also absent, then close popover and hover capsuleBtn
     updateModeSelectEl.querySelector('.select-trigger').dispatchEvent({ type: 'click', stopPropagation() {} });
     updateModeSelectEl.querySelectorAll('.select-option')[2].dispatchEvent({ type: 'click', stopPropagation() {} });
@@ -2084,17 +2075,19 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.overviewMetricTextMode, 'both');
 
-    // Switch to 2 Rows while synced -> updates overviewMetricRows=2, shows Row-2 ghost cells, and drags card 0 handle to tall (2x2)
+    // Switch to 2 Rows while synced -> updates overviewMetricRows=2, shows 4 interactive Row-2 '+' ghost cells, and drags card 0 handle to tall (2x2)
     hoverRowsBtns[1].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.hoverSyncOverviewMetrics, true);
     assert.equal(mockSettings.overviewMetricRows, 2);
     const hoverBentoMatrix = hoverPreviewWidgets.children[0];
+    const hoverOverflowStrip = sec1.querySelector('[data-overflow-strip="hover"]');
     assert.equal(hoverBentoMatrix.classList.contains('is-bento'), true, 'Hover preview uses Bento layout');
     assert.equal(hoverBentoMatrix.classList.contains('is-two-row'), true, 'Hover preview switches to 2-row height');
-    assert.equal(hoverBentoMatrix.querySelectorAll('.matrix-ghost-cell').length, 4, 'Empty Row 2 shows 4 edit ghost cells');
-    const hoverMetricRows = hoverMetricsWrap.querySelectorAll('.editable-slot-row');
-    assert.equal(hoverMetricRows[3].classList.contains('is-dimmed'), false, '4th metric row stays visible in 2-row mode');
+    const row2Ghosts = hoverBentoMatrix.querySelectorAll('.matrix-ghost-cell');
+    assert.equal(row2Ghosts.length, 4, 'Empty Row 2 shows 4 edit ghost cells');
+    assert.equal(row2Ghosts[0].classList.contains('is-add-slot'), true, 'Row-2 ghost cells act as clickable + add slots');
+    assert.equal(hoverOverflowStrip.hasAttribute('hidden'), true, 'Overflow strip stays hidden when all cards fit');
     const syncedHandle0 = hoverBentoMatrix.querySelectorAll('.matrix-cell-resize-handle')[0];
     assert.ok(syncedHandle0, 'Edit hover preview mounts corner resize handles');
     hoverBentoMatrix.getBoundingClientRect = () => ({ left: 0, top: 0, right: 400, bottom: 144, width: 400, height: 144 });
@@ -2106,7 +2099,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(hoverBentoMatrix.querySelectorAll('.matrix-cell.is-tall-card').length, 1);
     assert.equal(hoverBentoMatrix.querySelectorAll('.matrix-ghost-cell').length, 1, '7/8 occupied 2-row grid honestly shows 1 open edit ghost slot');
 
-    // Switch back to 1 Row while synced -> tall card downgrades visually to wide (2x1), dimming 4th overflow metric row
+    // Switch back to 1 Row while synced -> tall card downgrades visually to wide (2x1), showing 4th metric in compact overflow strip
     hoverRowsBtns[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.hoverSyncOverviewMetrics, true);
@@ -2114,19 +2107,27 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.deepEqual(mockSettings.overviewMetricSizes, { tps: 'tall' }, 'Switching to 1 Row preserves saved tall preference');
     assert.equal(hoverPreviewWidgets.children[0].querySelectorAll('.matrix-cell').length, 3);
     assert.equal(hoverPreviewWidgets.children[0].querySelectorAll('.matrix-cell')[0].getAttribute('data-card-size'), 'wide');
-    assert.equal(hoverMetricRows.length, 4, 'Metric list preserves 4th overflow row');
-    assert.equal(hoverMetricRows[3].classList.contains('is-dimmed'), true, '4th metric row dimmed when overflowing 1-row grid');
+    assert.equal(hoverOverflowStrip.hasAttribute('hidden'), false, 'Compact overflow strip reveals 4th hidden metric in 1-row mode');
+    assert.equal(hoverOverflowStrip.querySelectorAll('.canvas-overflow-chip').length, 1);
 
-    // Regression: removing then re-adding 4th metric while 1-row has 2x1 + 1x1 + 1x1 MUST stay 1 row & keep card sizes
-    hoverMetricRows[3].querySelector('.slot-remove-btn').dispatchEvent({ type: 'click', stopPropagation() {} });
+    // Regression: removing 4th overflowing metric via overflow chip keeps 1-row height & saved tall size
+    hoverOverflowStrip.querySelector('.canvas-overflow-chip').dispatchEvent({ type: 'click', stopPropagation() {} });
+    strCanvasMenuEl.querySelector('.canvas-menu-remove-btn').dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.overviewMetricRows, 1, 'Removing 4th metric keeps 1-row height');
     assert.deepEqual(mockSettings.overviewMetricSizes, { tps: 'tall' }, 'Removing 4th metric keeps saved card sizes');
-    hoverMetricsWrap.querySelector('.slot-add-btn').dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.equal(hoverOverflowStrip.hasAttribute('hidden'), true, 'Overflow strip hides once overflow metric removed');
+    // Re-add 4th metric by switching to 2 rows, clicking a ghost '+' slot, then back to 1 row -> preserves tall size
+    hoverRowsBtns[1].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
-    assert.equal(mockSettings.overviewMetricRows, 1, 'Adding 4th metric onto full 1-row (2x1+1x1+1x1) NEVER forces 2 rows');
-    assert.deepEqual(mockSettings.overviewMetricSizes, { tps: 'tall' }, 'Adding 4th metric preserves card sizes');
-    assert.equal(hoverMetricsWrap.querySelectorAll('.editable-slot-row')[3].classList.contains('is-dimmed'), true, 'Re-added 4th metric stays dimmed as overflow in 1-row mode');
+    hoverBentoMatrix.querySelector('.matrix-ghost-cell.is-add-slot').dispatchEvent({ type: 'click', stopPropagation() {} });
+    clickCanvasMenuOption('step_cost');
+    await new Promise((r) => setTimeout(r, 30));
+    hoverRowsBtns[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(mockSettings.overviewMetricRows, 1, 'Back to 1 row stays 1 row');
+    assert.deepEqual(mockSettings.overviewMetricSizes, { tps: 'tall' }, 'Re-added 4th metric preserves card sizes');
+    assert.equal(hoverOverflowStrip.hasAttribute('hidden'), false, '4th metric reappears in overflow strip in 1-row mode');
 
     // Turn off Sync with Live Overview -> Hover detaches cleanly while preserving overview rows & card sizes
     hoverSyncBtns[1].dispatchEvent({ type: 'click', stopPropagation() {} });
@@ -2135,18 +2136,18 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(mockSettings.hoverMetricRows, 1);
     assert.deepEqual(mockSettings.hoverMetricSizes, { tps: 'tall' }, 'Detaching hover carries over current overview Bento sizes');
 
-    // Detached Hover switches to 2 Rows and clicks row-0 size pill to cycle tall -> sm -> updates hoverMetricSizes independently
+    // Detached Hover switches to 2 Rows and clicks card 0 corner handle to cycle tall -> sm -> updates hoverMetricSizes independently
     hoverRowsBtns[1].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(mockSettings.hoverMetricRows, 2);
     assert.equal(mockSettings.overviewMetricRows, 1, 'Detached hover height change does not alter overviewMetricRows');
-    const detachedSizePill0 = hoverMetricsWrap.querySelectorAll('.slot-size-pill')[0];
-    assert.ok(detachedSizePill0, 'Metric list exposes clickable size pill');
-    detachedSizePill0.dispatchEvent({ type: 'click', stopPropagation() {} });
+    const detachedHandle0 = hoverBentoMatrix.querySelectorAll('.matrix-cell-resize-handle')[0];
+    assert.ok(detachedHandle0, 'Detached hover card exposes clickable corner resize handle');
+    detachedHandle0.dispatchEvent({ type: 'click', stopPropagation() {}, preventDefault() {} });
     await new Promise((r) => setTimeout(r, 30));
-    assert.deepEqual(mockSettings.hoverMetricSizes, {}, 'Clicking size pill cycles tall -> sm on detached hover');
-    assert.deepEqual(mockSettings.overviewMetricSizes, { tps: 'tall' }, 'Detached hover size pill does not alter overviewMetricSizes');
-    assert.equal(hoverMetricRows[3].classList.contains('is-dimmed'), false, '4th metric row undimmed when fitting in grid');
+    assert.deepEqual(mockSettings.hoverMetricSizes, {}, 'Clicking corner resize handle cycles tall -> sm on detached hover');
+    assert.deepEqual(mockSettings.overviewMetricSizes, { tps: 'tall' }, 'Detached hover resize does not alter overviewMetricSizes');
+    assert.equal(hoverOverflowStrip.hasAttribute('hidden'), true, 'Overflow strip stays hidden when fitting in 2-row grid');
 
     // Reset hover pane restores sync=true and hover defaults (hoverMetricRows=1, hoverMetricSizes={})
     sec1.querySelector('.btn-ghost-sm').dispatchEvent({ type: 'click', stopPropagation() {} });
@@ -2162,18 +2163,23 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(thirdNavBtns[2].classList.contains('is-active'), true, 'Overview 3rd-level tab active');
     assert.equal(sec1.hasAttribute('hidden'), true);
     assert.equal(sec2.hasAttribute('hidden'), false);
+    assert.equal(sec2.querySelectorAll('.editable-slot-wrap').length, 0, 'No EditableSlotList in overview pane');
     const overviewPreviewHostEl = sec2.querySelector('.overview-modules-host');
+    const ovOverflowStrip = sec2.querySelector('[data-overflow-strip="overview"]');
+    const ovAddModuleSlot = sec2.querySelector('[data-canvas-add="overview-module"]');
     assert.equal(overviewPreviewHostEl.children.length, 4, 'Overview preview mounts all 4 real overview widgets');
-    // Overview currently has overviewMetricRows=1 + overviewMetricSizes={ tps: 'tall' } (downgraded to wide) -> 3 visible + 4th dimmed
+    assert.equal(ovAddModuleSlot.hasAttribute('hidden'), true, 'Dashed + module add slot hidden when all 4 modules active');
+    // Overview currently has overviewMetricRows=1 + overviewMetricSizes={ tps: 'tall' } (downgraded to wide) -> 3 visible + 4th in overflow strip
     assert.equal(overviewPreviewHostEl.children[0].querySelectorAll('.matrix-cell').length, 3);
-    const [ovMetricWrap, ovModWrap] = sec2.querySelectorAll('.editable-slot-wrap');
-    assert.equal(ovMetricWrap.querySelectorAll('.editable-slot-row')[3].classList.contains('is-dimmed'), true, 'Overview 4th metric dimmed when overflowing 1-row Bento grid');
-    // Click size pill on row 0 (wide -> sm in 1-row mode) -> restores all 4 cards and undims 4th row
-    ovMetricWrap.querySelectorAll('.slot-size-pill')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.equal(ovOverflowStrip.hasAttribute('hidden'), false, 'Overview overflow strip shows 4th hidden metric');
+    // Click card 0 corner handle (wide -> sm in 1-row mode) -> restores all 4 cards and hides overflow strip
+    overviewPreviewHostEl.children[0]
+      .querySelectorAll('.matrix-cell-resize-handle')[0]
+      .dispatchEvent({ type: 'click', stopPropagation() {}, preventDefault() {} });
     await new Promise((r) => setTimeout(r, 30));
     assert.deepEqual(mockSettings.overviewMetricSizes, {});
     assert.equal(overviewPreviewHostEl.children[0].querySelectorAll('.matrix-cell').length, 4);
-    assert.equal(ovMetricWrap.querySelectorAll('.editable-slot-row')[3].classList.contains('is-dimmed'), false);
+    assert.equal(ovOverflowStrip.hasAttribute('hidden'), true);
     assert.equal(
       sec2.querySelector('.structure-preview-canvas').classList.contains('is-scaled'),
       false,
@@ -2190,17 +2196,25 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
       'Preview quota badge displays Ultra 5x multiplier instead of legacy Pro'
     );
 
-    // Move row 2 ('quotas') up above 'context' -> ['metrics', 'quotas', 'context', 'live_tasks']
-    ovModWrap.querySelectorAll('.slot-move-btn')[6].dispatchEvent({ type: 'click', stopPropagation() {} });
+    // Swap 'quotas' (idx 2) and 'context' (idx 1) directly via clicking module panel -> ['metrics', 'quotas', 'context', 'live_tasks']
+    overviewPreviewHostEl.children[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+    clickCanvasMenuOption('context');
     await new Promise((r) => setTimeout(r, 30));
     assert.deepEqual(mockSettings.overviewModules, ['metrics', 'quotas', 'context', 'live_tasks']);
-    // Remove 2 metrics from first-row matrix -> 2 columns ['tps', 'ttft']
-    ovMetricWrap.querySelectorAll('.slot-remove-btn')[3].dispatchEvent({ type: 'click', stopPropagation() {} });
+    // Remove 2 metrics from first-row matrix via click-menu -> 2 columns ['tps', 'ttft'] + inline '+' add slot appears
+    overviewPreviewHostEl.children[0].querySelectorAll('.matrix-cell')[3].dispatchEvent({ type: 'click', stopPropagation() {} });
+    strCanvasMenuEl.querySelector('.canvas-menu-remove-btn').dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
-    ovMetricWrap.querySelectorAll('.slot-remove-btn')[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+    overviewPreviewHostEl.children[0].querySelectorAll('.matrix-cell')[2].dispatchEvent({ type: 'click', stopPropagation() {} });
+    strCanvasMenuEl.querySelector('.canvas-menu-remove-btn').dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
     assert.deepEqual(mockSettings.overviewMetrics, ['tps', 'ttft']);
     assert.equal(overviewPreviewHostEl.children[0].getAttribute('data-cols'), '2', 'Preview MetricMatrixWidget adapts to 2 columns');
+    assert.equal(
+      overviewPreviewHostEl.children[0].querySelector('.matrix-inline-add-slot')?.hasAttribute('hidden'),
+      false,
+      '1-row matrix with room (<4 cards) reveals dashed + inline add slot'
+    );
     assert.ok(
       overviewPreviewHostEl.children[1].querySelector('.panel-title').children[1].textContent.includes('可用额度'),
       'Preview QuotaPoolsWidget moved above ContextWindowWidget'
@@ -2283,8 +2297,9 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.ok(sec3SettingLabels.includes('主/子代理标识'), 'Main/Sub agent badge switch rendered in 调用明细字段');
     assert.ok(sec3SettingLabels.includes('输出速度多色分级'), 'Speed multi-color switch rendered in 调用明细字段');
     assert.ok(sec3SettingLabels.includes('搜索及诊断筛选栏'), 'Search & filter toolbar switch rendered in 调用明细字段');
+    assert.ok(sec3SettingLabels.includes('步序安全审查标记'), 'Safety review marker switch rendered in 调用明细字段');
     const sec3SegControls = sec3.querySelectorAll('.segmented');
-    assert.equal(sec3SegControls.length, 4, 'Four independent switches rendered in 调用明细字段');
+    assert.equal(sec3SegControls.length, 5, 'Five independent switches rendered in 调用明细字段');
     const getRowSpeedClasses = (tableEl) =>
       Array.from(tableEl.children[1].children).map(
         (tr) => tr.children[2].querySelector('.cell-value')?.getAttribute('class') || ''
@@ -2325,11 +2340,28 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     sec3SegControls[3].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
     assert.equal(mockSettings.showStepFilterToolbar, true, 'Filter toolbar switch updates showStepFilterToolbar to true');
-
-    const stepColWrap = sec3.querySelector('.editable-slot-wrap');
-    stepColWrap.querySelector('.slot-add-btn').dispatchEvent({ type: 'click', stopPropagation() {} });
+    sec3SegControls[4].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
-    stepColWrap.querySelector('.slot-add-btn').dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.equal(mockSettings.showStepSafetyReview, true, 'Safety review marker switch updates showStepSafetyReview to true');
+    assert.equal(
+      previewStepTable.querySelectorAll('tbody tr.is-safety-light').length,
+      1,
+      'Preview step table highlights light-reviewed row first column when showStepSafetyReview is true'
+    );
+    assert.equal(
+      previewStepTable.querySelectorAll('tbody tr.is-safety-heavy').length,
+      1,
+      'Preview step table highlights heavy-reviewed row first column when showStepSafetyReview is true'
+    );
+
+    assert.equal(sec3.querySelectorAll('.editable-slot-wrap').length, 0, 'No EditableSlotList in steps pane');
+    const stepColAddSlot = sec3.querySelector('[data-canvas-add="step-column"]');
+    assert.ok(stepColAddSlot, 'Dashed + add slot rendered under step table preview');
+    stepColAddSlot.dispatchEvent({ type: 'click', stopPropagation() {} });
+    clickCanvasMenuOption('time');
+    await new Promise((r) => setTimeout(r, 25));
+    stepColAddSlot.dispatchEvent({ type: 'click', stopPropagation() {} });
+    clickCanvasMenuOption('duration');
     await new Promise((r) => setTimeout(r, 25));
     assert.equal(mockSettings.stepTableColumns.length, 9, 'Added time and duration columns (7 -> 9)');
     assert.equal(previewStepTable.children[0].children[0].children.length, 9, 'Preview step table expands to 9 columns live');
@@ -2366,6 +2398,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(mockSettings.showStepAgentBadge, true, 'Section reset restores showStepAgentBadge to true');
     assert.equal(mockSettings.showStepSpeedColor, false, 'Section reset restores showStepSpeedColor to false');
     assert.equal(mockSettings.showStepFilterToolbar, false, 'Section reset restores showStepFilterToolbar to false');
+    assert.equal(mockSettings.showStepSafetyReview, false, 'Section reset restores showStepSafetyReview to false');
     assert.equal(previewStepTable.classList.contains('has-turn-rail'), false, 'Section reset hides turn rail in preview step table');
     assert.equal(
       getRowSpeedClasses(previewStepTable).every((cls) => cls === 'cell-value'),
@@ -3126,10 +3159,13 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     sec3SegControls[1].querySelectorAll('.seg-btn')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 25));
 
-    // Remove first column 'step' (步序) via .slot-remove-btn[0] so 'model' (模型) becomes column 0
-    sec3
-      .querySelector('.editable-slot-wrap')
-      .querySelectorAll('.slot-remove-btn')[0]
+    // Remove first column 'step' (步序) directly via clicking its header -> canvas menu remove button so 'model' becomes column 0
+    previewStepTable.children[0].children[0].children[0].dispatchEvent({
+      type: 'click',
+      stopPropagation() {},
+    });
+    strCanvasMenuEl
+      .querySelector('.canvas-menu-remove-btn')
       .dispatchEvent({ type: 'click', stopPropagation() {} });
     await new Promise((r) => setTimeout(r, 30));
 
@@ -6840,6 +6876,29 @@ test('Issue #26: Antigravity Desktop 2.33.0+ automatic shortcut/launcher provisi
   }
 });
 
+test('SettingsGeneralTab shows a failed version check and recovers on successful sync', async (t) => {
+  const { SettingsGeneralTab } = await import('../src/views/settings/SettingsGeneralTab.js');
+  const { i18nStore } = await import('../src/i18n/index.js');
+  const { document } = createMockDom();
+  const prevDoc = globalThis.document;
+  const prevLanguage = i18nStore.getState().language;
+  globalThis.document = document;
+  setI18nLanguage('zh-CN');
+  const tab = SettingsGeneralTab({});
+  t.after(() => {
+    tab.destroy();
+    globalThis.document = prevDoc;
+    setI18nLanguage(prevLanguage);
+  });
+  const status = { currentPluginVersion: '1.5.7', installMode: 'git', updateAvailable: false };
+  const versionSub = tab.el.querySelectorAll('.matrix-cell')[1].querySelector('.cell-sub');
+
+  tab.refs.renderCloudStatus({ ...status, lastSyncError: 'fetch failed' });
+  assert.equal(versionSub.textContent, '检查失败：fetch failed');
+  tab.refs.renderCloudStatus({ ...status, lastSyncError: null });
+  assert.equal(versionSub.textContent, '已是最新 (Git)');
+});
+
 test('SettingsStructureTab CLI statusLine controls stay hidden unless CLI is detected, render progress-bar previews without preset bloat, and support one-click restore', async () => {
   const { SettingsStructureTab } = await import('../src/views/settings/SettingsStructureTab.js');
   const { setI18nLanguage } = await import('../src/i18n/index.js');
@@ -6957,6 +7016,43 @@ test('SettingsStructureTab CLI statusLine controls stay hidden unless CLI is det
       .querySelectorAll('.cli-preview-slot.is-pill')
       .filter((el) => !el.hasAttribute('hidden'));
     assert.equal(pillSlots2.length, 5);
+    assert.equal(groupEl.querySelectorAll('.editable-slot-wrap').length, 0, 'CLI section uses pure-canvas controls without EditableSlotList');
+    const cliAddBtn = strTab.refs.cliAddSlot.el;
+    assert.equal(cliAddBtn.hasAttribute('hidden'), false, 'CLI dashed + add slot shown at 5/6');
+    cliAddBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
+    const cliMenuEl = strTab.refs.canvasMenu.el;
+    assert.equal(cliMenuEl.hasAttribute('hidden'), false, 'Clicking CLI dashed + opens CanvasSlotMenu');
+    const addTpsOpt = Array.from(cliMenuEl.querySelectorAll('.select-option')).find(
+      (el) => el.getAttribute('data-value') === 'tps'
+    );
+    assert.ok(addTpsOpt, 'Unused tps metric available in CLI add menu');
+    addTpsOpt.dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.deepEqual(savedPatches[savedPatches.length - 1]?.cliStatusLineSlots, [
+      'gemini_5h',
+      'gemini_weekly',
+      'claude_5h',
+      'claude_weekly',
+      'context',
+      'tps',
+    ]);
+    assert.equal(cliAddBtn.hasAttribute('hidden'), true, 'CLI dashed + add slot hides cleanly at max 6');
+    // Light-click CLI slot 0 ('gemini_5h') and pick existing 'tps' -> swaps positions in-place
+    previewEl.querySelectorAll('.cli-preview-slot')[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+    const swapTpsOpt = Array.from(cliMenuEl.querySelectorAll('.select-option')).find(
+      (el) => el.getAttribute('data-value') === 'tps'
+    );
+    assert.equal(swapTpsOpt?.classList.contains('is-swap-option'), true);
+    swapTpsOpt.dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 25));
+    assert.deepEqual(savedPatches[savedPatches.length - 1]?.cliStatusLineSlots, [
+      'tps',
+      'gemini_weekly',
+      'claude_5h',
+      'claude_weekly',
+      'context',
+      'gemini_5h',
+    ]);
 
     // 4. Turning CLI statusLine off collapses detail panel
     strTab.refs.renderSettings(

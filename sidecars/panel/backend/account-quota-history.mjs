@@ -22,6 +22,7 @@ const AQH_MAX_ACCOUNTS = 32;
 const AQH_MAX_POOLS_PER_ACCOUNT = 8;
 const AQH_MAX_POINTS_PER_POOL = 1600;
 const AQH_PERSIST_MIN_INTERVAL_MS = 5000;
+const AQH_RESET_DRIFT_PERSIST_MS = 30 * 60_000;
 const AQH_CHANGE_EPSILON_PCT = 0.05;
 const AQH_MAX_FLAT_MERGE_GAP_MS = 6 * 3600 * 1000;
 
@@ -89,26 +90,28 @@ function aqhDownsamplePoints(points, targetLen) {
   if (points.length <= targetLen) return points;
   const keepRecent = Math.floor(targetLen * 0.65);
   const oldEnd = points.length - keepRecent;
-  const oldQuota = Math.max(2, targetLen - keepRecent);
-  const stride = Math.max(2, Math.ceil(oldEnd / oldQuota));
-  const compacted = [];
-  for (let i = 0; i < oldEnd; i += stride) {
-    const sliceEnd = Math.min(oldEnd, i + stride);
-    let minPt = points[i];
-    let maxPt = points[i];
-    for (let j = i + 1; j < sliceEnd; j++) {
-      const p = points[j];
-      const v = p[1] ?? p[2] ?? 100;
-      if (v < (minPt[1] ?? minPt[2] ?? 100)) minPt = p;
-      if (v > (maxPt[1] ?? maxPt[2] ?? 0)) maxPt = p;
+  // Keep the oldest sample plus up to four extrema per chronological bucket.
+  const buckets = Math.floor((targetLen - keepRecent - 1) / 4);
+  const stride = Math.ceil((oldEnd - 1) / buckets);
+  const compacted = [points[0]];
+  for (let start = 1; start < oldEnd; start += stride) {
+    const end = Math.min(oldEnd, start + stride);
+    const indices = new Set();
+    for (const column of [1, 2]) {
+      let min = -1;
+      let max = -1;
+      for (let i = start; i < end; i++) {
+        const value = points[i][column];
+        if (value == null) continue;
+        if (min < 0 || value < points[min][column]) min = i;
+        if (max < 0 || value > points[max][column]) max = i;
+      }
+      if (min >= 0) {
+        indices.add(min);
+        indices.add(max);
+      }
     }
-    if (minPt === maxPt) {
-      compacted.push(minPt);
-    } else if (minPt[0] <= maxPt[0]) {
-      compacted.push(minPt, maxPt);
-    } else {
-      compacted.push(maxPt, minPt);
-    }
+    for (const i of [...indices].sort((a, b) => a - b)) compacted.push(points[i]);
   }
   for (let i = oldEnd; i < points.length; i++) {
     compacted.push(points[i]);
@@ -224,7 +227,7 @@ export function createAccountQuotaHistoryTracker({
                 reset5hMs: Number(pVal.reset5hMs) > 0 ? Math.floor(Number(pVal.reset5hMs)) : 0,
                 resetWeeklyMs:
                   Number(pVal.resetWeeklyMs) > 0 ? Math.floor(Number(pVal.resetWeeklyMs)) : 0,
-                points: cleanPts.slice(-AQH_MAX_POINTS_PER_POOL),
+                points: aqhDownsamplePoints(cleanPts, AQH_MAX_POINTS_PER_POOL),
               });
             }
           }
@@ -364,13 +367,16 @@ export function createAccountQuotaHistoryTracker({
       if (p?.poolLabel) poolEntry.label = String(p.poolLabel);
       const nextReset5h = parseIsoMs(p?.resetTime || p?.reset5h);
       const nextResetWk = parseIsoMs(p?.weeklyResetTime || p?.resetWeekly);
+      // Unused pools slide resetTime forward on every poll; defer small drifts until the next sample or flush.
       if (nextReset5h > 0 && nextReset5h !== poolEntry.reset5hMs) {
+        if (Math.abs(nextReset5h - poolEntry.reset5hMs) > AQH_RESET_DRIFT_PERSIST_MS) anyChanged = true;
+        else dirty = true;
         poolEntry.reset5hMs = nextReset5h;
-        anyChanged = true;
       }
       if (nextResetWk > 0 && nextResetWk !== poolEntry.resetWeeklyMs) {
+        if (Math.abs(nextResetWk - poolEntry.resetWeeklyMs) > AQH_RESET_DRIFT_PERSIST_MS) anyChanged = true;
+        else dirty = true;
         poolEntry.resetWeeklyMs = nextResetWk;
-        anyChanged = true;
       }
       if (aqhAppendPoint(poolEntry.points, tsMs, r5h, rWk)) {
         anyChanged = true;

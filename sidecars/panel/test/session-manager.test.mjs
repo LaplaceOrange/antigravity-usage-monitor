@@ -25,6 +25,7 @@ import {
 } from '../backend/proto-wire.mjs';
 import {
   classifyRunningClientsFromProcesses,
+  parsePosixPsSnapshots,
   SESSION_CLIENT_DEFS,
   sumVerifiedDirTreeBytes,
 } from '../backend/session-store.mjs';
@@ -208,6 +209,91 @@ test('classifyRunningClientsFromProcesses accurately separates desktop, cli, ide
     ]),
     { desktop: false, cli: true, ide_legacy: true }
   );
+});
+
+test('agy assigns the storage owner only for Hub arguments', () => {
+  const cli = { desktop: false, cli: true, ide_legacy: false };
+  const desktop = { desktop: true, cli: false, ide_legacy: false };
+  const ide = { desktop: false, cli: false, ide_legacy: true };
+  for (const [cmd, expected] of [
+    ['agy --print "explain --app_data_dir=antigravity"', cli],
+    ['agy -p explain --hub --app_data_dir=antigravity', cli],
+    ['agy --model gemini explain --hub --app_data_dir=antigravity', cli],
+    ['agy --hub-port 1010 --hub --app_data_dir=antigravity', desktop],
+    ['agy -- --hub --app_data_dir=antigravity', cli],
+    ['agy --hub --app_data_dir=antigravity', desktop],
+    ['agy --app_data_dir antigravity-cli --hub', cli],
+    ['"C:\\Program Files\\agy.exe" --hub --app_data_dir="C:\\Users\\Test User\\.gemini\\antigravity"', desktop],
+    ['agy --hub --app_data_dir "/Users/Test User/.gemini/antigravity-ide/"', ide],
+    ['agy --hub --app_data_dir=/Users/Test User/.gemini/antigravity --http-port=1010', desktop],
+  ]) {
+    assert.deepEqual(classifyRunningClientsFromProcesses([{ name: 'agy', cmd }]), expected, cmd);
+  }
+  const argv = ['agy', 'describe --hub --app_data_dir=antigravity'];
+  assert.deepEqual(classifyRunningClientsFromProcesses([{ name: 'agy', argv, cmd: argv.join(' ') }]), cli);
+});
+
+test('agy Hub behind an unknown value-taking flag is never reported as not running', () => {
+  const desktopAndCli = { desktop: true, cli: true, ide_legacy: false };
+  const ideAndCli = { desktop: false, cli: true, ide_legacy: true };
+  const cli = { desktop: false, cli: true, ide_legacy: false };
+  for (const [cmd, expected] of [
+    // Ambiguous token after an unknown flag: mark both Hub target and CLI running
+    ['agy --add-dir /Users/me/proj --hub --app_data_dir=antigravity', desktopAndCli],
+    ['agy --log-level debug --hub --app_data_dir antigravity-ide', ideAndCli],
+    ['agy --verbose explain --hub --app_data_dir=antigravity', desktopAndCli],
+    // No --hub, or Hub targeting CLI storage itself
+    ['agy --add-dir /Users/me/proj', cli],
+    ['agy --add-dir /Users/me/proj --hub --app_data_dir=antigravity-cli', cli],
+    // Leading positional argument is unambiguously a CLI prompt
+    ['agy explain --add-dir /Users/me/proj --hub --app_data_dir=antigravity', cli],
+  ]) {
+    assert.deepEqual(classifyRunningClientsFromProcesses([{ name: 'agy', cmd }]), expected, cmd);
+  }
+  const argv = ['agy', '--add-dir', '/x', '--hub', '--app_data_dir=antigravity'];
+  assert.deepEqual(
+    classifyRunningClientsFromProcesses([{ name: 'agy', argv, cmd: argv.join(' ') }]),
+    desktopAndCli
+  );
+});
+
+test('ps snapshots preserve the Hub deletion guard when option values contain spaces', () => {
+  const desktopAndCli = { desktop: true, cli: true, ide_legacy: false };
+  const cli = { desktop: false, cli: true, ide_legacy: false };
+  const exe = '/opt/Example App/bin/agy';
+  for (const [args, expected] of [
+    ['--add-dir /tmp/My Project Files --hub --app_data_dir=antigravity', desktopAndCli],
+    ['--add-dir=/tmp/My Project Files --hub --app_data_dir=antigravity', desktopAndCli],
+    ['--hub --app_data_dir=antigravity --add-dir=/tmp/My Project', { ...desktopAndCli, cli: false }],
+    ['--add-dir=/tmp/My Project -- --hub --app_data_dir=antigravity', cli],
+    ['--add-dir /tmp/My Project --print explain --hub --app_data_dir=antigravity', cli],
+    ['explain --hub --app_data_dir=antigravity', cli],
+  ]) {
+    const rows = parsePosixPsSnapshots(` 42 ${exe}\n`, ` 42 ${exe} ${args}\n`);
+    assert.deepEqual(classifyRunningClientsFromProcesses(rows), expected, args);
+  }
+});
+
+test('an older probe finishing late cannot replace a refreshed endpoint', async (t) => {
+  const geminiDir = mkdtempSync(join(tmpdir(), 'ag-endpoint-order-'));
+  t.after(() => {
+    clearOnlineDeleteEndpointCache();
+    rmSync(geminiDir, { recursive: true, force: true });
+  });
+  const daemon = join(geminiDir, 'antigravity', 'daemon');
+  mkdirSync(daemon, { recursive: true });
+  writeFileSync(join(daemon, 'hub_test.json'), JSON.stringify({ httpPort: 12345, csrfToken: 'test' }));
+  let finishFirst;
+  const firstResponse = new Promise((resolve) => { finishFirst = resolve; });
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response('{}'));
+  fetch.mock.mockImplementationOnce(() => firstResponse);
+  const older = resolveClientOnlineDeleteEndpoint('desktop', { geminiDir, forceRefresh: true });
+  const newer = await resolveClientOnlineDeleteEndpoint('desktop', { geminiDir, forceRefresh: true });
+  assert.equal(newer?.baseUrl, 'http://127.0.0.1:12345');
+  finishFirst(new Response('{}', { status: 503 }));
+  assert.equal(await older, null);
+  assert.deepEqual(await resolveClientOnlineDeleteEndpoint('desktop', { geminiDir }), newer);
+  assert.equal(fetch.mock.callCount(), 2);
 });
 
 test('three-client scan, /fork vs subagent, telemetry enrichment, and 3-tier message reader with step_index overwrite', () => {
@@ -2182,6 +2268,9 @@ test('SessionManagerCard reflects online deletion mode, generating/indexOnly gua
   const { document: doc } = createMockDom();
   globalThis.document = doc;
   globalThis.window = { document: doc };
+  const { i18nStore, setI18nLanguage } = await import('../src/i18n/index.js');
+  const prevLanguage = i18nStore.getState().language;
+  setI18nLanguage('en-US');
 
   try {
     const { SessionManagerCard } = await import('../src/components/settings/SessionManagerCard.js');
@@ -2320,6 +2409,7 @@ test('SessionManagerCard reflects online deletion mode, generating/indexOnly gua
 
     card.destroy();
   } finally {
+    setI18nLanguage(prevLanguage);
     globalThis.document = prevDoc;
     globalThis.window = prevWin;
   }

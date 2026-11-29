@@ -170,6 +170,15 @@ export const STANDALONE_LOCALE_COPY = Object.freeze({
     placeholder: 'Nhập khóa truy cập --token',
     submit: 'Xác minh & Mở trình giám sát',
   },
+  'ru-RU': {
+    htmlLang: 'ru-RU',
+    title: 'Монитор использования и скорости',
+    authTitle: 'Монитор использования и скорости · Проверка доступа',
+    desc: 'Для этого автономного монитора включена защита токеном доступа. Введите токен, чтобы продолжить.',
+    err: 'Неверный токен доступа. Проверьте и попробуйте снова.',
+    placeholder: 'Введите ключ доступа --token',
+    submit: 'Проверить и открыть монитор',
+  },
 });
 
 export function resolveStandaloneRequestLocale(req, settingsLanguage = 'auto') {

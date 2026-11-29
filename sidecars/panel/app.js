@@ -2,7 +2,7 @@
 'use strict';
 
 // --- shared/settings-normalization.mjs ---
-const { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, DEFAULT_ENABLE_SAFETY_MONITOR, normalizeEnableSafetyMonitor, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive } = (() => {
+const { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive } = (() => {
 const SUPPORTED_LOCALE_ENTRIES = Object.freeze([
 Object.freeze({
 locale: 'zh-CN',
@@ -44,6 +44,11 @@ Object.freeze({
 locale: 'vi-VN',
 nativeName: 'Tiếng Việt',
 prefixes: Object.freeze(['vi']),
+}),
+Object.freeze({
+locale: 'ru-RU',
+nativeName: 'Русский',
+prefixes: Object.freeze(['ru']),
 }),
 ]);
 const SUPPORTED_LOCALES = Object.freeze(
@@ -1042,18 +1047,6 @@ return true;
 }
 return Boolean(val);
 }
-const DEFAULT_ENABLE_SAFETY_MONITOR = false;
-
-function normalizeEnableSafetyMonitor(val){
-if(val === undefined || val === null || val === '')return DEFAULT_ENABLE_SAFETY_MONITOR;
-if(typeof val === 'string'){
-const lower = val.trim().toLowerCase();
-if(lower === 'false' || lower === '0' || lower === 'off')return false;
-if(lower === 'true' || lower === '1' || lower === 'on')return true;
-return DEFAULT_ENABLE_SAFETY_MONITOR;
-}
-return Boolean(val);
-}
 
 function normalizeDeveloperModeEnabled(val){
 return val === true;
@@ -1082,7 +1075,7 @@ return Boolean(
 isRiskyFeaturesGateOpen(settings)&& settings.accountSwitchRiskAccepted === true
 );
 }
-return { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, DEFAULT_ENABLE_SAFETY_MONITOR, normalizeEnableSafetyMonitor, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive };
+return { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive };
 })();
 
 // --- shared/currency-catalog.mjs ---
@@ -1097,6 +1090,7 @@ const LOCALE_DEFAULT_CURRENCY = Object.freeze({
 'ko-KR': 'KRW',
 'de-DE': 'EUR',
 'fr-FR': 'EUR',
+'ru-RU': 'USD',
 });
 const CURRENCY_CATALOG = Object.freeze({
 USD: Object.freeze({code: 'USD',symbol: '$',fallbackRate: 1,zeroDecimal: false}),
@@ -1285,8 +1279,9 @@ return '';
 }
 function formatCompactTokens(num){
 const n = Number(num || 0);
-if(n >= 1_000_000_000)return `${(n / 1_000_000_000).toFixed(2)}B`;
-if(n >= 1_000_000)return `${(n / 1_000_000).toFixed(1)}M`;
+
+if(n >= 999_950_000)return `${(n / 1_000_000_000).toFixed(2)}B`;
+if(n >= 999_950)return `${(n / 1_000_000).toFixed(1)}M`;
 if(n >= 1_000)return `${(n / 1_000).toFixed(1)}k`;
 return String(Math.round(n));
 }
@@ -1295,16 +1290,21 @@ if(costUsd == null || !Number.isFinite(Number(costUsd)))return '--';
 const val = Math.max(0,Number(costUsd));
 if(val === 0)return '$0.00';
 if(val < 0.001)return '<$0.001';
-if(val < 1)return `$${val.toFixed(3)}`;
-if(val < 100)return `$${val.toFixed(2)}`;
+if(val < 0.9995)return `$${val.toFixed(3)}`;
+if(val < 99.995)return `$${val.toFixed(2)}`;
 return `$${Math.round(val)}`;
 }
 function formatCompactCapsuleTtft(ttftSec){
 if(ttftSec == null || !Number.isFinite(Number(ttftSec))|| Number(ttftSec)< 0)return '--s';
 const val = Number(ttftSec);
-if(val < 1)return `${val.toFixed(2)}s`;
-if(val < 100)return `${val.toFixed(1)}s`;
+if(val < 0.995)return `${val.toFixed(2)}s`;
+if(val < 99.95)return `${val.toFixed(1)}s`;
 return `${Math.round(val)}s`;
+}
+function readPool5hRemainingPct(pool){
+if(!pool || typeof pool !== 'object')return null;
+const raw = pool.remainingPct;
+return raw != null && Number.isFinite(Number(raw))? Number(raw): null;
 }
 function readPoolWeeklyRemainingPct(pool){
 if(!pool || typeof pool !== 'object')return null;
@@ -1338,19 +1338,22 @@ const activePool = quotas.activePool || null;
 const weekly = quotas.weekly || null;
 if(slotKey === 'quota_auto'){
 const candidates =[];
-if(activePool && Number.isFinite(Number(activePool.remainingPct))){
-candidates.push(Number(activePool.remainingPct));
+const active5h = readPool5hRemainingPct(activePool);
+if(active5h != null){
+candidates.push(active5h);
 }
 const activeWk = readPoolWeeklyRemainingPct(activePool);
 if(activeWk != null){
 candidates.push(activeWk);
 }
-if(!candidates.length && weekly && Number.isFinite(Number(weekly.remainingPct))){
-candidates.push(Number(weekly.remainingPct));
+const legacyWeekly = readPool5hRemainingPct(weekly);
+if(!candidates.length && legacyWeekly != null){
+candidates.push(legacyWeekly);
 }
 if(!candidates.length && pools.length > 0){
 for(const p of pools){
-if(p && Number.isFinite(Number(p.remainingPct)))candidates.push(Number(p.remainingPct));
+const p5h = readPool5hRemainingPct(p);
+if(p5h != null)candidates.push(p5h);
 const pWk = readPoolWeeklyRemainingPct(p);
 if(pWk != null)candidates.push(pWk);
 }
@@ -2316,24 +2319,22 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'quota.legendReserved': '预占',
 'quota.safetyReviewTipSuffix': '含后台安全审查约 {pct}%',
 'safety.cardTitle': '后台安全审查',
-'safety.alert429Badge': '429 降级',
-'safety.alertBurstBadge': '重型突发',
-'safety.alertLimitBadge': '逼近水位',
-'safety.alert429Advice': '检测到预检 429 触发降级重型复审，建议暂缓高频并发工具调用或新开会话缩短轨迹。',
-'safety.alertBurstAdvice': '近 15 分钟频繁触发大轨迹重型复审，建议新开会话缩短上下文以减少额度损耗。',
-'safety.alertLimitAdvice': '5 小时内预检次数正逼近 4,400 水位，建议适当降低并发以避免触发 429 降级复审。',
-'safety.win5h': '5h',
-'safety.win24h': '24h',
-'safety.metricHiddenRatio': '隐藏请求占比',
-'safety.metricCallsSplit': '预检 / 重型复审',
-'safety.metricFlashLite': '一级预检 (Flash Lite)',
-'safety.metricHeavy': '二级重型复审 (Sonar)',
-'safety.metric429Fallback': '429 / 降级复审',
-'safety.metricEstTokens': '重型输入估算',
-'safety.falseAlarmSuffix': '误报 {pct}%',
-'safety.charsUnit': '字符',
-'safety.disclaimer': '次数、占比、字符量与阻塞时长为本地日志实测（未计入对话账本）；Token 区间按重型轨迹字符/4–字符/3 估算，不含审查系统提示词与缓存折扣。',
-'safety.emptyWindow': '当前时间窗口内暂未观测到后台安全审查日志记录。',
+'safety.alert429Badge': '429 限流降级',
+'safety.alertBurstBadge': '深度复审频繁',
+'safety.alertLimitBadge': '预检接近上限',
+'safety.scopeRetentionCap': '近 {days} 天日志',
+'safety.scopeRetentionCapTip': '本地安全审查日志最多保留近 {days} 天，当前展示所选范围内可观测记录。',
+'safety.metricShareTitle': '后台审查占比',
+'safety.legendNormal': '正常对话',
+'safety.legendPrecheck': '轻量预检',
+'safety.legendHeavy': '深度复审',
+'safety.legendPrecheckTip': 'Flash Lite 轻量预检 · 近 5h 已用 {used} / {cap} 参考水位',
+'safety.helpStatusMeta': '429 限流 {r429} 次 · 降级复审 {fb} 次',
+'safety.metricEstTokens': '深度复审估算',
+'safety.metricBlocked': '审查耗时',
+'safety.disclaimer': '次数、占比、字符量及耗时为本地日志实测（未计入对话账本）；Token 区间按重型轨迹字符/4–字符/3 估算，不含系统提示词及缓存折扣。',
+'safety.emptyWindow': '当前时间范围内暂未观测到后台安全审查记录。',
+'safety.emptyWindowCapped': '所选时间范围内暂未观测到后台安全审查记录（本地日志仅保留近 {days} 天）。',
 'quota.cycle5hTitle': '当前 5h 周期累计 ({pool})：{tok} Tokens · {cost} · {calls} 次调用',
 'quota.cycleWkCustomTitle': '本周自然周累计：{tok} Tokens · {cost} · {calls} 次调用',
 'quota.cycleWkPoolTitle': '当前周限周期累计 ({pool})：{tok} Tokens · {cost} · {calls} 次调用',
@@ -2550,6 +2551,21 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'steps.compactionAnomalyHint': '该步骤同时为系统自动压缩步骤',
 'steps.revertedStepTitle': '#{step} · 已回退',
 'steps.revertedDetailHint': '该步骤已在对话中撤销回退，实际消耗的 Token 和费用仍计入统计',
+'steps.safetyStepLightTitle': '第 {step} 步 · 轻量预检',
+'steps.safetyStepHeavyTitle': '第 {step} 步 · 深度复审',
+'steps.safetyBlockedSub': '耗时 {dur}',
+'steps.safetyBreakdownLabel': '审查构成',
+'steps.safetyLightCount': '轻量 ×{count}',
+'steps.safetyHeavyCount': '深度 ×{count}',
+'steps.safetyEstInputLabel': '复审估算',
+'steps.safetyTriggerLabel': '触发规则',
+'steps.safetyThrottleLabel': '限流 / 降级',
+'steps.safetyFallbackCount': '降级 ×{count}',
+'steps.safetyRuleShellOps': 'Shell 运算符',
+'steps.safetyRuleUnknownCmd': '非常规命令',
+'steps.safetyAmbiguousHint': '多会话并发时段，按时间窗估算关联',
+'steps.safetyAmbiguousShort': '并发时段估算',
+'steps.safetyInlineLabel': '后台安全审查',
 'steps.revertedAlsoHint': '该步骤已在对话中撤销回退（用量仍计入统计）',
 'steps.timingStepTitle': '#{step} · 耗时拆解',
 'steps.timingTotalSub': '总计 {sec}',
@@ -3025,7 +3041,6 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.hoverSection': '鼠标悬浮窗',
 'settings.str.hoverBadgeOff': '已关闭',
 'settings.str.hoverBadgeCount': '{count} 模块',
-'settings.str.hoverModulesLabel': '悬浮窗展示模块',
 'settings.str.hoverEmptyHint': '已关闭悬浮速览窗（点击胶囊仍可展开完整面板）',
 'settings.str.addHoverModule': '添加模块 ({count}/{max})',
 'settings.str.metricHeightLabel': '指标区高度',
@@ -3043,18 +3058,13 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.metricSizeTall': '大',
 'settings.str.metricResizeHandleAria': '调整指标卡片尺寸（小 / 中 / 宽 / 竖 / 大）',
 'settings.str.metricResizeHandleHint': '拖动切换 小 / 中 / 宽 / 竖 / 大 占格，点击快速循环切换',
-'settings.str.metricSizePillHint': '点击切换卡片尺寸（小 1×1 / 中 1/3 / 宽 2×1 / 竖 1×2 / 大 2×2）',
 'settings.str.hoverSyncOverviewLabel': '与实时监控同步',
-'settings.str.hoverMetricsLabel': '实时指标',
 'settings.str.hoverMetricsInactiveHint': '当前悬浮窗已移出「实时指标」模块，重新添加模块后即生效',
 'settings.str.metricOverflowTag': '超出网格',
 'settings.str.overviewSection': '实时监控布局',
 'settings.str.overviewBadge': '{modCount} 模块 · {metCount} 指标',
-'settings.str.overviewModulesLabel': '监控模块',
 'settings.str.addOverviewModule': '添加模块 ({count}/{max})',
-'settings.str.overviewMetricsLabel': '实时指标',
 'settings.str.overviewMetricsInactiveHint': '当前已移出「实时指标」模块，此配置将在悬浮窗启用或重新添加模块时生效',
-'settings.str.addOverviewMetric': '添加指标 ({count}/{max})',
 'settings.str.quotaDisplayModeLabel': '额度显示',
 'settings.str.quotaDisplayUsed': '已用',
 'settings.str.quotaDisplayRemaining': '剩余',
@@ -3064,17 +3074,32 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.stepAgentBadgeToggle': '主/子代理标识',
 'settings.str.stepSpeedColorToggle': '输出速度多色分级',
 'settings.str.stepFilterToolbarToggle': '搜索及诊断筛选栏',
+'settings.str.stepSafetyReviewToggle': '步序安全审查标记',
+'settings.str.stepSafetyReviewHint': '将受后台安全审查步序的首列文字以橙/红着色并支持悬停查看详情（仅本机生效，并发时段按时间窗估算）',
 'settings.str.stepTokenComboLabel': '自定义 Token 组合格式',
 'settings.str.stepTokenComboPlaceholder': '例如 context:new:cache 或 in:out:cache',
 'settings.str.stepTokenComboHint': '可用字段：context(上下文)、in/new(新输入)、out(输出)、cache(缓存)、think(思考)、reply(正文)、total(总计)，以 : 或 / 分隔（1~4 项）',
-'settings.str.stepsColsLabel': '「按步查看」显示列 (左 → 右，至少 2 列，可拖拽)',
 'settings.str.addStepCol': '添加字段 ({count}/{max})',
-'settings.slot.dragHint': '按住上下拖动调整顺序',
-'settings.slot.moveUp': '前移',
-'settings.slot.moveDown': '后移',
 'settings.slot.remove': '移除此项',
 'settings.slot.minReached': '至少保留 {min} 项',
-'settings.slot.alreadyAdded': '已添加',
+'settings.str.canvasSwapMeta': '互换',
+'settings.str.canvasClickSwitchHint': '轻点切换或移除',
+'settings.str.capsuleEditHint': '轻点切换或移除，按住左右拖动调序',
+'settings.str.moduleEditHint': '轻点切换或移除，按住上下拖动调序',
+'settings.str.metricEditHint': '轻点切换或移除，按住拖动调序',
+'settings.str.metricOrModuleEditHint': '轻点切换指标，左右拖指标、上下拖模块',
+'settings.str.stepColEditHint': '轻点切换或移除，按住左右拖动列头调序',
+'settings.str.canvasModuleMenuAria': '切换或移除此模块',
+'settings.str.canvasAddMetricAria': '添加实时指标',
+'settings.str.canvasSwitchMetricTitle': '切换指标',
+'settings.str.canvasAddCapsuleTitle': '添加胶囊指标',
+'settings.str.canvasAddCliTitle': '添加 CLI 指标',
+'settings.str.canvasAddMetricTitle': '添加实时指标',
+'settings.str.canvasSwitchModuleTitle': '切换模块',
+'settings.str.canvasAddModuleTitle': '添加模块',
+'settings.str.canvasSwitchColTitle': '切换列',
+'settings.str.canvasAddColTitle': '添加列',
+'settings.str.canvasOverflowChipHint': '点击互换进网格或移除',
 'settings.mock.sessionTitle': '重构鉴权中间件与会话缓存',
 'settings.mock.subRole': '接口审计',
 'settings.mock.turnPromptLatest': '排查并发刷新令牌时的竞态问题，补齐单元测试',
@@ -3084,13 +3109,13 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.oth.modelShort': '精简代号 (如 argon-4-high)',
 'settings.oth.modelUpstream': '原始模型 ID (如 gemini-3.8-flash-n)',
 'settings.oth.modelUpstreamCompact': '去前缀原始 ID (如 3.8-flash-n / sonnet-4-6 / 5.4-mini)',
-'settings.oth.hostTitle': '宿主启动与远端连接',
+'settings.oth.hostTitle': '运行设置',
 'settings.oth.autoLaunchLabel': '自动维护宿主启动参数',
 'settings.oth.autoLaunchDesc': '自动为 Antigravity Desktop 与 IDE 维护调试端口参数',
 'settings.oth.remoteSshLabel': 'IDE Remote-SSH 远端遥测',
 'settings.oth.remoteSshDesc': '自动识别 IDE Remote-SSH 窗口',
-'settings.oth.safetyMonitorLabel': '后台安全审查监测',
-'settings.oth.safetyMonitorDesc': '只读扫描本机日志中的后台安全审查请求，在用量统计页展示统计与异常提醒',
+'settings.oth.detectExternalQuotaLabel': '检测非自用额度',
+'settings.oth.detectExternalQuotaDesc': '检测同账号多设备或共享池的非本机额度消耗，并在可用额度进度条中以虚线分段标出（独享账号建议关闭）',
 'settings.oth.macWrapperLabel': 'macOS 受管启动器 (.app)',
 'settings.oth.macWrapperDesc': '当前已在 ~/Applications 下创建带参启动器，可在此随时一键清理',
 'settings.oth.macRemoveWrapperBtn': '移除 macOS 启动器',
@@ -3628,24 +3653,22 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "quota.legendReserved": "預佔",
 "quota.safetyReviewTipSuffix": "含背景安全審查約 {pct}%",
 "safety.cardTitle": "背景安全審查",
-"safety.alert429Badge": "429 降級",
-"safety.alertBurstBadge": "重型突發",
-"safety.alertLimitBadge": "逼近水位",
-"safety.alert429Advice": "偵測到預檢 429 觸發降級重型複審，建議暫緩高頻並發工具呼叫或另開新對話縮短軌跡。",
-"safety.alertBurstAdvice": "近 15 分鐘頻繁觸發大軌跡重型複審，建議另開新對話縮短上下文以降低額度耗損。",
-"safety.alertLimitAdvice": "5 小時內預檢次數逼近 4,400 水位，建議降低並發以避免觸發 429 降級複審。",
-"safety.win5h": "5h",
-"safety.win24h": "24h",
-"safety.metricHiddenRatio": "隱藏請求佔比",
-"safety.metricCallsSplit": "預檢 / 重型複審",
-"safety.metricFlashLite": "一級預檢 (Flash Lite)",
-"safety.metricHeavy": "二級重型複審 (Sonar)",
-"safety.metric429Fallback": "429 / 降級複審",
-"safety.metricEstTokens": "重型輸入估算",
-"safety.falseAlarmSuffix": "誤報 {pct}%",
-"safety.charsUnit": "字元",
-"safety.disclaimer": "次數、佔比、字元量與阻塞時長為本機日誌實測（未計入可見對話帳本）；Token 區間依重型軌跡字元/4–字元/3 估算，不含審查系統提示詞與快取折扣。",
-"safety.emptyWindow": "目前時間區間內尚未觀測到背景安全審查日誌紀錄。",
+"safety.alert429Badge": "429 限流降級",
+"safety.alertBurstBadge": "深度複審頻繁",
+"safety.alertLimitBadge": "預檢接近上限",
+"safety.scopeRetentionCap": "近 {days} 天日誌",
+"safety.scopeRetentionCapTip": "本機安全審查日誌最多保留近 {days} 天，目前顯示所選範圍內可觀測紀錄。",
+"safety.metricShareTitle": "背景審查佔比",
+"safety.legendNormal": "正常對話",
+"safety.legendPrecheck": "輕量預檢",
+"safety.legendHeavy": "深度複審",
+"safety.legendPrecheckTip": "Flash Lite 輕量預檢 · 近 5h 已用 {used} / {cap} 參考水位",
+"safety.helpStatusMeta": "429 限流 {r429} 次 · 降級複審 {fb} 次",
+"safety.metricEstTokens": "深度複審估算",
+"safety.metricBlocked": "審查耗時",
+"safety.disclaimer": "次數、佔比、字元量及耗時為本機日誌實測（未計入可見對話帳本）；Token 區間依重型軌跡字元/4–字元/3 估算，不含系統提示詞及快取折扣。",
+"safety.emptyWindow": "目前時間範圍內尚未觀測到背景安全審查紀錄。",
+"safety.emptyWindowCapped": "所選時間範圍內尚未觀測到背景安全審查紀錄（本機日誌僅保留近 {days} 天）。",
 "quota.cycle5hTitle": "目前 5h 週期累計 ({pool})：{tok} Tokens · {cost} · {calls} 次呼叫",
 "quota.cycleWkCustomTitle": "本自然週累計：{tok} Tokens · {cost} · {calls} 次呼叫",
 "quota.cycleWkPoolTitle": "目前週限週期累計 ({pool})：{tok} Tokens · {cost} · {calls} 次呼叫",
@@ -3859,6 +3882,21 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "steps.compactionAnomalyHint": "該步驟同時為系統自動壓縮步驟",
 "steps.revertedStepTitle": "#{step} · 已回退",
 "steps.revertedDetailHint": "該步驟已在對話中復原回退，實際消耗的 Token 與費用仍計入統計",
+"steps.safetyStepLightTitle": "第 {step} 步 · 輕量預檢",
+"steps.safetyStepHeavyTitle": "第 {step} 步 · 深度複審",
+"steps.safetyBlockedSub": "耗時 {dur}",
+"steps.safetyBreakdownLabel": "審查構成",
+"steps.safetyLightCount": "輕量 ×{count}",
+"steps.safetyHeavyCount": "深度 ×{count}",
+"steps.safetyEstInputLabel": "複審估算",
+"steps.safetyTriggerLabel": "觸發規則",
+"steps.safetyThrottleLabel": "限流 / 降級",
+"steps.safetyFallbackCount": "降級 ×{count}",
+"steps.safetyRuleShellOps": "Shell 運算子",
+"steps.safetyRuleUnknownCmd": "非常規指令",
+"steps.safetyAmbiguousHint": "多會話並發時段，按時間窗估算關聯",
+"steps.safetyAmbiguousShort": "並發時段估算",
+"steps.safetyInlineLabel": "背景安全審查",
 "steps.revertedAlsoHint": "該步驟已在對話中復原回退（用量仍計入統計）",
 "steps.timingStepTitle": "#{step} · 耗時拆解",
 "steps.timingTotalSub": "總計 {sec}",
@@ -4327,7 +4365,6 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.hoverSection": "滑鼠懸浮速覽",
 "settings.str.hoverBadgeOff": "已關閉",
 "settings.str.hoverBadgeCount": "{count} 模組",
-"settings.str.hoverModulesLabel": "懸浮窗顯示模組",
 "settings.str.hoverEmptyHint": "已關閉懸浮速覽（點擊膠囊仍可開啟完整面板）",
 "settings.str.addHoverModule": "新增模組 ({count}/{max})",
 "settings.str.metricHeightLabel": "指標區高度",
@@ -4345,18 +4382,13 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.metricSizeTall": "大",
 "settings.str.metricResizeHandleAria": "調整指標卡片尺寸（小 / 中 / 寬 / 豎 / 大）",
 "settings.str.metricResizeHandleHint": "拖曳切換 小 / 中 / 寬 / 豎 / 大 占格，點擊快速循環切換",
-"settings.str.metricSizePillHint": "點擊切換卡片尺寸（小 1×1 / 中 1/3 / 寬 2×1 / 豎 1×2 / 大 2×2）",
 "settings.str.hoverSyncOverviewLabel": "與即時監控同步",
-"settings.str.hoverMetricsLabel": "即時指標",
 "settings.str.hoverMetricsInactiveHint": "目前懸浮窗已隱藏「即時指標」模組，於下方重新新增模組後即可顯示",
 "settings.str.metricOverflowTag": "超出網格",
 "settings.str.overviewSection": "即時監控版面",
 "settings.str.overviewBadge": "{modCount} 模組 · {metCount} 指標",
-"settings.str.overviewModulesLabel": "監控模組",
 "settings.str.addOverviewModule": "新增模組 ({count}/{max})",
-"settings.str.overviewMetricsLabel": "即時指標",
 "settings.str.overviewMetricsInactiveHint": "目前已隱藏「即時指標」模組，此設定仍會套用至滑鼠懸浮速覽或於重新新增模組時生效",
-"settings.str.addOverviewMetric": "新增指標 ({count}/{max})",
 "settings.str.quotaDisplayModeLabel": "額度顯示",
 "settings.str.quotaDisplayUsed": "已用",
 "settings.str.quotaDisplayRemaining": "剩餘",
@@ -4366,17 +4398,32 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.stepAgentBadgeToggle": "主/子代理標記",
 "settings.str.stepSpeedColorToggle": "輸出速度多色分級",
 "settings.str.stepFilterToolbarToggle": "搜尋與篩選列",
+"settings.str.stepSafetyReviewToggle": "步序安全審查標記",
+"settings.str.stepSafetyReviewHint": "將受背景安全審查步序的首欄文字以橘/紅著色並支援懸停查看詳情（僅本機生效，並發時段按時間窗估算）",
 "settings.str.stepTokenComboLabel": "自訂 Token 組合格式",
 "settings.str.stepTokenComboPlaceholder": "例如 context:new:cache 或 in:out:cache",
 "settings.str.stepTokenComboHint": "可用欄位：context(上下文)、in/new(新輸入)、out(輸出)、cache(快取)、think(思考)、reply(內文)、total(總計)，以 : 或 / 分隔（1–4 項）",
-"settings.str.stepsColsLabel": "「按步檢視」顯示欄位 (左 → 右，至少 2 欄，可拖曳)",
 "settings.str.addStepCol": "新增欄位 ({count}/{max})",
-"settings.slot.dragHint": "按住上下拖曳調整順序",
-"settings.slot.moveUp": "前移",
-"settings.slot.moveDown": "後移",
 "settings.slot.remove": "移除此項",
 "settings.slot.minReached": "至少保留 {min} 項",
-"settings.slot.alreadyAdded": "已新增",
+"settings.str.canvasSwapMeta": "互換",
+"settings.str.canvasClickSwitchHint": "輕點切換或移除",
+"settings.str.capsuleEditHint": "輕點切換或移除，按住左右拖動調序",
+"settings.str.moduleEditHint": "輕點切換或移除，按住上下拖動調序",
+"settings.str.metricEditHint": "輕點切換或移除，按住拖動調序",
+"settings.str.metricOrModuleEditHint": "輕點切換指標，左右拖指標、上下拖模組",
+"settings.str.stepColEditHint": "輕點切換或移除，按住左右拖動欄頭調序",
+"settings.str.canvasModuleMenuAria": "切換或移除此模組",
+"settings.str.canvasAddMetricAria": "新增即時指標",
+"settings.str.canvasSwitchMetricTitle": "切換指標",
+"settings.str.canvasAddCapsuleTitle": "新增膠囊指標",
+"settings.str.canvasAddCliTitle": "新增 CLI 指標",
+"settings.str.canvasAddMetricTitle": "新增即時指標",
+"settings.str.canvasSwitchModuleTitle": "切換模組",
+"settings.str.canvasAddModuleTitle": "新增模組",
+"settings.str.canvasSwitchColTitle": "切換欄位",
+"settings.str.canvasAddColTitle": "新增欄位",
+"settings.str.canvasOverflowChipHint": "點擊互換進網格或移除",
 "settings.mock.sessionTitle": "重構驗證中介軟體與工作階段快取",
 "settings.mock.subRole": "API 稽核",
 "settings.mock.turnPromptLatest": "修復並行重新整理權杖時的競態條件並補齊單元測試",
@@ -4385,13 +4432,13 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.oth.modelShort": "精簡代號 (如 argon-4-high)",
 "settings.oth.modelUpstream": "原始模型 ID (如 gemini-3.8-flash-n)",
 "settings.oth.modelUpstreamCompact": "去前綴原始 ID (隱藏 gemini- / claude- / gpt-)",
-"settings.oth.hostTitle": "宿主啟動與遠端 SSH 連線",
+"settings.oth.hostTitle": "執行設定",
 "settings.oth.autoLaunchLabel": "自動維護宿主啟動參數",
 "settings.oth.autoLaunchDesc": "自動為 Antigravity Desktop 與 IDE 維護偵錯連接埠參數",
 "settings.oth.remoteSshLabel": "IDE Remote-SSH 遠端遙測",
 "settings.oth.remoteSshDesc": "自動辨識 IDE Remote-SSH 視窗",
-"settings.oth.safetyMonitorLabel": "背景安全審查監測",
-"settings.oth.safetyMonitorDesc": "唯讀掃描本機日誌中的背景安全審查請求，於用量統計頁顯示統計與異常提醒",
+"settings.oth.detectExternalQuotaLabel": "偵測非自用額度",
+"settings.oth.detectExternalQuotaDesc": "偵測同帳號多裝置或共享池的非本機額度消耗，並在可用額度進度條中以虛線分段標示（獨享帳號建議關閉）",
 "settings.oth.macWrapperLabel": "macOS 受管啟動器 (.app)",
 "settings.oth.macWrapperDesc": "目前已於 ~/Applications 下安裝受管偵錯連接埠啟動器，可隨時在此一鍵移除",
 "settings.oth.macRemoveWrapperBtn": "移除 macOS 啟動器",
@@ -4938,21 +4985,19 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'safety.alert429Badge': '429 Fallback',
 'safety.alertBurstBadge': 'Heavy Burst',
 'safety.alertLimitBadge': 'Near 5h Cap',
-'safety.alert429Advice': 'Flash Lite 429 triggered heavy fallback reviews. Slow down concurrent tool calls or start a fresh conversation.',
-'safety.alertBurstAdvice': 'Frequent large-trajectory heavy reviews in the last 15m. Start a fresh conversation to shorten context.',
-'safety.alertLimitAdvice': '5h Flash Lite pre-checks are approaching the ~4,400 ceiling. Lower concurrency to avoid 429 fallback.',
-'safety.win5h': '5h',
-'safety.win24h': '24h',
-'safety.metricHiddenRatio': 'Hidden Call Share',
-'safety.metricCallsSplit': 'Pre-check / Heavy',
-'safety.metricFlashLite': 'Pre-check (Flash Lite)',
-'safety.metricHeavy': 'Heavy Review (Sonar)',
-'safety.metric429Fallback': '429 / Fallbacks',
+'safety.scopeRetentionCap': 'Last {days}d logs',
+'safety.scopeRetentionCapTip': 'Local safety review logs retain up to {days} days; showing available entries within this range.',
+'safety.metricShareTitle': 'Background Review Share',
+'safety.legendNormal': 'Normal',
+'safety.legendPrecheck': 'Pre-check',
+'safety.legendHeavy': 'Heavy Review',
+'safety.legendPrecheckTip': 'Flash Lite pre-check · 5h usage {used} / {cap} ref cap',
+'safety.helpStatusMeta': '429 throttles: {r429} · Fallbacks: {fb}',
 'safety.metricEstTokens': 'Est. Heavy Input',
-'safety.falseAlarmSuffix': '{pct}% false',
-'safety.charsUnit': 'chars',
-'safety.disclaimer': 'Counts, share, chars, and blocked time are exact local log observations (excluded from visible ledger); token range is estimated as chars/4–chars/3 excluding monitor prompts and cache discounts.',
-'safety.emptyWindow': 'No background safety review log entries observed in this window.',
+'safety.metricBlocked': 'Review Time',
+'safety.disclaimer': 'Counts, share, chars, and duration are exact local log observations (excluded from visible ledger); token range is estimated as chars/4–chars/3 excluding monitor prompts and cache discounts.',
+'safety.emptyWindow': 'No background safety reviews observed in this time range.',
+'safety.emptyWindowCapped': 'No background safety reviews observed in this range (local logs retain up to {days} days).',
 'quota.cycle5hTitle': 'Current 5h cycle ({pool}): {tok} Tokens · {cost} · {calls} calls',
 'quota.cycleWkCustomTitle': 'Current calendar week: {tok} Tokens · {cost} · {calls} calls',
 'quota.cycleWkPoolTitle': 'Current weekly cycle ({pool}): {tok} Tokens · {cost} · {calls} calls',
@@ -5169,6 +5214,21 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'steps.compactionAnomalyHint': 'This step is also an auto-compaction step',
 'steps.revertedStepTitle': '#{step} · Reverted',
 'steps.revertedDetailHint': 'Reverted via conversation undo; consumed tokens and cost remain in usage totals',
+'steps.safetyStepLightTitle': 'Step #{step} · Light Pre-check',
+'steps.safetyStepHeavyTitle': 'Step #{step} · Deep Review',
+'steps.safetyBlockedSub': 'Blocked {dur}',
+'steps.safetyBreakdownLabel': 'Reviews',
+'steps.safetyLightCount': 'Light ×{count}',
+'steps.safetyHeavyCount': 'Deep ×{count}',
+'steps.safetyEstInputLabel': 'Est. input',
+'steps.safetyTriggerLabel': 'Trigger',
+'steps.safetyThrottleLabel': '429 / Fallback',
+'steps.safetyFallbackCount': 'Fallback ×{count}',
+'steps.safetyRuleShellOps': 'Shell operators',
+'steps.safetyRuleUnknownCmd': 'Unknown command',
+'steps.safetyAmbiguousHint': 'Estimated by time window during concurrent sessions',
+'steps.safetyAmbiguousShort': 'Concurrent est.',
+'steps.safetyInlineLabel': 'Safety review',
 'steps.revertedAlsoHint': 'This step was reverted via conversation undo (usage retained in totals)',
 'steps.timingStepTitle': '#{step} · Timing Breakdown',
 'steps.timingTotalSub': 'Total {sec}',
@@ -5644,7 +5704,6 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.str.hoverSection': 'Hover Quick-View',
 'settings.str.hoverBadgeOff': 'Off',
 'settings.str.hoverBadgeCount': '{count} modules',
-'settings.str.hoverModulesLabel': 'Hover Popup Modules',
 'settings.str.hoverEmptyHint': 'Hover quick-view disabled (click capsule to open full panel)',
 'settings.str.addHoverModule': 'Add Module ({count}/{max})',
 'settings.str.metricHeightLabel': 'Metrics Height',
@@ -5662,18 +5721,13 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.str.metricSizeTall': 'L',
 'settings.str.metricResizeHandleAria': 'Resize metric card (S / M / W / V / L)',
 'settings.str.metricResizeHandleHint': 'Drag to snap between 1×1 / 1/3 / 2×1 / 1×2 / 2×2 grid sizes, or click to cycle',
-'settings.str.metricSizePillHint': 'Click to cycle card size (1×1 / 1/3 / 2×1 / 1×2 / 2×2)',
 'settings.str.hoverSyncOverviewLabel': 'Sync with Live Overview',
-'settings.str.hoverMetricsLabel': 'Live Metrics',
-'settings.str.hoverMetricsInactiveHint': '"Live Metrics" is hidden in Hover modules; add it below to display',
+'settings.str.hoverMetricsInactiveHint': '"Live Metrics" is hidden in Hover modules; add it in the preview to display',
 'settings.str.metricOverflowTag': 'Grid overflow',
 'settings.str.overviewSection': 'Live Overview Layout',
 'settings.str.overviewBadge': '{modCount} mod · {metCount} cells',
-'settings.str.overviewModulesLabel': 'Overview Modules',
 'settings.str.addOverviewModule': 'Add Module ({count}/{max})',
-'settings.str.overviewMetricsLabel': 'Live Metrics',
 'settings.str.overviewMetricsInactiveHint': '"Live Metrics" is hidden here; these cells still apply to Hover Quick-View or when re-added',
-'settings.str.addOverviewMetric': 'Add Metric ({count}/{max})',
 'settings.str.quotaDisplayModeLabel': 'Quota Display',
 'settings.str.quotaDisplayUsed': 'Used',
 'settings.str.quotaDisplayRemaining': 'Remaining',
@@ -5683,17 +5737,32 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.str.stepAgentBadgeToggle': 'Main/Sub Agent Badge',
 'settings.str.stepSpeedColorToggle': 'Speed Multi-Color',
 'settings.str.stepFilterToolbarToggle': 'Search & Filter Bar',
+'settings.str.stepSafetyReviewToggle': 'Safety Review Markers',
+'settings.str.stepSafetyReviewHint': 'Color the first column orange/red on reviewed steps with hover details (local only; time-window matched during concurrency)',
 'settings.str.stepTokenComboLabel': 'Custom Token Combo Format',
 'settings.str.stepTokenComboPlaceholder': 'e.g. context:new:cache or in:out:cache',
 'settings.str.stepTokenComboHint': 'Tokens: context, in/new, out, cache, think, reply, total — separated by : or / (1–4 items)',
-'settings.str.stepsColsLabel': '"Steps" Visible Columns (Left → Right, min 2, draggable)',
 'settings.str.addStepCol': 'Add Column ({count}/{max})',
-'settings.slot.dragHint': 'Drag up or down to reorder',
-'settings.slot.moveUp': 'Move earlier',
-'settings.slot.moveDown': 'Move later',
 'settings.slot.remove': 'Remove item',
 'settings.slot.minReached': 'Keep at least {min}',
-'settings.slot.alreadyAdded': 'Added',
+'settings.str.canvasSwapMeta': 'Swap',
+'settings.str.canvasClickSwitchHint': 'Click to switch or remove',
+'settings.str.capsuleEditHint': 'Click to switch or remove, drag to reorder',
+'settings.str.moduleEditHint': 'Click to switch or remove, drag up or down to reorder',
+'settings.str.metricEditHint': 'Click to switch or remove, drag to reorder',
+'settings.str.metricOrModuleEditHint': 'Click to switch metric; drag horizontally for metrics or vertically for modules',
+'settings.str.stepColEditHint': 'Click to switch or remove, drag header to reorder',
+'settings.str.canvasModuleMenuAria': 'Switch or remove module',
+'settings.str.canvasAddMetricAria': 'Add live metric',
+'settings.str.canvasSwitchMetricTitle': 'Switch Metric',
+'settings.str.canvasAddCapsuleTitle': 'Add Capsule Metric',
+'settings.str.canvasAddCliTitle': 'Add CLI Metric',
+'settings.str.canvasAddMetricTitle': 'Add Live Metric',
+'settings.str.canvasSwitchModuleTitle': 'Switch Module',
+'settings.str.canvasAddModuleTitle': 'Add Module',
+'settings.str.canvasSwitchColTitle': 'Switch Column',
+'settings.str.canvasAddColTitle': 'Add Column',
+'settings.str.canvasOverflowChipHint': 'Click to swap into grid or remove',
 'settings.mock.sessionTitle': 'Refactor Auth Middleware & Session Cache',
 'settings.mock.subRole': 'API Audit',
 'settings.mock.turnPromptLatest': 'Fix token refresh race condition under concurrent requests and add tests',
@@ -5703,13 +5772,13 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.oth.modelShort': 'Short Alias (e.g. argon-4-high)',
 'settings.oth.modelUpstream': 'Raw Upstream ID (e.g. gemini-3.8-flash-n)',
 'settings.oth.modelUpstreamCompact': 'Trimmed Raw ID (hide gemini- / claude- / gpt-)',
-'settings.oth.hostTitle': 'Host Launch & Remote SSH',
+'settings.oth.hostTitle': 'Runtime Settings',
 'settings.oth.autoLaunchLabel': 'Auto-Maintain Host Launch Flags',
 'settings.oth.autoLaunchDesc': 'Automatically maintain debug-port flags for Antigravity Desktop and IDE',
 'settings.oth.remoteSshLabel': 'IDE Remote-SSH Telemetry',
 'settings.oth.remoteSshDesc': 'Automatically detect IDE Remote-SSH windows',
-'settings.oth.safetyMonitorLabel': 'Background Safety Review Monitor',
-'settings.oth.safetyMonitorDesc': 'Read-only scan of local logs for hidden safety review calls shown in the Usage tab',
+'settings.oth.detectExternalQuotaLabel': 'Detect Non-Self Quota Usage',
+'settings.oth.detectExternalQuotaDesc': 'Detect quota consumption from other devices or shared pools on the same account and highlight it with a dashed bar segment (leave off for solo accounts)',
 'settings.oth.macWrapperLabel': 'Managed macOS Launcher (.app)',
 'settings.oth.macWrapperDesc': 'A managed debug-port launcher is currently installed in ~/Applications and can be removed anytime',
 'settings.oth.macRemoveWrapperBtn': 'Remove macOS Launcher',
@@ -6248,23 +6317,21 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "quota.safetyReviewTipSuffix": "安全審査 約{pct}% 含む",
 "safety.cardTitle": "背景安全審査",
 "safety.alert429Badge": "429 フォールバック",
-"safety.alertBurstBadge": "重審査急増",
+"safety.alertBurstBadge": "詳細審査急増",
 "safety.alertLimitBadge": "5h 上限接近",
-"safety.alert429Advice": "429 により重審査へフォールバックが発生しました。並列ツール実行を抑えるか新しい会話を開始してください。",
-"safety.alertBurstAdvice": "直近 15 分で大コンテキストの重審査が多発しています。新しい会話で履歴を短縮してください。",
-"safety.alertLimitAdvice": "5 時間の事前審査が約 4,400 回の上限に近づいています。429 回避のため並列数を下げてください。",
-"safety.win5h": "5h",
-"safety.win24h": "24h",
-"safety.metricHiddenRatio": "隠しリクエスト比率",
-"safety.metricCallsSplit": "事前 / 重審査",
-"safety.metricFlashLite": "事前審査 (Flash Lite)",
-"safety.metricHeavy": "重審査 (Sonar)",
-"safety.metric429Fallback": "429 / フォールバック",
-"safety.metricEstTokens": "重審査入力推定",
-"safety.falseAlarmSuffix": "誤検知 {pct}%",
-"safety.charsUnit": "文字",
+"safety.scopeRetentionCap": "直近 {days} 日ログ",
+"safety.scopeRetentionCapTip": "ローカル安全審査ログは最大 {days} 日間保持されます。選択範囲内の取得済み記録を表示しています。",
+"safety.metricShareTitle": "背景審査の割合",
+"safety.legendNormal": "通常会話",
+"safety.legendPrecheck": "軽量事前審査",
+"safety.legendHeavy": "詳細審査",
+"safety.legendPrecheckTip": "Flash Lite 事前審査 · 直近 5h 使用 {used} / {cap}",
+"safety.helpStatusMeta": "429 制限 {r429} 回 · フォールバック {fb} 回",
+"safety.metricEstTokens": "詳細審査入力推定",
+"safety.metricBlocked": "審査待機時間",
 "safety.disclaimer": "回数・比率・文字数・待機時間はローカルログ実測値です（可視会話台帳外）。トークン範囲は文字数/4〜文字数/3 の推定値（システムプロンプト・キャッシュ割引除く）。",
-"safety.emptyWindow": "この期間内に背景安全審査のログは検出されていません。",
+"safety.emptyWindow": "この期間内に背景安全審査の記録は検出されていません。",
+"safety.emptyWindowCapped": "選択期間内に背景安全審査の記録はありません（ローカルログ保持上限 {days} 日）。",
 "quota.cycle5hTitle": "現在の 5h サイクル ({pool})：{tok} トークン · {cost} · {calls} 回",
 "quota.cycleWkCustomTitle": "今週の暦週合計：{tok} トークン · {cost} · {calls} 回",
 "quota.cycleWkPoolTitle": "現在の週間サイクル ({pool})：{tok} トークン · {cost} · {calls} 回",
@@ -6478,6 +6545,21 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "steps.compactionAnomalyHint": "このステップは自動圧縮ステップでもあります",
 "steps.revertedStepTitle": "#{step} · 巻き戻し済み",
 "steps.revertedDetailHint": "会話の取り消しで巻き戻されましたが、消費したトークンと費用は集計に残ります",
+"steps.safetyStepLightTitle": "ステップ #{step} · 軽量プレチェック",
+"steps.safetyStepHeavyTitle": "ステップ #{step} · 詳細レビュー",
+"steps.safetyBlockedSub": "所要 {dur}",
+"steps.safetyBreakdownLabel": "審査内訳",
+"steps.safetyLightCount": "軽量 ×{count}",
+"steps.safetyHeavyCount": "詳細 ×{count}",
+"steps.safetyEstInputLabel": "入力推定",
+"steps.safetyTriggerLabel": "トリガー規則",
+"steps.safetyThrottleLabel": "429 / フォールバック",
+"steps.safetyFallbackCount": "フォールバック ×{count}",
+"steps.safetyRuleShellOps": "Shell 演算子",
+"steps.safetyRuleUnknownCmd": "未登録コマンド",
+"steps.safetyAmbiguousHint": "複数セッション並行時のため時間枠で推定紐付け",
+"steps.safetyAmbiguousShort": "並行時推定",
+"steps.safetyInlineLabel": "バックグラウンド安全審査",
 "steps.revertedAlsoHint": "このステップは取り消しで巻き戻されました（使用量は集計に含まれます）",
 "steps.timingStepTitle": "#{step} · 所要時間内訳",
 "steps.timingTotalSub": "合計 {sec}",
@@ -6946,7 +7028,6 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.hoverSection": "ホバークイック表示",
 "settings.str.hoverBadgeOff": "オフ",
 "settings.str.hoverBadgeCount": "{count} モジュール",
-"settings.str.hoverModulesLabel": "ホバー表示モジュール",
 "settings.str.hoverEmptyHint": "ホバークイック表示は無効です（カプセルクリックで全パネルを開けます）",
 "settings.str.addHoverModule": "モジュール追加 ({count}/{max})",
 "settings.str.metricHeightLabel": "指標エリアの高さ",
@@ -6964,18 +7045,13 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.metricSizeTall": "大",
 "settings.str.metricResizeHandleAria": "指標カードサイズを変更（小 / 中 / 横長 / 縦長 / 大）",
 "settings.str.metricResizeHandleHint": "ドラッグで 1×1 / 1/3 / 2×1 / 1×2 / 2×2 にスナップ、クリックで順番に切替",
-"settings.str.metricSizePillHint": "クリックでカードサイズを切替（1×1 / 1/3 / 2×1 / 1×2 / 2×2）",
 "settings.str.hoverSyncOverviewLabel": "ライブ配置と同期",
-"settings.str.hoverMetricsLabel": "ライブ指標",
 "settings.str.hoverMetricsInactiveHint": "「ライブ指標」はホバーモジュールから外れています。下から追加すると表示されます",
 "settings.str.metricOverflowTag": "グリッド超過",
 "settings.str.overviewSection": "ライブ画面レイアウト",
 "settings.str.overviewBadge": "{modCount} モジュール · {metCount} 指標",
-"settings.str.overviewModulesLabel": "表示モジュール",
 "settings.str.addOverviewModule": "モジュール追加 ({count}/{max})",
-"settings.str.overviewMetricsLabel": "ライブ指標",
 "settings.str.overviewMetricsInactiveHint": "「ライブ指標」は現在非表示ですが、ホバー表示や再追加時にこの設定が使われます",
-"settings.str.addOverviewMetric": "指標追加 ({count}/{max})",
 "settings.str.quotaDisplayModeLabel": "クォータ表示",
 "settings.str.quotaDisplayUsed": "使用済み",
 "settings.str.quotaDisplayRemaining": "残り",
@@ -6985,17 +7061,32 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.stepAgentBadgeToggle": "メイン/サブ識別バッジ",
 "settings.str.stepSpeedColorToggle": "速度の多段階カラー表示",
 "settings.str.stepFilterToolbarToggle": "検索・診断フィルタバー",
+"settings.str.stepSafetyReviewToggle": "安全審査マーカー",
+"settings.str.stepSafetyReviewHint": "審査対象のステップ先頭列をオレンジ/赤で色分けしホバー詳細を表示（ローカルのみ・並行時は時間枠で推定）",
 "settings.str.stepTokenComboLabel": "カスタムトークン複合形式",
 "settings.str.stepTokenComboPlaceholder": "例: context:new:cache または in:out:cache",
 "settings.str.stepTokenComboHint": "項目：context, in/new, out, cache, think, reply, total を : または / で区切り（1〜4 項目）",
-"settings.str.stepsColsLabel": "「ステップ別」表示列（左 → 右、最低 2 列、ドラッグ可）",
 "settings.str.addStepCol": "列を追加 ({count}/{max})",
-"settings.slot.dragHint": "上下にドラッグして並び替え",
-"settings.slot.moveUp": "前へ移動",
-"settings.slot.moveDown": "後へ移動",
 "settings.slot.remove": "項目を削除",
 "settings.slot.minReached": "最低 {min} 項目必要です",
-"settings.slot.alreadyAdded": "追加済み",
+"settings.str.canvasSwapMeta": "入替",
+"settings.str.canvasClickSwitchHint": "クリックで切替・削除",
+"settings.str.capsuleEditHint": "クリックで切替・削除、左右ドラッグで並替",
+"settings.str.moduleEditHint": "クリックで切替・削除、上下ドラッグで並替",
+"settings.str.metricEditHint": "クリックで切替・削除、ドラッグで並替",
+"settings.str.metricOrModuleEditHint": "クリックで指標切替、左右ドラッグで指標・上下ドラッグでモジュール移動",
+"settings.str.stepColEditHint": "クリックで切替・削除、ヘッダーを左右ドラッグで並替",
+"settings.str.canvasModuleMenuAria": "モジュールの切替・削除",
+"settings.str.canvasAddMetricAria": "指標を追加",
+"settings.str.canvasSwitchMetricTitle": "指標を切替",
+"settings.str.canvasAddCapsuleTitle": "カプセル指標を追加",
+"settings.str.canvasAddCliTitle": "CLI 指標を追加",
+"settings.str.canvasAddMetricTitle": "リアルタイム指標を追加",
+"settings.str.canvasSwitchModuleTitle": "モジュールを切替",
+"settings.str.canvasAddModuleTitle": "モジュールを追加",
+"settings.str.canvasSwitchColTitle": "列を切替",
+"settings.str.canvasAddColTitle": "列を追加",
+"settings.str.canvasOverflowChipHint": "クリックでグリッドと入替または削除",
 "settings.mock.sessionTitle": "認証ミドルウェアとセッションキャッシュのリファクタ",
 "settings.mock.subRole": "API 監査",
 "settings.mock.turnPromptLatest": "並列リクエスト時のトークン更新競合を修正し単体テストを追加",
@@ -7004,13 +7095,13 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.oth.modelShort": "短縮エイリアス (例: argon-4-high)",
 "settings.oth.modelUpstream": "元のモデル ID (例: gemini-3.8-flash-n)",
 "settings.oth.modelUpstreamCompact": "接頭辞省略 ID (gemini- / claude- / gpt- を省略)",
-"settings.oth.hostTitle": "ホスト起動と Remote-SSH",
+"settings.oth.hostTitle": "実行設定",
 "settings.oth.autoLaunchLabel": "ホスト起動引数を自動管理",
 "settings.oth.autoLaunchDesc": "Antigravity Desktop と IDE のデバッグポート引数を自動管理します",
 "settings.oth.remoteSshLabel": "IDE Remote-SSH リモート計測",
 "settings.oth.remoteSshDesc": "IDE Remote-SSH ウィンドウを自動検出します",
-"settings.oth.safetyMonitorLabel": "背景安全審査モニター",
-"settings.oth.safetyMonitorDesc": "ローカルログから背景安全審査リクエストを読み取り専用で監視し、使用量タブに集計と警告を表示します",
+"settings.oth.detectExternalQuotaLabel": "非自用クォータ消費を検出",
+"settings.oth.detectExternalQuotaDesc": "同一アカウントの別端末や共有プールによる非ローカル消費を検出し、クォータバーに破線セグメントで表示します（個人利用時はオフ推奨）",
 "settings.oth.macWrapperLabel": "管理下の macOS ランチャー (.app)",
 "settings.oth.macWrapperDesc": "~/Applications にデバッグポート付きランチャーが作成済みです。いつでも削除できます",
 "settings.oth.macRemoveWrapperBtn": "macOS ランチャーを削除",
@@ -7545,23 +7636,21 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "quota.safetyReviewTipSuffix": "안전 심사 약 {pct}% 포함",
 "safety.cardTitle": "백그라운드 안전 심사",
 "safety.alert429Badge": "429 폴백",
-"safety.alertBurstBadge": "정밀 급증",
+"safety.alertBurstBadge": "정밀 심사 급증",
 "safety.alertLimitBadge": "5h 한도 임박",
-"safety.alert429Advice": "사전 심사 429로 인해 정밀 심사로 폴백되었습니다. 동시 도구 호출을 줄이거나 새 대화를 시작하세요.",
-"safety.alertBurstAdvice": "최근 15분간 대용량 정밀 심사가 잦습니다. 컨텍스트를 줄이기 위해 새 대화를 권장합니다.",
-"safety.alertLimitAdvice": "5시간 사전 심사가 약 4,400회 한도에 가까워지고 있습니다. 429 방지를 위해 동시 실행을 낮추세요.",
-"safety.win5h": "5h",
-"safety.win24h": "24h",
-"safety.metricHiddenRatio": "숨겨진 요청 비율",
-"safety.metricCallsSplit": "사전 / 정밀 심사",
-"safety.metricFlashLite": "사전 심사 (Flash Lite)",
-"safety.metricHeavy": "정밀 심사 (Sonar)",
-"safety.metric429Fallback": "429 / 폴백",
+"safety.scopeRetentionCap": "최근 {days}일 로그",
+"safety.scopeRetentionCapTip": "로컬 안전 심사 로그는 최대 {days}일간 보관됩니다. 선택한 범위 내 기록만 표시합니다.",
+"safety.metricShareTitle": "백그라운드 심사 비중",
+"safety.legendNormal": "일반 대화",
+"safety.legendPrecheck": "경량 사전 심사",
+"safety.legendHeavy": "정밀 심사",
+"safety.legendPrecheckTip": "Flash Lite 사전 심사 · 최근 5h {used} / {cap}",
+"safety.helpStatusMeta": "429 제한 {r429}회 · 폴백 {fb}회",
 "safety.metricEstTokens": "정밀 입력 추정",
-"safety.falseAlarmSuffix": "오탐 {pct}%",
-"safety.charsUnit": "자",
-"safety.disclaimer": "횟수, 비율, 문자 수 및 지연 시간은 로컬 로그 실측값입니다(가시 대화 원장 미포함). 토큰 범위는 문자/4~문자/3 추정치이며 시스템 프롬프트와 캐시 할인은 제외됩니다.",
-"safety.emptyWindow": "이 기간 내 백그라운드 안전 심사 로그가 감지되지 않았습니다.",
+"safety.metricBlocked": "심사 소요 시간",
+"safety.disclaimer": "횟수, 비율, 문자 수 및 소요 시간은 로컬 로그 실측값입니다(가시 대화 원장 미포함). 토큰 범위는 문자/4~문자/3 추정치이며 시스템 프롬프트와 캐시 할인은 제외됩니다.",
+"safety.emptyWindow": "이 기간 내 백그라운드 안전 심사 기록이 감지되지 않았습니다.",
+"safety.emptyWindowCapped": "선택한 기간 내 백그라운드 안전 심사 기록이 없습니다(로컬 로그는 최근 {days}일 보관).",
 "quota.cycle5hTitle": "현재 5시간 주기 ({pool}): {tok} 토큰 · {cost} · {calls}회 호출",
 "quota.cycleWkCustomTitle": "이번 주 (달력 기준): {tok} 토큰 · {cost} · {calls}회 호출",
 "quota.cycleWkPoolTitle": "현재 주간 주기 ({pool}): {tok} 토큰 · {cost} · {calls}회 호출",
@@ -7775,6 +7864,21 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "steps.compactionAnomalyHint": "이 단계는 자동 컨텍스트 압축 단계이기도 합니다",
 "steps.revertedStepTitle": "#{step} · 되돌림됨",
 "steps.revertedDetailHint": "대화 실행 취소로 되돌려졌으며 소비된 토큰과 비용은 합계에 유지됩니다",
+"steps.safetyStepLightTitle": "단계 #{step} · 경량 사전검사",
+"steps.safetyStepHeavyTitle": "단계 #{step} · 심층 검토",
+"steps.safetyBlockedSub": "소요 {dur}",
+"steps.safetyBreakdownLabel": "검토 구성",
+"steps.safetyLightCount": "경량 ×{count}",
+"steps.safetyHeavyCount": "심층 ×{count}",
+"steps.safetyEstInputLabel": "입력 추정",
+"steps.safetyTriggerLabel": "트리거 규칙",
+"steps.safetyThrottleLabel": "429 / 폴백",
+"steps.safetyFallbackCount": "폴백 ×{count}",
+"steps.safetyRuleShellOps": "Shell 연산자",
+"steps.safetyRuleUnknownCmd": "미등록 명령",
+"steps.safetyAmbiguousHint": "다중 세션 동시 실행 구간으로 시간 창 기준 추정",
+"steps.safetyAmbiguousShort": "동시 구간 추정",
+"steps.safetyInlineLabel": "백그라운드 안전 검토",
 "steps.revertedAlsoHint": "대화 실행 취소로 되돌려진 단계입니다 (사용량은 합계에 유지됨)",
 "steps.timingStepTitle": "#{step} · 소요 시간 분석",
 "steps.timingTotalSub": "총 {sec}",
@@ -8243,7 +8347,6 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.hoverSection": "호버 빠른 보기",
 "settings.str.hoverBadgeOff": "꺼짐",
 "settings.str.hoverBadgeCount": "{count}개 모듈",
-"settings.str.hoverModulesLabel": "호버 팝업 모듈",
 "settings.str.hoverEmptyHint": "호버 빠른 보기가 비활성화되었습니다 (캡슐 클릭 시 전체 패널 열기)",
 "settings.str.addHoverModule": "모듈 추가 ({count}/{max})",
 "settings.str.metricHeightLabel": "지표 영역 높이",
@@ -8261,18 +8364,13 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.metricSizeTall": "대",
 "settings.str.metricResizeHandleAria": "지표 카드 크기 변경 (소 / 중 / 와이드 / 세로 / 대)",
 "settings.str.metricResizeHandleHint": "드래그해 1×1 / 1/3 / 2×1 / 1×2 / 2×2 격자로 스냅, 클릭으로 순환 전환",
-"settings.str.metricSizePillHint": "클릭해 카드 크기 전환 (1×1 / 1/3 / 2×1 / 1×2 / 2×2)",
 "settings.str.hoverSyncOverviewLabel": "실시간 개요와 동기화",
-"settings.str.hoverMetricsLabel": "실시간 지표",
 "settings.str.hoverMetricsInactiveHint": "호버 모듈에서 \"실시간 지표\"가 숨겨져 있습니다. 표시하려면 아래에서 추가하세요",
 "settings.str.metricOverflowTag": "그리드 초과",
 "settings.str.overviewSection": "실시간 개요 레이아웃",
 "settings.str.overviewBadge": "{modCount} 모듈 · {metCount} 지표",
-"settings.str.overviewModulesLabel": "개요 모듈",
 "settings.str.addOverviewModule": "모듈 추가 ({count}/{max})",
-"settings.str.overviewMetricsLabel": "실시간 지표",
 "settings.str.overviewMetricsInactiveHint": "여기서 \"실시간 지표\"가 숨겨져 있습니다. 이 설정은 호버 빠른 보기나 모듈을 다시 추가할 때 적용됩니다",
-"settings.str.addOverviewMetric": "지표 추가 ({count}/{max})",
 "settings.str.quotaDisplayModeLabel": "할당량 표시",
 "settings.str.quotaDisplayUsed": "사용",
 "settings.str.quotaDisplayRemaining": "잔여",
@@ -8282,17 +8380,32 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.stepAgentBadgeToggle": "메인/서브 에이전트 배지",
 "settings.str.stepSpeedColorToggle": "속도 다중 색상 표시",
 "settings.str.stepFilterToolbarToggle": "검색 및 필터 바",
+"settings.str.stepSafetyReviewToggle": "안전 검토 마커",
+"settings.str.stepSafetyReviewHint": "검토된 단계의 첫 열 텍스트를 주황/빨강으로 표시하고 호버 상세 제공(로컬 전용 · 동시 실행 시 시간 창 추정)",
 "settings.str.stepTokenComboLabel": "사용자 지정 토큰 조합 형식",
 "settings.str.stepTokenComboPlaceholder": "예: context:new:cache 또는 in:out:cache",
 "settings.str.stepTokenComboHint": "사용 가능 토큰: context(컨텍스트), in/new(신규 입력), out(출력), cache(캐시), think(추론), reply(응답), total(합계) — : 또는 / 로 구분 (1~4개)",
-"settings.str.stepsColsLabel": "\"스텝\" 표시 열 (왼쪽 → 오른쪽, 최소 2개, 드래그 가능)",
 "settings.str.addStepCol": "열 추가 ({count}/{max})",
-"settings.slot.dragHint": "상하로 드래그하여 순서 변경",
-"settings.slot.moveUp": "앞으로 이동",
-"settings.slot.moveDown": "뒤로 이동",
 "settings.slot.remove": "항목 제거",
 "settings.slot.minReached": "최소 {min}개 유지",
-"settings.slot.alreadyAdded": "추가됨",
+"settings.str.canvasSwapMeta": "교체",
+"settings.str.canvasClickSwitchHint": "클릭하여 전환 또는 제거",
+"settings.str.capsuleEditHint": "클릭하여 전환/제거, 좌우 드래그로 순서 변경",
+"settings.str.moduleEditHint": "클릭하여 전환/제거, 상하 드래그로 순서 변경",
+"settings.str.metricEditHint": "클릭하여 전환/제거, 드래그로 순서 변경",
+"settings.str.metricOrModuleEditHint": "클릭하여 지표 전환, 좌우 드래그로 지표·상하 드래그로 모듈 이동",
+"settings.str.stepColEditHint": "클릭하여 전환/제거, 헤더를 좌우 드래그로 순서 변경",
+"settings.str.canvasModuleMenuAria": "모듈 전환 또는 제거",
+"settings.str.canvasAddMetricAria": "실시간 지표 추가",
+"settings.str.canvasSwitchMetricTitle": "지표 전환",
+"settings.str.canvasAddCapsuleTitle": "캡슐 지표 추가",
+"settings.str.canvasAddCliTitle": "CLI 지표 추가",
+"settings.str.canvasAddMetricTitle": "실시간 지표 추가",
+"settings.str.canvasSwitchModuleTitle": "모듈 전환",
+"settings.str.canvasAddModuleTitle": "모듈 추가",
+"settings.str.canvasSwitchColTitle": "열 전환",
+"settings.str.canvasAddColTitle": "열 추가",
+"settings.str.canvasOverflowChipHint": "클릭하여 그리드와 교체하거나 제거",
 "settings.mock.sessionTitle": "인증 미들웨어 및 세션 캐시 리팩토링",
 "settings.mock.subRole": "API 감사",
 "settings.mock.turnPromptLatest": "동시 요청 시 토큰 갱신 경쟁 상태(race condition) 수정 및 테스트 추가",
@@ -8301,13 +8414,13 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.oth.modelShort": "짧은 별칭 (예: argon-4-high)",
 "settings.oth.modelUpstream": "원본 업스트림 ID (예: gemini-3.8-flash-n)",
 "settings.oth.modelUpstreamCompact": "접두사 생략 원본 ID (gemini- / claude- / gpt- 숨김)",
-"settings.oth.hostTitle": "호스트 실행 및 원격 SSH",
+"settings.oth.hostTitle": "실행 설정",
 "settings.oth.autoLaunchLabel": "호스트 실행 플래그 자동 유지",
 "settings.oth.autoLaunchDesc": "Antigravity Desktop 및 IDE의 디버그 포트 플래그를 자동 유지",
 "settings.oth.remoteSshLabel": "IDE Remote-SSH 원격 텔레메트리",
 "settings.oth.remoteSshDesc": "IDE Remote-SSH 창을 자동 감지",
-"settings.oth.safetyMonitorLabel": "백그라운드 안전 심사 모니터",
-"settings.oth.safetyMonitorDesc": "로컬 로그의 백그라운드 안전 심사 호출을 읽기 전용으로 스캔하여 사용량 탭에 통계와 경고를 표시",
+"settings.oth.detectExternalQuotaLabel": "비자체 할당량 사용 감지",
+"settings.oth.detectExternalQuotaDesc": "동일 계정의 다른 기기나 공유 풀에서 발생한 외부 소비를 감지해 할당량 막대에 점선 구간으로 표시합니다 (단독 사용 시 끄기 권장)",
 "settings.oth.macWrapperLabel": "macOS 관리형 런처 (.app)",
 "settings.oth.macWrapperDesc": "현재 ~/Applications에 디버그 포트 관리형 런처가 설치되어 있으며 언제든 제거할 수 있습니다",
 "settings.oth.macRemoveWrapperBtn": "macOS 런처 제거",
@@ -8844,21 +8957,19 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "safety.alert429Badge": "429-Fallback",
 "safety.alertBurstBadge": "Prüfungsspitze",
 "safety.alertLimitBadge": "5h-Limit nah",
-"safety.alert429Advice": "429 löste schwere Fallback-Prüfungen aus. Parallele Tool-Aufrufe reduzieren oder neue Sitzung starten.",
-"safety.alertBurstAdvice": "Häufige schwere Prüfungen mit großem Kontext in 15 Min. Neue Sitzung zum Kürzen des Kontexts empfohlen.",
-"safety.alertLimitAdvice": "5h-Vorprüfungen nähern sich ~4.400. Parallelität verringern, um 429-Fallback zu vermeiden.",
-"safety.win5h": "5h",
-"safety.win24h": "24h",
-"safety.metricHiddenRatio": "Anteil versteckter Aufrufe",
-"safety.metricCallsSplit": "Vor- / Schwerprüfung",
-"safety.metricFlashLite": "Vorprüfung (Flash Lite)",
-"safety.metricHeavy": "Schwere Prüfung (Sonar)",
-"safety.metric429Fallback": "429 / Fallbacks",
-"safety.metricEstTokens": "Gesch. Eingabe-Token",
-"safety.falseAlarmSuffix": "{pct}% Fehlalarm",
-"safety.charsUnit": "Zeichen",
-"safety.disclaimer": "Anzahl, Anteil, Zeichen und Blockierzeit sind exakte Log-Messwerte (nicht im sichtbaren Verlauf); Token-Spanne geschätzt als Zeichen/4–Zeichen/3 ohne System-Prompts oder Cache-Rabatt.",
-"safety.emptyWindow": "Keine Sicherheitsprüfungs-Logs in diesem Zeitraum gefunden.",
+"safety.scopeRetentionCap": "Logs max. {days}T",
+"safety.scopeRetentionCapTip": "Lokale Sicherheitsprüfungs-Logs werden bis zu {days} Tage aufbewahrt; angezeigt werden verfügbare Einträge.",
+"safety.metricShareTitle": "Anteil Hintergrundprüfungen",
+"safety.legendNormal": "Normal",
+"safety.legendPrecheck": "Vorprüfung",
+"safety.legendHeavy": "Tiefenprüfung",
+"safety.legendPrecheckTip": "Flash Lite Vorprüfung · 5h-Stand {used} / {cap}",
+"safety.helpStatusMeta": "429-Limits: {r429} · Fallbacks: {fb}",
+"safety.metricEstTokens": "Gesch. Tiefen-Input",
+"safety.metricBlocked": "Prüfungsdauer",
+"safety.disclaimer": "Anzahl, Anteil, Zeichen und Dauer sind exakte Log-Messwerte (nicht im sichtbaren Verlauf); Token-Spanne geschätzt als Zeichen/4–Zeichen/3 ohne System-Prompts oder Cache-Rabatt.",
+"safety.emptyWindow": "Keine Sicherheitsprüfungen in diesem Zeitraum beobachtet.",
+"safety.emptyWindowCapped": "Keine Sicherheitsprüfungen in diesem Zeitraum (lokale Logs max. {days} Tage).",
 "quota.cycle5hTitle": "Aktueller 5h-Zyklus ({pool}): {tok} Tokens · {cost} · {calls} Aufrufe",
 "quota.cycleWkCustomTitle": "Aktuelle Kalenderwoche: {tok} Tokens · {cost} · {calls} Aufrufe",
 "quota.cycleWkPoolTitle": "Aktueller Wochenzyklus ({pool}): {tok} Tokens · {cost} · {calls} Aufrufe",
@@ -9072,6 +9183,21 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "steps.compactionAnomalyHint": "Dieser Schritt ist ebenfalls ein Auto-Komprimierungsschritt",
 "steps.revertedStepTitle": "#{step} · Rückgängig gemacht",
 "steps.revertedDetailHint": "Im Verlauf rückgängig gemacht; verbrauchte Tokens und Kosten bleiben in den Gesamtsummen",
+"steps.safetyStepLightTitle": "Schritt #{step} · Vorprüfung",
+"steps.safetyStepHeavyTitle": "Schritt #{step} · Tiefenprüfung",
+"steps.safetyBlockedSub": "Blockiert {dur}",
+"steps.safetyBreakdownLabel": "Prüfungen",
+"steps.safetyLightCount": "Leicht ×{count}",
+"steps.safetyHeavyCount": "Tief ×{count}",
+"steps.safetyEstInputLabel": "Gesch. Eingabe",
+"steps.safetyTriggerLabel": "Auslöser",
+"steps.safetyThrottleLabel": "429 / Fallback",
+"steps.safetyFallbackCount": "Fallback ×{count}",
+"steps.safetyRuleShellOps": "Shell-Operatoren",
+"steps.safetyRuleUnknownCmd": "Unbekannter Befehl",
+"steps.safetyAmbiguousHint": "Zeitfenster-Schätzung bei parallelen Sitzungen",
+"steps.safetyAmbiguousShort": "Parallele Schätzung",
+"steps.safetyInlineLabel": "Sicherheitsprüfung",
 "steps.revertedAlsoHint": "Im Verlauf rückgängig gemacht (Nutzung bleibt in den Summen)",
 "steps.timingStepTitle": "#{step} · Zeitaufschlüsselung",
 "steps.timingTotalSub": "Gesamt {sec}",
@@ -9540,7 +9666,6 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.str.hoverSection": "Hover-Schnellansicht",
 "settings.str.hoverBadgeOff": "Aus",
 "settings.str.hoverBadgeCount": "{count} Module",
-"settings.str.hoverModulesLabel": "Hover-Popup-Module",
 "settings.str.hoverEmptyHint": "Hover-Schnellansicht aus (Kapselklick öffnet Vollpanel)",
 "settings.str.addHoverModule": "Modul hinzufügen ({count}/{max})",
 "settings.str.metricHeightLabel": "Höhe des Metrikbereichs",
@@ -9558,18 +9683,13 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.str.metricSizeTall": "G",
 "settings.str.metricResizeHandleAria": "Metrikkarten-Größe anpassen (1×1 / 1/3 / 2×1 / 1×2 / 2×2)",
 "settings.str.metricResizeHandleHint": "Ziehen zum Einrasten (1×1 / 1/3 / 2×1 / 1×2 / 2×2) oder klicken zum Wechseln",
-"settings.str.metricSizePillHint": "Klicken zum Wechseln der Kartengröße (1×1 / 1/3 / 2×1 / 1×2 / 2×2)",
 "settings.str.hoverSyncOverviewLabel": "Mit Live-Übersicht synchr.",
-"settings.str.hoverMetricsLabel": "Live-Metriken",
 "settings.str.hoverMetricsInactiveHint": "„Live-Metriken“ ist in Hover-Modulen ausgeblendet; unten zur Anzeige hinzufügen",
 "settings.str.metricOverflowTag": "Rasterüberlauf",
 "settings.str.overviewSection": "Live-Übersichtslayout",
 "settings.str.overviewBadge": "{modCount} Mod. · {metCount} Felder",
-"settings.str.overviewModulesLabel": "Übersichtsmodule",
 "settings.str.addOverviewModule": "Modul hinzufügen ({count}/{max})",
-"settings.str.overviewMetricsLabel": "Live-Metriken",
 "settings.str.overviewMetricsInactiveHint": "„Live-Metriken“ ist hier ausgeblendet; Felder gelten weiter für Hover oder beim Wiederhinzufügen",
-"settings.str.addOverviewMetric": "Metrik hinzufügen ({count}/{max})",
 "settings.str.quotaDisplayModeLabel": "Kontingentanzeige",
 "settings.str.quotaDisplayUsed": "Genutzt",
 "settings.str.quotaDisplayRemaining": "Verbleibend",
@@ -9579,17 +9699,32 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.str.stepAgentBadgeToggle": "Haupt-/Subagent-Badge",
 "settings.str.stepSpeedColorToggle": "Tempo-Farbabstufung",
 "settings.str.stepFilterToolbarToggle": "Such- & Filterleiste",
+"settings.str.stepSafetyReviewToggle": "Sicherheitsprüfungs-Marker",
+"settings.str.stepSafetyReviewHint": "Färbt die erste Spalte geprüfter Schritte orange/rot mit Hover-Details (nur lokal; Zeitfenster-Schätzung bei Parallelität)",
 "settings.str.stepTokenComboLabel": "Eigenes Token-Komboformat",
 "settings.str.stepTokenComboPlaceholder": "z. B. context:new:cache oder in:out:cache",
 "settings.str.stepTokenComboHint": "Tokens: context, in/new, out, cache, think, reply, total — getrennt durch : oder / (1–4 Werte)",
-"settings.str.stepsColsLabel": "Sichtbare Spalten „Schritte“ (Links → Rechts, min. 2, ziehbar)",
 "settings.str.addStepCol": "Spalte hinzufügen ({count}/{max})",
-"settings.slot.dragHint": "Zum Sortieren hoch/runter ziehen",
-"settings.slot.moveUp": "Nach vorn",
-"settings.slot.moveDown": "Nach hinten",
 "settings.slot.remove": "Element entfernen",
 "settings.slot.minReached": "Mind. {min} behalten",
-"settings.slot.alreadyAdded": "Hinzugefügt",
+"settings.str.canvasSwapMeta": "Tauschen",
+"settings.str.canvasClickSwitchHint": "Klicken zum Wechseln oder Entfernen",
+"settings.str.capsuleEditHint": "Klicken zum Wechseln/Entfernen, ziehen zum Sortieren",
+"settings.str.moduleEditHint": "Klicken zum Wechseln/Entfernen, vertikal ziehen zum Sortieren",
+"settings.str.metricEditHint": "Klicken zum Wechseln/Entfernen, ziehen zum Sortieren",
+"settings.str.metricOrModuleEditHint": "Klicken für Kennzahl; horizontal für Kennzahlen, vertikal für Module ziehen",
+"settings.str.stepColEditHint": "Klicken zum Wechseln/Entfernen, Kopfzeile ziehen zum Sortieren",
+"settings.str.canvasModuleMenuAria": "Modul wechseln oder entfernen",
+"settings.str.canvasAddMetricAria": "Kennzahl hinzufügen",
+"settings.str.canvasSwitchMetricTitle": "Kennzahl wechseln",
+"settings.str.canvasAddCapsuleTitle": "Kapsel-Kennzahl hinzufügen",
+"settings.str.canvasAddCliTitle": "CLI-Kennzahl hinzufügen",
+"settings.str.canvasAddMetricTitle": "Live-Kennzahl hinzufügen",
+"settings.str.canvasSwitchModuleTitle": "Modul wechseln",
+"settings.str.canvasAddModuleTitle": "Modul hinzufügen",
+"settings.str.canvasSwitchColTitle": "Spalte wechseln",
+"settings.str.canvasAddColTitle": "Spalte hinzufügen",
+"settings.str.canvasOverflowChipHint": "Klicken zum Tauschen ins Raster oder Entfernen",
 "settings.mock.sessionTitle": "Auth-Middleware & Sitzungs-Cache refaktorieren",
 "settings.mock.subRole": "API-Audit",
 "settings.mock.turnPromptLatest": "Race-Condition beim Token-Refresh unter parallelen Requests beheben und Tests ergänzen",
@@ -9598,13 +9733,13 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.oth.modelShort": "Kurzer Alias (z. B. argon-4-high)",
 "settings.oth.modelUpstream": "Originale Upstream-ID (z. B. gemini-3.8-flash-n)",
 "settings.oth.modelUpstreamCompact": "Gekürzte Roh-ID (ohne gemini- / claude- / gpt-)",
-"settings.oth.hostTitle": "Host-Start & Remote-SSH",
+"settings.oth.hostTitle": "Laufzeiteinstellungen",
 "settings.oth.autoLaunchLabel": "Host-Startflags automatisch pflegen",
 "settings.oth.autoLaunchDesc": "Debug-Port-Flags für Antigravity Desktop und IDE automatisch pflegen",
 "settings.oth.remoteSshLabel": "IDE-Remote-SSH-Telemetrie",
 "settings.oth.remoteSshDesc": "IDE-Remote-SSH-Fenster automatisch erkennen",
-"settings.oth.safetyMonitorLabel": "Sicherheitsprüfungs-Monitor",
-"settings.oth.safetyMonitorDesc": "Lokale Logs schreibgeschützt nach versteckten Sicherheitsprüfungen scannen und im Verbrauchs-Tab anzeigen",
+"settings.oth.detectExternalQuotaLabel": "Fremd-Kontingentverbrauch erkennen",
+"settings.oth.detectExternalQuotaDesc": "Erkennt Kontingentverbrauch anderer Geräte oder geteilter Pools desselben Kontos und markiert ihn gestrichelt in der Leiste (für Einzelkonten aus lassen)",
 "settings.oth.macWrapperLabel": "Verwalteter macOS-Launcher (.app)",
 "settings.oth.macWrapperDesc": "Ein verwalteter Debug-Port-Launcher ist derzeit in ~/Applications installiert und kann jederzeit entfernt werden",
 "settings.oth.macRemoveWrapperBtn": "macOS-Launcher entfernen",
@@ -10141,21 +10276,19 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "safety.alert429Badge": "Repli 429",
 "safety.alertBurstBadge": "Pic lourd",
 "safety.alertLimitBadge": "Seuil 5h proche",
-"safety.alert429Advice": "Des erreurs 429 déclenchent des contrôles lourds de repli. Réduisez la concurrence ou ouvrez une nouvelle session.",
-"safety.alertBurstAdvice": "Nombreux contrôles lourds sur contexte long en 15 min. Ouvrez une nouvelle session pour alléger le contexte.",
-"safety.alertLimitAdvice": "Les pré-contrôles 5h approchent ~4 400. Réduisez la concurrence pour éviter le repli 429.",
-"safety.win5h": "5h",
-"safety.win24h": "24h",
-"safety.metricHiddenRatio": "Part des appels cachés",
-"safety.metricCallsSplit": "Pré-contrôle / Lourd",
-"safety.metricFlashLite": "Pré-contrôle (Flash Lite)",
-"safety.metricHeavy": "Contrôle lourd (Sonar)",
-"safety.metric429Fallback": "429 / Replis",
+"safety.scopeRetentionCap": "Journaux {days}j",
+"safety.scopeRetentionCapTip": "Les journaux locaux sont conservés jusqu'à {days} jours ; affichage des entrées disponibles sur cette période.",
+"safety.metricShareTitle": "Part des contrôles en arrière-plan",
+"safety.legendNormal": "Normal",
+"safety.legendPrecheck": "Pré-contrôle",
+"safety.legendHeavy": "Contrôle lourd",
+"safety.legendPrecheckTip": "Pré-contrôle Flash Lite · 5h : {used} / {cap}",
+"safety.helpStatusMeta": "Limites 429 : {r429} · Replis : {fb}",
 "safety.metricEstTokens": "Entrée lourde estimée",
-"safety.falseAlarmSuffix": "{pct}% faux positif",
-"safety.charsUnit": "car.",
+"safety.metricBlocked": "Durée de contrôle",
 "safety.disclaimer": "Les comptes, parts, caractères et durées sont mesurés dans les journaux locaux (hors registre visible) ; la plage de tokens est estimée (car./4–car./3) hors prompts système et cache.",
-"safety.emptyWindow": "Aucun journal de contrôle de sécurité observé sur cette fenêtre.",
+"safety.emptyWindow": "Aucun contrôle de sécurité observé sur cette période.",
+"safety.emptyWindowCapped": "Aucun contrôle de sécurité observé sur cette période (journaux locaux conservés {days} jours).",
 "quota.cycle5hTitle": "Cycle 5h actuel ({pool}) : {tok} Tokens · {cost} · {calls} appels",
 "quota.cycleWkCustomTitle": "Semaine civile en cours : {tok} Tokens · {cost} · {calls} appels",
 "quota.cycleWkPoolTitle": "Cycle hebdo actuel ({pool}) : {tok} Tokens · {cost} · {calls} appels",
@@ -10369,6 +10502,21 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "steps.compactionAnomalyHint": "Cette étape est également un auto-compactage",
 "steps.revertedStepTitle": "#{step} · Annulée",
 "steps.revertedDetailHint": "Annulée dans la conversation ; les tokens et coûts consommés restent comptabilisés",
+"steps.safetyStepLightTitle": "Étape #{step} · Pré-contrôle",
+"steps.safetyStepHeavyTitle": "Étape #{step} · Audit approfondi",
+"steps.safetyBlockedSub": "Bloqué {dur}",
+"steps.safetyBreakdownLabel": "Contrôles",
+"steps.safetyLightCount": "Léger ×{count}",
+"steps.safetyHeavyCount": "Approfondi ×{count}",
+"steps.safetyEstInputLabel": "Entrée est.",
+"steps.safetyTriggerLabel": "Déclencheur",
+"steps.safetyThrottleLabel": "429 / Repli",
+"steps.safetyFallbackCount": "Repli ×{count}",
+"steps.safetyRuleShellOps": "Opérateurs Shell",
+"steps.safetyRuleUnknownCmd": "Commande inconnue",
+"steps.safetyAmbiguousHint": "Estimation par fenêtre temporelle (sessions concurrentes)",
+"steps.safetyAmbiguousShort": "Est. concurrente",
+"steps.safetyInlineLabel": "Audit de sécurité",
 "steps.revertedAlsoHint": "Étape annulée dans la conversation (consommation conservée dans les totaux)",
 "steps.timingStepTitle": "#{step} · Répartition des durées",
 "steps.timingTotalSub": "Total {sec}",
@@ -10837,7 +10985,6 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.str.hoverSection": "Aperçu au survol",
 "settings.str.hoverBadgeOff": "Désactivé",
 "settings.str.hoverBadgeCount": "{count} modules",
-"settings.str.hoverModulesLabel": "Modules du survol",
 "settings.str.hoverEmptyHint": "Aperçu au survol désactivé (cliquer la capsule ouvre le panneau)",
 "settings.str.addHoverModule": "Ajouter module ({count}/{max})",
 "settings.str.metricHeightLabel": "Hauteur de la zone métriques",
@@ -10855,18 +11002,13 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.str.metricSizeTall": "XL",
 "settings.str.metricResizeHandleAria": "Redimensionner la carte métrique (1×1 / 1/3 / 2×1 / 1×2 / 2×2)",
 "settings.str.metricResizeHandleHint": "Glisser pour aimanter (1×1 / 1/3 / 2×1 / 1×2 / 2×2) ou cliquer pour alterner",
-"settings.str.metricSizePillHint": "Cliquer pour changer la taille de carte (1×1 / 1/3 / 2×1 / 1×2 / 2×2)",
 "settings.str.hoverSyncOverviewLabel": "Synchro avec Vue globale",
-"settings.str.hoverMetricsLabel": "Métriques temps réel",
 "settings.str.hoverMetricsInactiveHint": "« Métriques temps réel » est masqué dans le survol ; ajoutez-le ci-dessous pour l’afficher",
 "settings.str.metricOverflowTag": "Hors grille",
 "settings.str.overviewSection": "Disposition Vue globale",
 "settings.str.overviewBadge": "{modCount} mod · {metCount} ind.",
-"settings.str.overviewModulesLabel": "Modules",
 "settings.str.addOverviewModule": "Ajouter module ({count}/{max})",
-"settings.str.overviewMetricsLabel": "Métriques temps réel",
 "settings.str.overviewMetricsInactiveHint": "« Métriques temps réel » est masqué ici ; ces cellules restent actives pour le survol ou si réajoutées",
-"settings.str.addOverviewMetric": "Ajouter métrique ({count}/{max})",
 "settings.str.quotaDisplayModeLabel": "Affichage du quota",
 "settings.str.quotaDisplayUsed": "Utilisé",
 "settings.str.quotaDisplayRemaining": "Restant",
@@ -10876,17 +11018,32 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.str.stepAgentBadgeToggle": "Badge Agent princ./sous-agent",
 "settings.str.stepSpeedColorToggle": "Couleurs multi-niveaux vitesse",
 "settings.str.stepFilterToolbarToggle": "Barre recherche & filtres",
+"settings.str.stepSafetyReviewToggle": "Marqueurs d'audit de sécurité",
+"settings.str.stepSafetyReviewHint": "Colore la première colonne en orange/rouge pour les étapes contrôlées avec détails au survol (local uniquement ; estimation temporelle en parallèle)",
 "settings.str.stepTokenComboLabel": "Format combo Token personnalisé",
 "settings.str.stepTokenComboPlaceholder": "ex. context:new:cache ou in:out:cache",
 "settings.str.stepTokenComboHint": "Tokens : context, in/new, out, cache, think, reply, total — séparés par : ou / (1–4 éléments)",
-"settings.str.stepsColsLabel": "Colonnes visibles « Étapes » (Gauche → Droite, min 2, glissable)",
 "settings.str.addStepCol": "Ajouter colonne ({count}/{max})",
-"settings.slot.dragHint": "Glisser haut ou bas pour réorganiser",
-"settings.slot.moveUp": "Déplacer avant",
-"settings.slot.moveDown": "Déplacer après",
 "settings.slot.remove": "Retirer l’élément",
 "settings.slot.minReached": "Garder au moins {min}",
-"settings.slot.alreadyAdded": "Ajouté",
+"settings.str.canvasSwapMeta": "Permuter",
+"settings.str.canvasClickSwitchHint": "Cliquer pour changer ou retirer",
+"settings.str.capsuleEditHint": "Cliquer pour changer/retirer, glisser pour réorganiser",
+"settings.str.moduleEditHint": "Cliquer pour changer/retirer, glisser verticalement pour réorganiser",
+"settings.str.metricEditHint": "Cliquer pour changer/retirer, glisser pour réorganiser",
+"settings.str.metricOrModuleEditHint": "Cliquer pour changer la mesure ; glisser horizontalement (mesure) ou verticalement (module)",
+"settings.str.stepColEditHint": "Cliquer pour changer/retirer, glisser l’en-tête pour réorganiser",
+"settings.str.canvasModuleMenuAria": "Changer ou retirer le module",
+"settings.str.canvasAddMetricAria": "Ajouter une mesure",
+"settings.str.canvasSwitchMetricTitle": "Changer de mesure",
+"settings.str.canvasAddCapsuleTitle": "Ajouter une mesure de capsule",
+"settings.str.canvasAddCliTitle": "Ajouter une mesure CLI",
+"settings.str.canvasAddMetricTitle": "Ajouter une mesure en direct",
+"settings.str.canvasSwitchModuleTitle": "Changer de module",
+"settings.str.canvasAddModuleTitle": "Ajouter un module",
+"settings.str.canvasSwitchColTitle": "Changer de colonne",
+"settings.str.canvasAddColTitle": "Ajouter une colonne",
+"settings.str.canvasOverflowChipHint": "Cliquer pour permuter dans la grille ou retirer",
 "settings.mock.sessionTitle": "Refactoriser middleware Auth & cache session",
 "settings.mock.subRole": "Audit API",
 "settings.mock.turnPromptLatest": "Corriger la concurrence de rafraîchissement de token et ajouter des tests",
@@ -10895,13 +11052,13 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.oth.modelShort": "Alias court (ex. argon-4-high)",
 "settings.oth.modelUpstream": "ID amont brut (ex. gemini-3.8-flash-n)",
 "settings.oth.modelUpstreamCompact": "ID brut court (masquer gemini- / claude- / gpt-)",
-"settings.oth.hostTitle": "Lancement hôte & SSH distant",
+"settings.oth.hostTitle": "Paramètres d'exécution",
 "settings.oth.autoLaunchLabel": "Maintien auto des options de lancement",
 "settings.oth.autoLaunchDesc": "Maintient automatiquement les options de port de débogage pour Antigravity Desktop et l'IDE",
 "settings.oth.remoteSshLabel": "Télémétrie IDE Remote-SSH",
 "settings.oth.remoteSshDesc": "Détecte automatiquement les fenêtres IDE Remote-SSH",
-"settings.oth.safetyMonitorLabel": "Suivi des contrôles de sécurité",
-"settings.oth.safetyMonitorDesc": "Analyse en lecture seule des journaux locaux pour afficher les contrôles cachés dans l'onglet Consommation",
+"settings.oth.detectExternalQuotaLabel": "Détecter la consommation externe",
+"settings.oth.detectExternalQuotaDesc": "Détecte la consommation de quota d'autres appareils ou pools partagés du même compte et l'affiche en segment pointillé (désactivé conseillé en usage solo)",
 "settings.oth.macWrapperLabel": "Lanceur macOS géré (.app)",
 "settings.oth.macWrapperDesc": "Un lanceur géré avec port de débogage est installé dans ~/Applications et peut être supprimé à tout moment",
 "settings.oth.macRemoveWrapperBtn": "Supprimer le lanceur macOS",
@@ -11446,23 +11603,21 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'quota.safetyReviewTipSuffix': 'gồm ~{pct}% kiểm tra an toàn',
 'safety.cardTitle': 'Kiểm tra an toàn nền',
 'safety.alert429Badge': 'Dự phòng 429',
-'safety.alertBurstBadge': 'Tăng vọt nặng',
+'safety.alertBurstBadge': 'Chuyên sâu tăng vọt',
 'safety.alertLimitBadge': 'Cận ngưỡng 5h',
-'safety.alert429Advice': 'Lỗi 429 kích hoạt kiểm tra chuyên sâu dự phòng. Hãy giảm gọi công cụ đồng thời hoặc mở phiên mới.',
-'safety.alertBurstAdvice': 'Kiểm tra chuyên sâu ngữ cảnh lớn xuất hiện dày trong 15 phút qua. Nên mở phiên mới để rút gọn ngữ cảnh.',
-'safety.alertLimitAdvice': 'Kiểm tra sơ bộ 5h sắp chạm ngưỡng ~4.400. Nên giảm mức chạy song song để tránh dự phòng 429.',
-'safety.win5h': '5h',
-'safety.win24h': '24h',
-'safety.metricHiddenRatio': 'Tỷ lệ yêu cầu ẩn',
-'safety.metricCallsSplit': 'Sơ bộ / Chuyên sâu',
-'safety.metricFlashLite': 'Kiểm tra sơ bộ (Flash Lite)',
-'safety.metricHeavy': 'Kiểm tra chuyên sâu (Sonar)',
-'safety.metric429Fallback': '429 / Dự phòng',
-'safety.metricEstTokens': 'Ước tính đầu vào nặng',
-'safety.falseAlarmSuffix': 'báo nhầm {pct}%',
-'safety.charsUnit': 'ký tự',
-'safety.disclaimer': 'Số lượt, tỷ lệ, ký tự và độ trễ là số liệu đo từ nhật ký cục bộ (không ghi vào sổ hội thoại); khoảng token ước tính theo ký tự/4–ký tự/3, chưa gồm prompt hệ thống và giảm trừ bộ nhớ đệm.',
-'safety.emptyWindow': 'Chưa ghi nhận nhật ký kiểm tra an toàn nền trong khoảng thời gian này.',
+'safety.scopeRetentionCap': 'Nhật ký {days} ngày',
+'safety.scopeRetentionCapTip': 'Nhật ký kiểm tra an toàn cục bộ lưu tối đa {days} ngày; hiển thị dữ liệu hiện có trong khoảng đã chọn.',
+'safety.metricShareTitle': 'Tỷ lệ kiểm tra nền',
+'safety.legendNormal': 'Hội thoại thường',
+'safety.legendPrecheck': 'Kiểm tra sơ bộ',
+'safety.legendHeavy': 'Kiểm tra chuyên sâu',
+'safety.legendPrecheckTip': 'Kiểm tra sơ bộ Flash Lite · 5h đã dùng {used} / {cap}',
+'safety.helpStatusMeta': 'Giới hạn 429: {r429} · Dự phòng: {fb}',
+'safety.metricEstTokens': 'Ước tính đầu vào sâu',
+'safety.metricBlocked': 'Thời gian chờ',
+'safety.disclaimer': 'Số lượt, tỷ lệ, ký tự và thời gian chờ là số liệu đo từ nhật ký cục bộ (không ghi vào sổ hội thoại); khoảng token ước tính theo ký tự/4–ký tự/3, chưa gồm prompt hệ thống và giảm trừ bộ nhớ đệm.',
+'safety.emptyWindow': 'Chưa ghi nhận lượt kiểm tra an toàn nền trong khoảng thời gian này.',
+'safety.emptyWindowCapped': 'Chưa ghi nhận lượt kiểm tra an toàn nền trong khoảng này (nhật ký cục bộ lưu tối đa {days} ngày).',
 'quota.cycle5hTitle': 'Chu kỳ 5g hiện tại ({pool}): {tok} Token · {cost} · {calls} lượt gọi',
 'quota.cycleWkCustomTitle': 'Tuần dương lịch hiện tại: {tok} Token · {cost} · {calls} lượt gọi',
 'quota.cycleWkPoolTitle': 'Chu kỳ tuần hiện tại ({pool}): {tok} Token · {cost} · {calls} lượt gọi',
@@ -11679,6 +11834,21 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'steps.compactionAnomalyHint': 'Bước này đồng thời là bước tự động nén',
 'steps.revertedStepTitle': '#{step} · Đã hoàn tác',
 'steps.revertedDetailHint': 'Đã hoàn tác trong hội thoại; token và chi phí đã tiêu thụ vẫn tính vào tổng',
+'steps.safetyStepLightTitle': 'Bước #{step} · Kiểm tra nhẹ',
+'steps.safetyStepHeavyTitle': 'Bước #{step} · Kiểm tra sâu',
+'steps.safetyBlockedSub': 'Chặn {dur}',
+'steps.safetyBreakdownLabel': 'Chi tiết kiểm tra',
+'steps.safetyLightCount': 'Nhẹ ×{count}',
+'steps.safetyHeavyCount': 'Sâu ×{count}',
+'steps.safetyEstInputLabel': 'Ước tính đầu vào',
+'steps.safetyTriggerLabel': 'Quy tắc kích hoạt',
+'steps.safetyThrottleLabel': '429 / Hạ cấp',
+'steps.safetyFallbackCount': 'Hạ cấp ×{count}',
+'steps.safetyRuleShellOps': 'Toán tử Shell',
+'steps.safetyRuleUnknownCmd': 'Lệnh lạ',
+'steps.safetyAmbiguousHint': 'Ước tính theo khung thời gian khi nhiều phiên chạy song song',
+'steps.safetyAmbiguousShort': 'Ước tính song song',
+'steps.safetyInlineLabel': 'Kiểm tra an toàn',
 'steps.revertedAlsoHint': 'Bước này đã được hoàn tác (vẫn giữ số liệu trong tổng)',
 'steps.timingStepTitle': '#{step} · Chi tiết thời gian',
 'steps.timingTotalSub': 'Tổng {sec}',
@@ -12154,7 +12324,6 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.str.hoverSection': 'Xem nhanh khi di chuột',
 'settings.str.hoverBadgeOff': 'Tắt',
 'settings.str.hoverBadgeCount': '{count} khối',
-'settings.str.hoverModulesLabel': 'Các khối khi di chuột',
 'settings.str.hoverEmptyHint': 'Đã tắt xem nhanh khi di chuột (bấm capsule để mở bảng đầy đủ)',
 'settings.str.addHoverModule': 'Thêm khối ({count}/{max})',
 'settings.str.metricHeightLabel': 'Chiều cao chỉ số',
@@ -12172,18 +12341,13 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.str.metricSizeTall': 'L',
 'settings.str.metricResizeHandleAria': 'Đổi kích thước thẻ chỉ số (S / M / W / V / L)',
 'settings.str.metricResizeHandleHint': 'Kéo để bắt dính giữa kích thước lưới 1×1 / 1/3 / 2×1 / 1×2 / 2×2, hoặc bấm để xoay vòng',
-'settings.str.metricSizePillHint': 'Bấm để xoay vòng kích thước thẻ (1×1 / 1/3 / 2×1 / 1×2 / 2×2)',
 'settings.str.hoverSyncOverviewLabel': 'Đồng bộ với Tổng quan',
-'settings.str.hoverMetricsLabel': 'Chỉ số trực tiếp',
 'settings.str.hoverMetricsInactiveHint': '"Chỉ số trực tiếp" đang ẩn trong khối Di chuột; thêm lại bên dưới để hiện',
 'settings.str.metricOverflowTag': 'Tràn lưới',
 'settings.str.overviewSection': 'Bố cục Tổng quan',
 'settings.str.overviewBadge': '{modCount} khối · {metCount} ô',
-'settings.str.overviewModulesLabel': 'Các khối Tổng quan',
 'settings.str.addOverviewModule': 'Thêm khối ({count}/{max})',
-'settings.str.overviewMetricsLabel': 'Chỉ số trực tiếp',
 'settings.str.overviewMetricsInactiveHint': '"Chỉ số trực tiếp" đang ẩn ở đây; các ô này vẫn dùng cho Xem nhanh khi di chuột hoặc khi bật lại',
-'settings.str.addOverviewMetric': 'Thêm chỉ số ({count}/{max})',
 'settings.str.quotaDisplayModeLabel': 'Hiển thị Quota',
 'settings.str.quotaDisplayUsed': 'Đã dùng',
 'settings.str.quotaDisplayRemaining': 'Còn lại',
@@ -12193,17 +12357,32 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.str.stepAgentBadgeToggle': 'Nhãn Agent chính/phụ',
 'settings.str.stepSpeedColorToggle': 'Tô màu tốc độ',
 'settings.str.stepFilterToolbarToggle': 'Thanh tìm kiếm & lọc',
+'settings.str.stepSafetyReviewToggle': 'Đánh dấu kiểm tra an toàn',
+'settings.str.stepSafetyReviewHint': 'Tô màu cam/đỏ cột đầu tiên cho bước bị kiểm tra kèm chi tiết khi di chuột (chỉ cục bộ; ước tính theo khung giờ khi song song)',
 'settings.str.stepTokenComboLabel': 'Định dạng gộp Token tùy chỉnh',
 'settings.str.stepTokenComboPlaceholder': 'vd: context:new:cache hoặc in:out:cache',
 'settings.str.stepTokenComboHint': 'Các từ khóa: context, in/new, out, cache, think, reply, total — ngăn cách bằng : hoặc / (1–4 mục)',
-'settings.str.stepsColsLabel': 'Cột hiển thị ở "Chi tiết" (Trái → Phải, tối thiểu 2, kéo thả được)',
 'settings.str.addStepCol': 'Thêm cột ({count}/{max})',
-'settings.slot.dragHint': 'Kéo lên hoặc xuống để sắp xếp',
-'settings.slot.moveUp': 'Đưa lên trước',
-'settings.slot.moveDown': 'Đưa xuống sau',
 'settings.slot.remove': 'Gỡ mục',
 'settings.slot.minReached': 'Giữ ít nhất {min}',
-'settings.slot.alreadyAdded': 'Đã thêm',
+'settings.str.canvasSwapMeta': 'Đổi chỗ',
+'settings.str.canvasClickSwitchHint': 'Chạm để đổi hoặc xóa',
+'settings.str.capsuleEditHint': 'Chạm để đổi/xóa, kéo trái phải để sắp xếp',
+'settings.str.moduleEditHint': 'Chạm để đổi/xóa, kéo lên xuống để sắp xếp',
+'settings.str.metricEditHint': 'Chạm để đổi/xóa, kéo để sắp xếp',
+'settings.str.metricOrModuleEditHint': 'Chạm để đổi chỉ số; kéo ngang cho chỉ số hoặc dọc cho khối',
+'settings.str.stepColEditHint': 'Chạm để đổi/xóa, kéo tiêu đề cột để sắp xếp',
+'settings.str.canvasModuleMenuAria': 'Đổi hoặc xóa khối này',
+'settings.str.canvasAddMetricAria': 'Thêm chỉ số trực tiếp',
+'settings.str.canvasSwitchMetricTitle': 'Đổi chỉ số',
+'settings.str.canvasAddCapsuleTitle': 'Thêm chỉ số thanh nổi',
+'settings.str.canvasAddCliTitle': 'Thêm chỉ số CLI',
+'settings.str.canvasAddMetricTitle': 'Thêm chỉ số trực tiếp',
+'settings.str.canvasSwitchModuleTitle': 'Đổi khối',
+'settings.str.canvasAddModuleTitle': 'Thêm khối',
+'settings.str.canvasSwitchColTitle': 'Đổi cột',
+'settings.str.canvasAddColTitle': 'Thêm cột',
+'settings.str.canvasOverflowChipHint': 'Chạm để đổi chỗ vào lưới hoặc xóa',
 'settings.mock.sessionTitle': 'Tái cấu trúc Auth Middleware & Session Cache',
 'settings.mock.subRole': 'Kiểm tra API',
 'settings.mock.turnPromptLatest': 'Sửa lỗi tranh chấp làm mới token khi có nhiều yêu cầu đồng thời và viết test',
@@ -12213,13 +12392,13 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.oth.modelShort': 'Tên rút gọn (vd: argon-4-high)',
 'settings.oth.modelUpstream': 'ID gốc đầy đủ (vd: gemini-3.8-flash-n)',
 'settings.oth.modelUpstreamCompact': 'ID gốc rút gọn (ẩn gemini- / claude- / gpt-)',
-'settings.oth.hostTitle': 'Khởi chạy Host & Remote SSH',
+'settings.oth.hostTitle': 'Cài đặt vận hành',
 'settings.oth.autoLaunchLabel': 'Tự động duy trì cờ khởi chạy Host',
 'settings.oth.autoLaunchDesc': 'Tự động duy trì cờ debug-port cho Antigravity Desktop và IDE',
 'settings.oth.remoteSshLabel': 'Đo lường IDE Remote-SSH',
 'settings.oth.remoteSshDesc': 'Tự động phát hiện các cửa sổ IDE Remote-SSH',
-'settings.oth.safetyMonitorLabel': 'Giám sát kiểm tra an toàn nền',
-'settings.oth.safetyMonitorDesc': 'Quét chỉ đọc nhật ký cục bộ để thống kê và cảnh báo các yêu cầu kiểm tra an toàn nền tại tab Thống kê sử dụng',
+'settings.oth.detectExternalQuotaLabel': 'Phát hiện hạn mức ngoài máy',
+'settings.oth.detectExternalQuotaDesc': 'Phát hiện lượng tiêu thụ từ thiết bị khác hoặc nhóm dùng chung cùng tài khoản và đánh dấu bằng đoạn nét đứt trên thanh hạn mức (khuyên tắt khi dùng cá nhân)',
 'settings.oth.macWrapperLabel': 'Trình khởi chạy macOS (.app)',
 'settings.oth.macWrapperDesc': 'Trình khởi chạy có cờ debug-port hiện đang cài trong ~/Applications và có thể gỡ bất kỳ lúc nào',
 'settings.oth.macRemoveWrapperBtn': 'Gỡ trình khởi chạy macOS',
@@ -12555,6 +12734,1350 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 return { I18N_MESSAGES_VI_VN };
 })();
 
+// --- src/i18n/ru-RU.js ---
+const { I18N_MESSAGES_RU_RU } = (() => {
+const I18N_MESSAGES_RU_RU = Object.freeze({
+
+'app.title': 'Монитор использования и скорости',
+
+'nav.ariaMain': 'Основные разделы навигации',
+'nav.overview': 'Обзор',
+'nav.consumption': 'Расход',
+'nav.steps': 'Шаги',
+'nav.settings': 'Настройки',
+
+'header.followLatest': 'Следить за последней сессией',
+'header.followCurrentWindow': 'Следить за текущим окном',
+'header.autoFollowBadge': 'Авто',
+'header.currentWindowNamed': 'Текущая ({title})',
+'header.latestNamed': 'Последняя ({title})',
+'header.lockedSession': 'Закреплённая ({id})',
+'header.lockedMeta': 'Закреплено',
+'header.convMetaWithSubs': 'Осн. {main} · {subs} суб ({total} шагов)',
+'header.convMetaWithSwarm': 'Осн. {main} · {swarm} swarm ({total} шагов)',
+'header.convMetaWithSwarmAndSubs': 'Осн. {main} · {swarm} swarm · {subs} суб ({total} шагов)',
+'header.convCompactSubs': '{subs} суб · {total} ш.',
+'header.convCompactSwarm': '{swarm} swm · {total} ш.',
+'header.convCompactSwarmAndSubs': '{swarm} swm {subs} суб · {total} ш.',
+'header.convMetaSteps': '{count} шагов',
+'header.hasUpdate': 'Обновить',
+'header.upgradeToVer': 'Обновить v{ver}',
+'header.upgrading': 'Обновление…',
+'header.ariaUpdate': 'Доступна новая версия, нажмите для обновления',
+'header.ariaRefresh': 'Обновить телеметрию',
+'header.statusSyncing': 'Синхронизация',
+'header.statusSynced': 'Синхронизировано',
+'header.statusRetrying': 'Повтор',
+'header.statusGenerating': 'В работе{suffix}',
+'header.statusQuotaCached': 'Квота (кэш)',
+'header.statusQuotaOffline': 'Квота офлайн',
+'header.statusLive': 'Мониторинг',
+'header.scopeAll': 'Все агенты',
+'header.scopeAllShort': 'Все',
+'header.searchSessionPlaceholder': 'Поиск по сессиям, проектам или ID…',
+'select.searchPlaceholder': 'Фильтр вариантов…',
+'select.noMatches': 'Нет совпадений',
+'select.clearSearch': 'Очистить поиск',
+'select.defaultUnit': 'эл.',
+'select.listSep': ', ',
+
+'fmt.pending': 'Н/Д',
+'fmt.speedIncomplete': 'Неполный замер',
+'fmt.speedCanceled': 'Отменено',
+'fmt.speedError': 'Ошибка вызова',
+'fmt.speedInterrupted': 'Прервано',
+'fmt.speedCompactionTimingUnavailable': 'Сжатие без замера',
+'fmt.speedInvalidOutput': 'Нет валидного вывода',
+'fmt.speedInconsistent': 'Некорректное время',
+'fmt.speedShort': 'Слишком короткий (<0.5с)',
+'fmt.speedLegacy': 'Старый кэш',
+'fmt.sampleSteps': '{valid}/{total} ш.',
+'fmt.resetUnknown': 'Сброс неизвестен',
+'fmt.resetSoon': 'Сброс скоро',
+'fmt.resetUnder1m': 'Сброс <1м',
+'fmt.resetDaysHours': 'Сброс через {d}д {h}ч',
+'fmt.resetHoursMins': 'Сброс через {h}ч {m}м',
+'fmt.resetMins': 'Сброс через {m}м',
+'fmt.selectTime': 'Выбрать время',
+'fmt.unknownModel': 'Неизвестная модель',
+'fmt.unknownPool': 'Неизвестно',
+'fmt.compactionSuffix': '·сжат.',
+'fmt.mainAgent': 'Основной агент',
+'fmt.mainBadge': 'Осн.',
+'fmt.subAgent': 'Субагент',
+'fmt.subBadge': 'S{index}',
+'fmt.subBadgeShort': 'Суб',
+'fmt.swarmAgent': 'Swarm',
+'fmt.swarmBadge': 'W{index}',
+'fmt.swarmBadgeShort': 'Swarm',
+'fmt.swarmMonitorHint': 'Монитор',
+'fmt.swarmNarratorHint': 'Нарратор',
+'fmt.sideQuestion': 'Боковой вопрос',
+'fmt.sideBadge': 'Q{index}',
+'fmt.sideBadgeShort': 'В',
+'fmt.selectedCount': 'Выбрано: {count} {unit}',
+'fmt.selectedListTitle': 'Выбрано ({count}): {names}',
+'fmt.selectPlaceholder': 'Выбрать',
+'fmt.ageJustNow': 'только что',
+'fmt.ageMins': '{n}м назад',
+'fmt.ageHours': '{n}ч назад',
+'fmt.ageDays': '{n}д назад',
+'fmt.activePool': 'Активный пул',
+'fmt.weekTag': 'Нед',
+'fmt.weekCompact': 'н',
+'fmt.weeklyQuota': 'Недельная',
+'fmt.quotaPrefix': 'К',
+'fmt.cliAvg': 'ср. {val}',
+'fmt.cliCache': 'кэш {pct}%',
+'fmt.cliQuotaAuto': '5ч ',
+'fmt.cliCtx': 'Ctx ',
+
+'capsule.ariaMonitor': 'Монитор использования и скорости',
+'capsule.ariaMulti': 'Обзор активных сессий',
+'capsule.multiZero': '0 акт.',
+'capsule.multiRunning': '{count} акт.',
+'capsule.multiRunningWithSubs': '{count} акт. · {subs} суб',
+'capsule.multiRunningWithSwarm': '{count} акт. · {subs} swarm',
+'capsule.tpsRunning': 'Генерация',
+'capsule.tpsIdle': 'Ожидание',
+'capsule.quotaLeft': 'ост. {pct}%',
+'capsule.quotaUnknown': 'ост. --%',
+'capsule.newVersion': 'Обновить',
+'capsule.updating': 'Обновление…',
+'capsule.ariaUpdateTitle': 'Доступна новая версия, нажмите для обновления',
+'capsule.hoverNewVer': 'Доступно обновление v{ver}',
+'capsule.hoverNewVerGeneric': 'Доступна новая версия',
+'capsule.hoverUpdateHintTopbar': 'Нажмите v{ver} в заголовке для обновления',
+'capsule.hoverUpdateHintComposer': 'Нажмите значок v{ver} для обновления',
+'capsule.hoverUpdateHintTopbarGeneric': 'Нажмите значок обновления в заголовке',
+'capsule.hoverUpdateHintComposerGeneric': 'Нажмите значок обновления для установки',
+'multi.title': 'Активные сессии',
+'multi.ariaDialog': 'Панель активных сессий',
+'multi.pinned': 'Закреплена',
+'multi.loading': 'Загрузка...',
+'multi.empty': 'Нет активных запущенных сессий',
+'multi.allIdle': 'Все в ожидании',
+'multi.metaWithSubs': '{main} осн. · {subs} субагентов активно',
+'multi.metaWithSwarm': '{main} осн. · {subs} Swarm активно',
+'multi.metaMainOnly': 'Активных сессий: {main}',
+'multi.hereTag': 'Здесь',
+'multi.inspectSessionTitle': 'Открыть сессию в мониторе: {title}',
+
+'module.metrics': 'Живые метрики',
+'module.context': 'Окно контекста',
+'module.quotas': 'Доступные квоты',
+'module.live_tasks': 'Активные задачи',
+
+'capMetric.context': 'Контекст (%)',
+'capMetric.tps': 'Скорость вывода (TPS)',
+'capMetric.ttft': 'Первый токен (TTFT)',
+'capMetric.avg_tps': 'Средняя скорость (Avg TPS)',
+'capMetric.cost': 'Стоимость шага ($)',
+'capMetric.session_cost': 'Стоимость сессии ($)',
+'capMetric.cache_hit': 'Попадание в кэш (%)',
+'capMetric.session_tokens': 'Токены сессии',
+'capMetric.quota_auto': 'Ближайшая квота',
+'capMetric.gemini_5h': 'Квота Gemini 5ч',
+'capMetric.gemini_weekly': 'Квота Gemini нед.',
+'capMetric.argon_weekly': 'Квота Argon нед.',
+'capMetric.claude_5h': 'Квота Claude 5ч',
+'capMetric.claude_weekly': 'Квота Claude нед.',
+
+'ovMetric.tps': 'Скорость вывода',
+'ovMetric.ttft': 'Первый токен',
+'ovMetric.avg_tps': 'Ср. скорость',
+'ovMetric.step_cost': 'Стоимость шага',
+'ovMetric.session_cost': 'Стоимость сессии',
+'ovMetric.cache_hit': 'Кэш-хиты',
+'ovMetric.session_tokens': 'Токены сессии',
+'ovMetric.context_usage': 'Заполнение контекста',
+'ovMetric.quota_tightest': 'Мин. квота',
+'ovMetric.subAvgTtft': 'Ср. {val}',
+'ovMetric.subAvgCache': 'Ср. {val}',
+'ovMetric.subValidSamples': 'Замеров: {samples}',
+'ovMetric.subTotalCost': 'Всего {cost}',
+'ovMetric.subStepCost': 'Шаг {cost}',
+'ovMetric.subInOutTokens': 'Вх {inTok} · Вых {outTok}',
+'ovMetric.subCtxRatio': '{used} / {limit}',
+'ovMetric.subQuotaPool': '{label}',
+'ovMetric.subQuotaPending': 'Ожидание синхронизации квот',
+
+'ctx.followActive': 'Активный ({badge})',
+'ctx.followActiveTitle': 'Автоматически показывать контекст активного или запущенного агента',
+'ctx.expandMore': '+{count} ещё',
+'ctx.expandMoreTitle': 'Показать все {count} меток контекста субагентов',
+'ctx.collapse': 'Свернуть',
+'ctx.collapseTitle': 'Свернуть лишние метки субагентов',
+'ctx.ch.assistant': 'Ассистент',
+'ctx.ch.assistantTitle': 'Рассуждения модели, ответы и аргументы вызовов инструментов',
+'ctx.ch.toolResults': 'Ответы инструментов',
+'ctx.ch.toolResultsTitle': 'Прочитанные файлы, вывод терминала и результаты инструментов',
+'ctx.ch.userInput': 'Ввод пользователя',
+'ctx.ch.userInputTitle': 'Сообщения пользователя и прикреплённые вложения',
+'ctx.ch.subagent': 'Субагент',
+'ctx.ch.subagentTitle': 'Отчёты субагентов и уведомления фоновых задач',
+'ctx.ch.checkpoint': 'Чекпоинт',
+'ctx.ch.checkpointTitle': 'Сжатые сводки контрольных точек диалога',
+'ctx.ch.systemPrompt': 'Системный промпт',
+'ctx.ch.systemPromptTitle': 'Базовые инструкции, песочница, артефакты и среда выполнения',
+'ctx.ch.systemTools': 'Системные инструменты',
+'ctx.ch.systemToolsTitle': 'Объявления схем встроенных инструментов',
+'ctx.ch.mcpTools': 'MCP-инструменты',
+'ctx.ch.mcpToolsTitle': 'Схемы инструментов и ресурсов внешних MCP-серверов',
+'ctx.ch.skills': 'Навыки',
+'ctx.ch.skillsTitle': 'Индекс и инструкции установленных навыков (Skills)',
+'ctx.ch.userRules': 'Правила пользователя',
+'ctx.ch.userRulesTitle': 'Глобальные и проектные пользовательские правила (user_rules)',
+
+'quota.weeklyShort': 'Неделя',
+'quota.weeklyPool': 'Недельная ({pool})',
+'quota.loading': 'Загрузка...',
+'quota.failed': 'Недоступно (--%)',
+'quota.usedAndLeft': '{reset} · Исп. {used}%',
+'quota.remainingAndReset': '{reset} · Ост. {remaining}%',
+'quota.reservedTip': 'Оценка резервирования квоты (экспериментально): ~{rsv}% (фактически ~{actual}%); неиспользованный остаток возвращается через ~10 мин простоя',
+'quota.reservedTipMulti': 'Оценка резервирования квоты (экспериментально): ~{rsv}% (активных резервов: {leases}, фактически ~{actual}%); остаток возвращается через ~10 мин простоя',
+'quota.externalTip': 'Локально ~{self}% · Извне (семья / др. устройство) ~{ext}%',
+'quota.externalReservedTip': 'Локально ~{self}% · Извне ~{ext}% · Резерв ~{rsv}% (остаток возвращается через ~10 мин простоя)',
+'quota.externalReservedTipMulti': 'Локально ~{self}% · Извне ~{ext}% · Резерв ~{rsv}% (резервов: {leases}, остаток возвращается через ~10 мин простоя)',
+'quota.legendActual': 'Факт',
+'quota.legendRemaining': 'Осталось',
+'quota.legendExternal': 'Извне',
+'quota.legendReserved': 'Резерв',
+'quota.safetyReviewTipSuffix': 'вкл. ~{pct}% проверок безопасности',
+'safety.cardTitle': 'Фоновые проверки безопасности',
+'safety.alert429Badge': 'Откат 429',
+'safety.alertBurstBadge': 'Всплеск проверок',
+'safety.alertLimitBadge': 'Близко к лимиту 5ч',
+'safety.scopeRetentionCap': 'Логи за {days} дн.',
+'safety.scopeRetentionCapTip': 'Локальные журналы проверок безопасности хранятся до {days} дн.; показаны доступные записи за этот период.',
+'safety.metricShareTitle': 'Доля фоновых проверок',
+'safety.legendNormal': 'Обычные',
+'safety.legendPrecheck': 'Предпроверка',
+'safety.legendHeavy': 'Глубокая проверка',
+'safety.legendPrecheckTip': 'Предпроверка Flash Lite · за 5ч {used} / {cap} ориент. лимита',
+'safety.helpStatusMeta': 'Ограничений 429: {r429} · Откатов: {fb}',
+'safety.metricEstTokens': 'Оценка вх. тяжёлых',
+'safety.metricBlocked': 'Время проверки',
+'safety.disclaimer': 'Количество, доля, символы и длительность взяты из локальных логов (исключены из видимого реестра); диапазон токенов оценён как символы/4–символы/3 без учёта промптов монитора и скидок кэша.',
+'safety.emptyWindow': 'За выбранный период фоновые проверки безопасности не обнаружены.',
+'safety.emptyWindowCapped': 'За выбранный период фоновые проверки безопасности не обнаружены (локальные логи хранятся до {days} дн.).',
+'quota.cycle5hTitle': 'Текущий 5ч цикл ({pool}): {tok} токенов · {cost} · {calls} выз.',
+'quota.cycleWkCustomTitle': 'Текущая календарная неделя: {tok} токенов · {cost} · {calls} выз.',
+'quota.cycleWkPoolTitle': 'Текущий недельный цикл ({pool}): {tok} токенов · {cost} · {calls} выз.',
+'quota.cycleFullSuffix': 'Полный пул ~{full}',
+'quota.footTokensCustom': 'За неделю: {tok} ({cost})',
+'quota.footTokensCycle': 'За цикл: {tok} ({cost})',
+'quota.footCredits': 'AI-кредиты: {credits}',
+'quota.footCallsCustom': 'Вызовов за неделю: {calls}',
+'quota.footCallsCycle': 'Вызовов за цикл: {calls}',
+'quota.footTipCustom': 'Считается с понедельника 00:00 по местному времени',
+'quota.footTipCycle': 'Суммируется по недельному окну сброса каждого пула квот',
+'quota.rateHelpAria': 'Показать эмпирическую оценку расхода квоты для аккаунта',
+'quota.ratePopTitle': 'Оценка скорости расхода',
+'quota.ratePopAccountScope': '{account}',
+'quota.ratePopAccountCurrent': 'Текущий аккаунт',
+'quota.ratePopPoolFallback': 'Среднее по пулу',
+'quota.ratePopEq5hLabel': '5ч',
+'quota.ratePopEqWkLabel': 'Неделя',
+'quota.ratePopPerUsd': '{win} {rate}%/$',
+'quota.ratePopSamples': '{n} замер.',
+'quota.ratePopPrelimSlope': 'оц. тренда',
+'quota.ratePopPrelimCycle': 'оц. цикла',
+'quota.ratePopEmpty': 'Пока недостаточно чистых замеров (доступно после 2% недельного расхода или 3 чистых шагов одной модели).',
+'quota.ratePopSharedBadge': 'Общий пул',
+'quota.ratePopSharedBadgeTip': 'За последние 15 мин зафиксирован внешний расход; новые резервы отобразятся после проверки',
+'quota.ratePopExternalDetail': 'Обнаружен расход в семейной группе или с другого устройства',
+'quota.ratePopExternalBaseline': 'В этом цикле обнаружен внешний расход; резервы и ставки калибруются только по локальным шагам',
+
+'live.currentSession': 'Текущая сессия',
+'live.switchSessionTitle': 'Переключить монитор на сессию: {title}',
+'live.thinking': 'Думает',
+'live.generating': 'Генерирует',
+'live.running': 'В работе',
+'live.waiting': 'Ожидает',
+'live.killed': 'Остановлен',
+'live.done': 'Готово',
+'live.doneWithSteps': 'Готово ({steps} ш.)',
+'live.waitingWithSteps': 'Ожидание ({steps} ш.)',
+'live.killedWithSteps': 'Остановлен ({steps} ш.)',
+'live.subToggleRunning': 'Субагенты {run}/{total}',
+'live.subToggleIdle': 'Субагенты ({total})',
+'live.swarmToggleRunning': 'Swarm {run}/{total}',
+'live.swarmToggleIdle': 'Swarm ({total})',
+'live.subCollapseTitle': 'Свернуть список субагентов',
+'live.subExpandTitle': 'Развернуть список активности субагентов',
+'live.stepsProgress': 'Шаги {done}/{total}',
+'live.stepsExpandTitle': 'Развернуть чек-лист шагов задачи',
+'live.stepsCollapseTitle': 'Свернуть чек-лист шагов задачи',
+'live.stepsAllDone': 'Все шаги выполнены',
+
+'cons.rangeCycle': 'Цикл',
+'cons.cyclePoolAll': 'Все пулы',
+'cons.cyclePoolAllShort': 'Все',
+'cons.cyclePoolAria': 'Фильтр текущего цикла по пулу квот',
+'cons.cyclePoolRemMeta': 'ост. {pct}',
+'cons.currentCycle': 'Текущий цикл',
+'cons.cycleFallbackWeek': 'Эта неделя',
+'cons.cycleFallbackWeekTip': 'Точное время сброса недоступно; используется календарная неделя с понедельника',
+'cons.rangeToday': 'Сегодня',
+'cons.range24h': '24ч',
+'cons.range7d': '7д',
+'cons.range14d': '14д',
+'cons.range30d': '30д',
+'cons.rangeAll': 'Всё',
+'cons.rangeCustom': 'Период',
+'cons.rangeAria': 'Период статистики расхода',
+'cons.applyFilter': 'Применить',
+'cons.rangeTo': 'по',
+'cons.overviewTitle': 'Сводка расхода',
+'cons.totalTokens': 'Всего токенов',
+'cons.estCost': 'Оценка стоимости',
+'cons.cacheHitRate': 'Попадание в кэш',
+'cons.callsCount': '{calls} выз.',
+'cons.cacheHitTokens': 'Кэш {tokens}',
+'cons.newInput': 'Новый ввод',
+'cons.uncachedInput': 'Некэшированный ввод',
+'cons.cacheRead': 'Чтение кэша',
+'cons.savedCost': 'Экономия {cost}',
+'cons.outputUsage': 'Вывод',
+'cons.replyAndThink': 'Мысли {think} · Ответ {resp}',
+'cons.trendTitle': 'Динамика расхода',
+'cons.allTime': 'За всё время',
+'cons.hmModeAria': 'Режим тепловой карты',
+'cons.hmModeDay': 'День',
+'cons.hmModeWeek': 'Неделя',
+'cons.hmModeMonth': 'Месяц',
+'cons.hmModeAll': 'Всего',
+'cons.trendPointsHintMinute': 'По {minutes}м ({points} тчк) · Наведите для деталей',
+'cons.trendPointsHintHourly': 'По часам ({points} тчк) · Наведите для деталей',
+'cons.trendPointsHintDaily': 'По дням ({points} тчк) · Наведите для деталей',
+'cons.topModels': 'Топ моделей',
+'cons.clientSources': 'Клиенты',
+'cons.monthlyTitle': 'По месяцам',
+'cons.monthLabel': 'М{m}',
+'cons.monthFullLabel': 'М{m}, {year}',
+'cons.hoverModelsHint': 'Наведите для списка моделей',
+'cons.otherModelsCount': 'Прочие ({count})',
+'cons.legInput': 'Ввод',
+'cons.legCache': 'Кэш',
+'cons.legOutput': 'Вывод',
+'cons.legThinking': 'Мысли',
+'cons.footInput': 'Вх ',
+'cons.footCache': 'Кэш ',
+'cons.footOutput': 'Вых ',
+'cons.footThinking': 'Мысли ',
+'cons.footCalls': 'Выз. ',
+'cons.rankTabAria': 'Переключение рейтинга',
+'cons.rankTabModelsCount': 'Модели ({count})',
+'cons.rankTabSessions': 'Сессии',
+'cons.rankTabSessionsCount': 'Сессии ({count})',
+'cons.rankTabWorkspaces': 'Проекты',
+'cons.rankTabWorkspacesCount': 'Проекты ({count})',
+'cons.workspaceUnbound': 'Без проекта',
+'cons.workspaceSessions': '{count} сес.',
+'cons.exportMenuAria': 'Экспорт и отчёты',
+'cons.exportXlsx': 'Экспорт в Excel (.xlsx)',
+'cons.exportXlsxTip': 'Экспортировать оформленную книгу Excel с несколькими листами и автошириной столбцов',
+'cons.exportCsv': 'Экспорт в CSV',
+'cons.exportCsvTip': 'Экспортировать статистику за выбранный период в CSV',
+'cons.exportCsvDone': 'Экспортировано',
+'cons.exportMd': 'Копировать отчёт Markdown',
+'cons.exportMdTip': 'Скопировать сводку в Markdown за текущий период',
+'cons.exportMdDone': 'Markdown-отчёт о расходе скопирован',
+'cons.topConvsEmpty': 'Нет расхода по сессиям за этот период',
+'cons.topConvsSortAria': 'Сортировка рейтинга сессий',
+'cons.topConvsSortCost': 'Стоимость',
+'cons.topConvsSortTokens': 'Токены',
+'cons.topConvCacheMeta': 'Кэш {pct}%',
+'cons.topConvJumpTip': 'Нажмите, чтобы открыть шаги этой сессии',
+'cons.modelsSortAria': 'Сортировка рейтинга моделей',
+'cons.modelsSortTokens': 'Токены',
+'cons.modelsSortCost': 'Стоимость',
+'cons.modelsSortSpeed': 'Скорость',
+'cons.modelsSortCalls': 'Вызовы',
+'cons.modelUnitCost': 'Эфф. {cost}/1M',
+'cons.speedRelTip': 'Скорость относительно самой быстрой модели в выборке',
+'cons.focusTtft': 'TTFT {ttft}',
+'cons.focusSpeedMeta': 'TTFT {ttft} · Кэш {cache}% · Вых {out}',
+'cons.focusCallsMeta': 'Ср. {avgTok}/выз. · Стоим. {cost}',
+
+'steps.title': 'Журнал шагов',
+'steps.tabSteps': 'Шаги ({count})',
+'steps.tabStepsFiltered': 'Шаги ({filtered}/{total})',
+'steps.tabModels': 'Аналитика',
+'steps.allAgents': 'Все агенты',
+'steps.allModels': 'Все модели',
+'steps.selectModel': 'Выбрать модель',
+'steps.unitAgent': 'аг.',
+'steps.unitModel': 'мод.',
+'steps.lineTitle': 'Таймлайн сессии',
+'steps.fitTitle': 'Аппроксимация тренда',
+'steps.modelsTitle': 'Сводка по моделям',
+'steps.modelsEmpty': 'В текущем срезе нет вызовов моделей',
+'steps.metricTotalTokens': 'Токены',
+'steps.metricContext': 'Контекст',
+'steps.metricTps': 'TPS',
+'steps.metricTtft': 'TTFT',
+'steps.metricCache': 'Кэш',
+'steps.metricCost': 'Цена',
+'steps.badgeBackAll': 'Нажмите, чтобы вернуть всех агентов',
+'steps.badgeFilterAgent': 'Нажмите для фильтрации {agent} (Ctrl/Shift-клик для множественного выбора)',
+'steps.ctxTitle': 'Контекст {ctx} · Мысли {think} · Ответ {resp}',
+'steps.ioCacheTitle': 'Новый ввод {inPart} · Вывод {outPart} · Чтение кэша {cachePart}',
+'steps.tokSeg.context.th': 'Ctx',
+'steps.tokSeg.context.tip': 'Контекст',
+'steps.tokSeg.in.th': 'Вх',
+'steps.tokSeg.in.tip': 'Новый ввод',
+'steps.tokSeg.out.th': 'Вых',
+'steps.tokSeg.out.tip': 'Вывод',
+'steps.tokSeg.cache.th': 'Кэш',
+'steps.tokSeg.cache.tip': 'Чтение кэша',
+'steps.tokSeg.think.th': 'Мысл',
+'steps.tokSeg.think.tip': 'Мышление',
+'steps.tokSeg.reply.th': 'Отв',
+'steps.tokSeg.reply.tip': 'Ответ',
+'steps.tokSeg.total.th': 'Всего',
+'steps.tokSeg.total.tip': 'Всего',
+'steps.modelCallsShare': '{calls} выз. · {pct}%',
+'steps.modelCallsOnly': '{calls} выз.',
+'steps.modelsSummaryPrefix': '{count} мод. · ',
+'steps.modelPerfFoot': 'Ср. {tps} · TTFT {ttft} · Кэш {cache}%',
+'steps.modelSplitFoot': 'Вх {inTok} · Кэш {cacheTok} · Мысл {thinkTok} · Вых {respTok}',
+'steps.fitActiveCardTitle': '{title} (активно на графике тренда; Ctrl/Shift-клик для сравнения)',
+'steps.fitInactiveCardTitle': 'Нажмите, чтобы изучить {text} на графике тренда (Ctrl/Shift-клик для сравнения)',
+'steps.turnMediaOnly': '[Медиа-вложение]',
+'steps.turnMediaSuffix': '[Медиа]',
+'steps.anomalyTag.timeout': 'TO{n}',
+'steps.anomalyTag.rate_limit': '429×{n}',
+'steps.anomalyTag.capacity': '503×{n}',
+'steps.anomalyTag.capacitySingle': '503',
+'steps.anomalyTag.disconnect': 'Drop{n}',
+'steps.anomalyTag.upstream': '500×{n}',
+'steps.anomalyTag.upstreamSingle': '500',
+'steps.anomalyTag.model_output': 'Fix{n}',
+'steps.anomalyTag.safety': 'Safe{n}',
+'steps.anomalyTag.auth_or_model': 'Err{n}',
+'steps.anomalyTag.error': 'Err{n}',
+'steps.anomalyTag.mixed': 'Warn{n}',
+'steps.anomalyKind.timeout': 'Тайм-аут потока или подключения',
+'steps.anomalyKind.rate_limit': '429 Превышен лимит запросов / квота',
+'steps.anomalyKind.capacity': '503 Нет доступных мощностей',
+'steps.anomalyKind.disconnect': 'Сброс соединения / обрыв потока',
+'steps.anomalyKind.upstream': 'Внутренняя ошибка апстрима 5xx',
+'steps.anomalyKind.model_output': 'Некорректный вывод модели / вызов инструмента',
+'steps.anomalyKind.safety': 'Фильтр безопасности контента',
+'steps.anomalyKind.auth_or_model': 'Запрос или модель отклонены',
+'steps.anomalyKind.error': 'Ошибка вызова',
+'steps.anomalyKind.canceled': 'Отменено пользователем',
+'steps.anomalyStepTitle': '#{step} · Повторы / ошибки: {count}',
+'steps.anomalyDelayPart': 'Задержка {sec}с',
+'steps.compactionStepTitle': '#{step} · Автосжатие контекста',
+'steps.compactionSummaryRow': 'Вход {input} → Сводка {output}',
+'steps.compactionDetailHint': 'Шаг автоматического сжатия контекста',
+'steps.compactionAnomalyHint': 'Этот шаг также является автосжатием контекста',
+'steps.revertedStepTitle': '#{step} · Откачен',
+'steps.revertedDetailHint': 'Отменено через откат диалога; потраченные токены и стоимость сохранены в итогах',
+'steps.safetyStepLightTitle': 'Шаг #{step} · Лёгкая предпроверка',
+'steps.safetyStepHeavyTitle': 'Шаг #{step} · Глубокая проверка',
+'steps.safetyBlockedSub': 'Задержка {dur}',
+'steps.safetyBreakdownLabel': 'Проверки',
+'steps.safetyLightCount': 'Лёгкая ×{count}',
+'steps.safetyHeavyCount': 'Глубокая ×{count}',
+'steps.safetyEstInputLabel': 'Оценка входа',
+'steps.safetyTriggerLabel': 'Триггер',
+'steps.safetyThrottleLabel': '429 / Откат',
+'steps.safetyFallbackCount': 'Откат ×{count}',
+'steps.safetyRuleShellOps': 'Операторы Shell',
+'steps.safetyRuleUnknownCmd': 'Неизвестная команда',
+'steps.safetyAmbiguousHint': 'Оценено по окну времени при параллельных сессиях',
+'steps.safetyAmbiguousShort': 'Паралл. оценка',
+'steps.safetyInlineLabel': 'Проверка безопасности',
+'steps.revertedAlsoHint': 'Этот шаг отменён откатом диалога (расход учтён в итогах)',
+'steps.timingStepTitle': '#{step} · Разбивка времени',
+'steps.timingTotalSub': 'Всего {sec}',
+'steps.timingTtftLabel': 'Первый токен (TTFT)',
+'steps.timingStreamLabel': 'Поток ответа',
+'steps.timingAfterTtftLabel': 'После первого токена',
+'steps.timingThinkLabel': 'Нативное мышление',
+'steps.timingTotalLabel': 'Общая длительность',
+'steps.timingToolBufferedHint': 'Шаг вызова инструмента (буферизованный ответ даёт короткий поток)',
+'steps.timingAnomalyHint': 'повторов/ошибок: {count}',
+'steps.timingAnomalyDelayHint': 'повторов/ошибок: {count} · пауза {sec}с',
+'steps.anomalyTerminalTag': 'Остановлен',
+'steps.anomalyModelTitle': '{model} · Повторы / ошибки: {count}',
+'steps.anomalyModelSub': 'Затронуто шагов: {steps}',
+'steps.anomalyModelKindRow': '{kind}: {count}',
+'steps.anomalyModelClickHint': 'Нажмите, чтобы отфильтровать шаги с аномалиями',
+'steps.anomalySummaryMeta': '{count} повторов/ошибок ({steps} ш.)',
+'steps.anomalyFilterLabel': 'Только с аномалиями ({count})',
+'steps.anomalyFilterAll': 'Показать все шаги',
+'steps.sortClickTip': 'Нажмите для сортировки по: {col}',
+'steps.searchPlaceholder': 'Фильтр: #шаг, модель, промпт или аномалия...',
+'steps.searchClearAria': 'Очистить фильтр шагов',
+'steps.quickFilterAria': 'Быстрые диагностические фильтры',
+'steps.chipAll': 'Все',
+'steps.chipAnomaly': 'Аномалии {count}',
+'steps.chipCompaction': 'Сжатие {count}',
+'steps.chipLowCache': 'Низкий кэш {count}',
+'steps.chipLowCacheTip': 'Фильтровать шаги с кэш-хитом ниже 50%',
+'steps.chipSlowTtft': 'Медл. TTFT {count}',
+'steps.chipSlowTtftTip': 'Фильтровать шаги с задержкой TTFT >= 30с',
+'steps.exportMenuAria': 'Экспорт и отчёты',
+'steps.exportXlsx': 'Экспорт в Excel (.xlsx)',
+'steps.exportXlsxTip': 'Экспортировать оформленную книгу Excel с шагами и сводкой по моделям',
+'steps.exportCsv': 'Экспорт в CSV',
+'steps.exportCsvTip': 'Экспортировать текущую таблицу шагов в CSV',
+'steps.exportCsvDone': 'Экспортировано',
+'steps.exportMd': 'Копировать отчёт Markdown',
+'steps.exportMdTip': 'Скопировать диагностический Markdown-отчёт по текущим шагам',
+'steps.exportMdDone': 'Markdown-отчёт по шагам скопирован',
+
+'export.savedLocal': 'Экспортировано: {file}',
+'export.savedPicked': 'Сохранено: {file}',
+'export.savedBrowser': 'Скачано: {file}',
+'export.savedBrowserHint': 'Сохранено в папку загрузок браузера по умолчанию',
+'export.openFolder': 'Показать в папке',
+'export.failed': 'Ошибка экспорта, повторите попытку',
+'export.hostUnavailable': 'Локальный канал экспорта недоступен; перезапустите Antigravity и повторите',
+'export.copied': 'Скопировано в буфер обмена',
+'export.copyFailed': 'Ошибка копирования, проверьте права доступа к буферу',
+'export.closeToast': 'Закрыть уведомление',
+
+'stepCol.step.th': 'Шаг',
+'stepCol.step.opt': 'Номер шага (#)',
+'stepCol.time.th': 'Время',
+'stepCol.time.opt': 'Время (ЧЧ:ММ:СС)',
+'stepCol.model.th': 'Модель',
+'stepCol.model.opt': 'Модель',
+'stepCol.tps.th': 'Скор.',
+'stepCol.tps.opt': 'Скорость вывода (TPS)',
+'stepCol.ttft.th': 'TTFT',
+'stepCol.ttft.opt': 'Первый токен (TTFT)',
+'stepCol.duration.th': 'Длит.(с)',
+'stepCol.duration.opt': 'Общее время (с)',
+'stepCol.tokens_combo.th': 'Ctx / Мысл / Отв',
+'stepCol.tokens_combo.opt': 'Ctx / Мысл / Отв (комбо)',
+'stepCol.tokens_io_cache.th': 'Вх / Вых / Кэш',
+'stepCol.tokens_io_cache.opt': 'Вх / Вых / Кэш (комбо)',
+'stepCol.tokens_custom.opt': 'Свой формат ({fmt})',
+'stepCol.input_tokens.th': 'Ввод',
+'stepCol.input_tokens.opt': 'Токены нового ввода',
+'stepCol.cache_tokens.th': 'КэшТок',
+'stepCol.cache_tokens.opt': 'Токены из кэша',
+'stepCol.output_tokens.th': 'Вывод',
+'stepCol.output_tokens.opt': 'Всего выходных токенов',
+'stepCol.cache.th': 'Кэш',
+'stepCol.cache.opt': 'Попадание в кэш (%)',
+'stepCol.cost.th': 'Цена',
+'stepCol.cost.opt': 'Стоимость шага ($)',
+
+'settings.subTab.general': 'Общие',
+'settings.subTab.structure': 'Макет',
+'settings.subTab.sessions': 'Сессии',
+'settings.subTab.account': 'Аккаунт',
+'settings.subTab.other': 'Прочее',
+'settings.sessions.loading': 'Сканирование каталогов сессий локальных клиентов…',
+'settings.sessions.unavailableDesc': 'Обнаружен только один каталог клиента Antigravity. Когда установлены несколько клиентов (Antigravity 2.0, IDE или CLI), здесь можно переносить или клонировать сессии.',
+'settings.sessions.rescanBtn': 'Пересканировать',
+'settings.sessions.modeAria': 'Переключатель режима центра сессий',
+'settings.sessions.modeManage': 'Сессии',
+'settings.sessions.modeMigrate': 'Миграция',
+
+'settings.smgr.title': 'Локальный менеджер сессий',
+'settings.smgr.refresh': 'Обновить',
+'settings.smgr.moreAria': 'Дополнительные действия с сессиями',
+'settings.smgr.sweepLedger': 'Очистить и обезличить удалённые записи реестра',
+'settings.smgr.togglePrefsShow': 'Показать параметры очистки',
+'settings.smgr.togglePrefsHide': 'Скрыть параметры очистки',
+'settings.smgr.sourceAria': 'Фильтр сессий по клиенту',
+'settings.smgr.sourceAll': 'Все',
+'settings.smgr.sourceDesktop': 'Desktop',
+'settings.smgr.sourceCli': 'CLI',
+'settings.smgr.sourceIde': 'Legacy IDE',
+'settings.smgr.runningDotTitle': 'Клиент сейчас запущен (только чтение до закрытия)',
+'settings.smgr.runningDotOnlineTitle': 'Клиент запущен с включённым онлайн-удалением через официальный API для обычных сессий',
+'settings.smgr.guardNotice': 'Запущенные клиенты ({clients}) доступны только для чтения. Чтобы удалить сессии Desktop App, закройте приложение и откройте режим Standalone Web.',
+'settings.smgr.guardCheckFailed': 'Не удалось проверить запущенные процессы; удаление отключено в целях безопасности.',
+'settings.smgr.remoteUnsupported': 'Локальное управление сессиями доступно только на локальном узле, но не на удалённых SSH-хостах.',
+'settings.smgr.searchPlaceholder': 'Поиск по заголовку, превью, проекту или полному UUID…',
+'settings.smgr.searchAria': 'Поиск локальных сессий',
+'settings.smgr.clearSearchAria': 'Очистить поиск сессий',
+'settings.smgr.sortAria': 'Сортировка сессий',
+'settings.smgr.sortTimeDesc': 'Сначала новые',
+'settings.smgr.sortTimeAsc': 'Сначала старые',
+'settings.smgr.sortSizeDesc': 'По размеру',
+'settings.smgr.sortCostDesc': 'По стоимости',
+'settings.smgr.sortTokensDesc': 'По токенам',
+'settings.smgr.hideIndexOnly': 'Скрыть только-индексные',
+'settings.smgr.hideIndexOnlyTitle': 'Скрыть устаревшие записи без локальных файлов (точный поиск по UUID всё равно покажет их)',
+'settings.smgr.selectAll': 'Выбрать удаляемые',
+'settings.smgr.clearSel': 'Снять выделение',
+'settings.smgr.clearSelShort': 'Сбросить',
+'settings.smgr.selectedCount': 'Выбрано: {n}',
+'settings.smgr.deleteSelected': 'Удалить ({n})',
+'settings.smgr.totalSizeTitle': 'Занято на диске: {size}',
+'settings.smgr.filteredSizeTitle': 'По фильтру: {filtered} / Всего сессий: {total}',
+'settings.smgr.selectedSizeTitle': 'Выбранные сессии занимают {size}',
+'settings.smgr.sizeTooltipTotal': 'Занято места: {size}',
+'settings.smgr.sizePartDb': 'БД {size}',
+'settings.smgr.sizePartBrain': 'Артефакты и медиа {size}',
+'settings.smgr.sizePartSubagents': 'вкл. субагентов {size}',
+'settings.smgr.prefsTitle': 'Параметры очистки',
+'settings.smgr.prefRedactLedger': 'Обезличивать реестр плагина при удалении',
+'settings.smgr.prefRedactLedgerDesc': 'Удаляет заголовки и пользовательские промпты удалённых сессий, сохраняя 100% статистики токенов и затрат.',
+'settings.smgr.prefClearCache': 'Очищать кэш браузера Desktop App',
+'settings.smgr.prefClearCacheDesc': 'Также очищает Electron Cache и Code Cache (только если Desktop App не запущен).',
+'settings.smgr.emptyLoading': 'Сканирование локальных хранилищ Antigravity…',
+'settings.smgr.emptyNone': 'Подходящие локальные сессии не найдены.',
+'settings.smgr.loadMore': 'Загрузить ещё (осталось {n})',
+'settings.smgr.tagIndexOnly': 'Только индекс',
+'settings.smgr.tagFork': 'Форк',
+'settings.smgr.tagSubagents': 'субагентов: {n}',
+'settings.smgr.tagRunning': 'Запущена',
+'settings.smgr.tagGenerating': 'Генерация',
+'settings.smgr.tagProtected': 'Архив защищён',
+'settings.smgr.deleteRunningTip': 'Закройте этот клиент перед удалением его сессий',
+'settings.smgr.deleteSessionRunningTip': 'Сессия сейчас генерирует ответ; дождитесь остановки для онлайн-удаления',
+'settings.smgr.deleteIndexOnlyOnlineTip': 'Только-индексные остатки нельзя удалить при запущенном клиенте; закройте его для офлайн-очистки',
+'settings.smgr.confirmTitle': 'Подтвердите безвозвратное удаление',
+'settings.smgr.confirmSummary': 'Безвозвратно удалить сессий: {n}. Это действие нельзя отменить.',
+'settings.smgr.confirmReclaimSize': 'Будет освобождено места: ~{size}.',
+'settings.smgr.confirmOnlineMode': '{n} сесс. будут удалены онлайн через API запущенного клиента (без перезапуска).',
+'settings.smgr.confirmOnlineMixed': '{online} сесс. будут удалены онлайн через API клиента и {offline} через глубокую офлайн-очистку.',
+'settings.smgr.confirmTargets': 'Объекты: {titles}',
+'settings.smgr.confirmCascade': 'Также каскадно удалит вложенных сессий субагентов: {n} (/fork-сессии сохраняются).',
+'settings.smgr.confirmCrossIndex': 'Также удалит {n} совпадающих индексных записей в других неактивных клиентах.',
+'settings.smgr.confirmOrphanToggle': 'Также очистить {n} осиротевших индексных записей в неактивных клиентах',
+'settings.smgr.confirmProtected': '{n} сесс. защищены архивами миграции; исходные медиафайлы будут сохранены по умолчанию.',
+'settings.smgr.confirmProtectedOnline': '{n} онлайн-целей защищены архивами миграции: официальный онлайн-API удаляет и медиафайлы, поэтому они будут пропущены, если вы не включите опцию ниже.',
+'settings.smgr.confirmPurgeProtectedToggle': 'Также безвозвратно удалить защищённые миграцией исходные медиавложения',
+'settings.smgr.confirmBlocked': '{n} сесс. будут пропущены (активна генерация, только-индекс при работе или клиент только для чтения).',
+'settings.smgr.confirmOptions': 'Дополнительные действия: {opts}',
+'settings.smgr.confirmOptRedact': 'Обезличить реестр',
+'settings.smgr.confirmOptCache': 'Очистить кэш браузера Desktop',
+'settings.smgr.confirmExec': 'Удалить навсегда',
+'settings.smgr.confirmRunning': 'Удаление…',
+'settings.smgr.confirmCancel': 'Отмена',
+'settings.smgr.resultDeleted': 'Удалено сессий: {n}',
+'settings.smgr.resultCascade': 'субагентов: {n}',
+'settings.smgr.resultOrphan': 'остат. индексов: {n}',
+'settings.smgr.resultRedacted': 'обезличено в реестре: {n}',
+'settings.smgr.resultFailed': 'ошибок: {n}',
+'settings.smgr.resultWarnings': 'Примечание после очистки: {msg}',
+'settings.smgr.sweepDone': 'Очистка приватности завершена: обезличено {convs} удалённых сессий ({steps} шагов промптов); итоги токенов и затрат сохранены.',
+'settings.smgr.sweepNone': 'Все ранее удалённые локальные сессии в реестре уже обезличены.',
+'settings.smgr.sweepFailed': 'Ошибка очистки приватности реестра: {error}',
+'settings.account.current': 'Текущий аккаунт',
+'settings.account.signedOut': 'Выход выполнен',
+'settings.account.unknown': 'Статус аккаунта недоступен',
+'settings.account.email': 'Email аккаунта',
+'settings.account.googleLogin': 'Войти через Google',
+'settings.account.loginHint': 'Войдите через Google в браузере. Аккаунт автоматически появится в этом списке.',
+'settings.account.loginWaiting': 'Выберите аккаунт Google и завершите авторизацию в браузере. Список обновится автоматически.',
+'settings.account.loginFinishing': 'Авторизация получена. Сохранение аккаунта…',
+'settings.account.loginSuccess': 'Вход выполнен. Аккаунт добавлен.',
+'settings.account.loginCancelled': 'Вход отменён.',
+'settings.account.loginExpired': 'Время входа истекло. Нажмите «Войти через Google» снова.',
+'settings.account.loginDenied': 'Авторизация Google отменена. Попробуйте войти снова.',
+'settings.account.loginStartFailed': 'Не удалось начать вход. Попробуйте ещё раз.',
+'settings.account.loginExchangeFailed': 'Не удалось завершить вход. Проверьте сеть и авторизуйтесь снова.',
+'settings.account.openLoginPage': 'Открыть авторизацию Google снова',
+'settings.account.cancelLogin': 'Отменить вход',
+'settings.account.importExisting': 'Импорт существующих учётных данных',
+'settings.account.credential': 'Учётные данные OAuth',
+'settings.account.credentialPlaceholder': 'Вставьте refresh token 1// или OAuth JSON…',
+'settings.account.importHint': 'Вставьте refresh token Antigravity или OAuth JSON с полем refresh_token. Email аккаунта будет проверен, а ключ зашифрован на этом устройстве.',
+'settings.account.save': 'Импортировать',
+'settings.account.capture': 'Сохранить текущий аккаунт',
+'settings.account.reload': 'Обновить список',
+'settings.account.switch': 'Переключить и перезапустить',
+'settings.account.switchHint': 'Переключение закроет и заново откроет Antigravity App и IDE с общим входом. Сначала сохраните работу.',
+'settings.account.restarting': 'Перезапуск Antigravity с выбранным аккаунтом…',
+'settings.account.switchStartFailed': 'Не удалось начать переключение аккаунта. Обновите список и попробуйте снова.',
+'settings.account.clientCloseFailed': 'Не удалось полностью закрыть Antigravity. Переключение не завершено.',
+'settings.account.clientRestartFailed': 'Учётные данные обновлены. Откройте Antigravity вручную для завершения переключения.',
+'settings.account.remove': 'Удалить',
+'settings.account.active': 'Активен',
+'settings.account.savedBadge': 'Сохранён',
+'settings.account.written': 'Ключ записан',
+'settings.account.pending': 'Учётные данные для {email} записаны. Если в Antigravity остался прежний аккаунт, перезапустите приложение.',
+'settings.account.savedCredentials': 'Сохранённые аккаунты',
+'settings.account.empty': 'Нет сохранённых аккаунтов.',
+'settings.account.loading': 'Загрузка сохранённых аккаунтов…',
+'settings.account.saved': 'Аккаунт сохранён.',
+'settings.account.removed': 'Сохранённый аккаунт удалён.',
+'settings.account.switched': 'Аккаунт переключён. Обновление текущей квоты.',
+'settings.account.switching': 'Проверка учётных данных и подготовка перезапуска…',
+'settings.account.verifying': 'Проверка владельца учётных данных…',
+'settings.account.loadQuota': 'Проверить квоту',
+'settings.account.loadingQuota': 'Проверка…',
+'settings.account.refreshFreqAria': 'Интервал фонового обновления квот аккаунтов',
+'settings.account.refresh10m': '10 мин',
+'settings.account.refresh30m': '30 мин',
+'settings.account.refresh1h': '1 ч',
+'settings.account.refresh3h': '3 ч',
+'settings.account.refresh6h': '6 ч',
+'settings.account.refresh12h': '12 ч',
+'settings.account.refresh24h': '24 ч',
+'settings.account.refreshOff': 'Выкл',
+'settings.account.emptyCredentialQuota': 'Для этого аккаунта нет доступных пулов квот.',
+'settings.account.quota': 'Остаток квот по пулам',
+'settings.account.quota5h': '5 часов {percent}%',
+'settings.account.quotaWeekly': 'Неделя {percent}%',
+'settings.account.noQuota': 'Пулы квот для текущего аккаунта недоступны.',
+'settings.account.quotaStale': 'Не удалось обновить квоту. Показаны последние данные текущего аккаунта.',
+'settings.account.unsupported': 'Локальное переключение аккаунтов недоступно в этой среде (например, в удалённой SSH-сессии).',
+'settings.account.invalidEmail': 'Сначала выберите сохранённый аккаунт.',
+'settings.account.invalidCredential': 'Введите корректные учётные данные Antigravity OAuth для личного аккаунта.',
+'settings.account.credentialTooLarge': 'Размер учётных данных превышает лимит системного хранилища (2560 байт).',
+'settings.account.notFound': 'Эти учётные данные удалены. Обновите список.',
+'settings.account.noCurrentCredential': 'Общие учётные данные текущего аккаунта недоступны.',
+'settings.account.busy': 'Другое окно обновляет учётные данные. Повторите чуть позже.',
+'settings.account.storeFailed': 'Операция с учётными данными не удалась. Попробуйте снова.',
+'settings.account.rollbackFailed': 'Не удалось ни записать новые, ни восстановить прежние данные. Проверьте активный аккаунт в Antigravity перед продолжением.',
+'settings.account.credentialAccessDenied': 'Доступ к системному хранилищу ключей отклонён. Разблокируйте связку ключей сессии и повторите.',
+'settings.account.credentialChanged': 'Эти учётные данные были изменены в другом окне. Обновите список и повторите.',
+'settings.account.credentialRejected': 'Google отклонил эти учётные данные. Проверьте, что refresh token Antigravity ещё действителен.',
+'settings.account.identityMismatch': 'Учётные данные принадлежат другому аккаунту. Импортируйте их заново.',
+'settings.account.oauthClientUnavailable': 'Не удалось прочитать локальную конфигурацию OAuth-клиента Antigravity.',
+'settings.account.oauthUnavailable': 'Проверка Google OAuth недоступна. Проверьте сеть и попробуйте снова.',
+'settings.account.quotaUnavailable': 'Квота для этого аккаунта недоступна. Повторите чуть позже.',
+'settings.account.switchConfirm': 'Подтвердить переключение',
+'settings.account.removeConfirm': 'Подтвердить удаление',
+'settings.account.pwdBtnSet': 'Кодовая фраза',
+'settings.account.pwdBtnManage': 'Кодовая фраза',
+'settings.account.lockNow': 'Заблокировать',
+'settings.account.lockNowTip': 'Заблокировать хранилище ключей сейчас',
+'settings.account.unlockBtn': 'Разблокировать',
+'settings.account.unlockPlaceholder': 'Введите кодовую фразу…',
+'settings.account.vaultLockedHint': 'Хранилище учётных данных заблокировано. Введите кодовую фразу для переключения аккаунтов, управления ключами или обновления квот.',
+'settings.account.forgotPwdToggle': 'Забыли?',
+'settings.account.resetVaultHint': 'Зашифрованные копии невозможно восстановить без кодовой фразы (активный вход в IDE при этом не затронут). Вы можете очистить и сбросить хранилище.',
+'settings.account.resetVaultBtn': 'Сбросить хранилище',
+'settings.account.resetVaultConfirm': 'Подтвердить сброс',
+'settings.account.pwdTabChange': 'Сменить фразу',
+'settings.account.pwdTabDisable': 'Удалить фразу',
+'settings.account.pwdCurrentPlaceholder': 'Текущая кодовая фраза…',
+'settings.account.pwdNewPlaceholder': 'Новая фраза (4–128 симв.)…',
+'settings.account.pwdConfirmPlaceholder': 'Повторите кодовую фразу…',
+'settings.account.pwdEnableSubmit': 'Включить',
+'settings.account.pwdChangeSubmit': 'Обновить',
+'settings.account.pwdDisableSubmit': 'Отключить',
+'settings.account.pwdSetHint': 'Добавляет шифрование кодовой фразой для всех сохранённых refresh token. Запрашивается один раз за сессию; при утере восстановление невозможно.',
+'settings.account.pwdManageHint': 'Подтвердите текущую кодовую фразу, чтобы задать новую или вернуться к стандартному шифрованию ОС.',
+'settings.account.pwdEnabledToast': 'Шифрование кодовой фразой включено.',
+'settings.account.pwdChangedToast': 'Кодовая фраза обновлена.',
+'settings.account.pwdDisabledToast': 'Защита кодовой фразой отключена.',
+'settings.account.vaultUnlockedToast': 'Хранилище учётных данных разблокировано.',
+'settings.account.vaultLockedToast': 'Хранилище учётных данных заблокировано.',
+'settings.account.vaultResetToast': 'Хранилище учётных данных очищено и сброшено.',
+'settings.account.vaultLocked': 'Сначала введите кодовую фразу для разблокировки хранилища.',
+'settings.account.wrongPassword': 'Неверная кодовая фраза. Попробуйте снова.',
+'settings.account.invalidPassword': 'Кодовая фраза должна содержать 4–128 символов и не быть пустой.',
+'settings.account.passwordMismatch': 'Кодовые фразы не совпадают.',
+'settings.account.passwordRateLimited': 'Слишком много неудачных попыток. Подождите немного и попробуйте снова.',
+'settings.account.vaultDecryptFailed': 'Проверка расшифровки хранилища не удалась.',
+'settings.account.passphraseRequired': 'Системное хранилище ключей (secret-tool) не обнаружено. Сначала задайте кодовую фразу для локального шифрования или установите libsecret-tools.',
+'settings.account.keyringUnavailable': 'Нельзя отключить защиту кодовой фразой при отсутствии системного хранилища ключей.',
+'settings.account.invalidActionNonce': 'Токен безопасности истёк. Повторите попытку.',
+'settings.account.riskNotAccepted': 'Сначала подтвердите предупреждение о рисках неофициальной функции.',
+'settings.account.riskBody': 'Google не разрешает импорт, хранение или переключение учётных данных Antigravity, а также опрос квот нескольких аккаунтов в Antigravity App / IDE. Включение управления несколькими аккаунтами может привести к блокировке доступа к Antigravity, сервисам GCP или аккаунту Google; используя эту функцию, вы принимаете все риски на себя. Убедитесь, что понимаете последствия!',
+'settings.account.trendTitle': 'Динамика квот',
+'settings.account.trendWinAria': 'Выбор окна квоты',
+'settings.account.win5h': '5 часов',
+'settings.account.winWeekly': 'Неделя',
+'settings.account.trendEmpty': 'За выбранный период нет записей истории квот.',
+'settings.subTab.aria': 'Вкладки разделов центра управления',
+'settings.saving': 'Сохранение…',
+'settings.saved': 'Сохранено',
+'settings.saveFailed': 'Ошибка сохранения',
+'settings.resetDone': 'Сброшено по умолчанию',
+'settings.resetBtn': 'Сбросить',
+
+'settings.gen.appearanceTitle': 'Интерфейс и внешний вид',
+'settings.gen.language': 'Язык',
+'settings.gen.langAuto': 'Как в системе',
+'settings.gen.currencyLabel': 'Валюта отображения',
+'settings.gen.currencyAuto': 'По языку интерфейса ({code} {symbol})',
+'settings.gen.currencyAutoUsd': 'По языку интерфейса (только USD)',
+'settings.gen.currencyUsdOnly': 'Только USD (скрыть пересчёт)',
+'settings.gen.currencyUsdOnlyHint': 'Основные суммы уже в USD; дополнительный пересчёт скрыт',
+'settings.gen.currencyRateMeta': '1 USD ≈ {rate} {code} ({meta})',
+'settings.gen.currencySrcBuiltin': 'Встроенный резервный курс',
+'settings.gen.currencyRefreshBtn': 'Обновить курсы',
+'settings.gen.currencyRefreshingBtn': 'Обновление…',
+'settings.gen.currencyRefreshTip': 'Синхронизировать актуальные курсы валют',
+'settings.gen.currencySyncingMsg': 'Синхронизация курсов валют…',
+'settings.gen.currencySyncedMsg': 'Курсы валют обновлены',
+'settings.gen.currencySyncFallbackMsg': 'Сбой синхронизации курсов; используются кэшированные или встроенные значения',
+'settings.gen.themeAccent': 'Акцентный цвет',
+'settings.gen.accentHost': 'Как в хосте',
+'settings.gen.accentBlue': 'Синий',
+'settings.gen.accentEmerald': 'Изумрудный',
+'settings.gen.accentAmber': 'Янтарный',
+'settings.gen.accentViolet': 'Фиолетовый',
+'settings.gen.accentCyan': 'Голубой',
+'settings.gen.accentRose': 'Розовый',
+'settings.gen.fontScale': 'Размер шрифта',
+'settings.gen.fontSm': 'Мелкий',
+'settings.gen.fontMd': 'Обычный',
+'settings.gen.fontLg': 'Крупный',
+'settings.gen.fontXl': 'XL',
+'settings.gen.modernUi': 'Modern UI',
+'settings.gen.modernUiOff': 'Выкл',
+'settings.gen.modernUiOn': 'Вкл',
+'settings.gen.updateTitle': 'Обновления и тарифы',
+'settings.gen.updateMode': 'Политика обновлений',
+'settings.gen.updateManual': 'Только уведомлять, обновлять вручную',
+'settings.gen.updateAuto': 'Автообновление',
+'settings.gen.updateOff': 'Отключить обновления',
+'settings.gen.pricingLabel': 'Каталог цен',
+'settings.gen.versionLabel': 'Текущая версия',
+'settings.gen.modelCount': '{count} мод.',
+'settings.gen.srcRemote': 'Из облака',
+'settings.gen.srcLocal': 'Локальный файл',
+'settings.gen.srcDefault': 'Встроенный',
+'settings.gen.syncAt': 'Синхр. {time}',
+'settings.gen.pubAt': 'Опубл. {date}',
+'settings.gen.defaultPricing': 'Стандартный каталог',
+'settings.gen.syncBtn': 'Синхр. цены',
+'settings.gen.syncingBtn': 'Синхронизация…',
+'settings.gen.syncingMsg': 'Синхронизация каталога цен…',
+'settings.gen.syncedMsg': 'Цены обновлены ({count} моделей)',
+'settings.gen.syncFallbackMsg': 'Тайм-аут, используется локальный каталог',
+'settings.gen.checkUpdateBtn': 'Проверить обновления',
+'settings.gen.checkingBtn': 'Проверка…',
+'settings.gen.checkingMsg': 'Проверка обновлений…',
+'settings.gen.checkFailedMsg': 'Ошибка проверки: {err}',
+'settings.gen.upToDateMsg': 'Установлена последняя версия (v{ver})',
+'settings.gen.downloadingMsg': 'Загрузка обновления…',
+'settings.gen.updatedRestartMsg': 'Обновление завершено, перезапуск панели…',
+'settings.gen.updateSkippedMsg': 'Обновление не применено',
+'settings.gen.updateFailedMsg': 'Ошибка обновления',
+'settings.gen.canUpgradeSub': 'Доступна v{ver} ({mode})',
+'settings.gen.upgradeToBtn': 'Обновить до v{ver}',
+'settings.gen.manualUpgradeBtn': 'Обновить v{ver}',
+'settings.gen.updateOffSub': 'Уведомления откл. ({mode})',
+'settings.gen.latestSub': 'Актуально ({mode})',
+
+'settings.hostI18n.title': 'Язык интерфейса Antigravity',
+'settings.hostI18n.langLabel': 'Язык хоста',
+'settings.hostI18n.langOff': 'Оригинал (выкл.)',
+'settings.hostI18n.optInstalled': 'Установлен v{ver}',
+'settings.hostI18n.optRemote': 'Скачать · {size}',
+'settings.hostI18n.depthLabel': 'Глубина перевода',
+'settings.hostI18n.depthLight': 'Лёгкий',
+'settings.hostI18n.depthDeep': 'Глубокий',
+'settings.hostI18n.depthLightHint': 'В лёгком режиме технические термины (MCP, Skill, Subagent, Swarm, Diff, Terminal, Low/High) и названия моделей остаются на английском',
+'settings.hostI18n.depthDeepHint': 'В глубоком режиме переводятся также инженерные термины и метки усилий, при этом названия моделей и slash-команды сохраняются',
+'settings.hostI18n.downloadingMsg': 'Загрузка пакета {locale}…',
+'settings.hostI18n.checkingUpdateMsg': 'Проверка обновлений языкового пакета…',
+'settings.hostI18n.downloadedAndAppliedMsg': 'Пакет проверен и применён',
+'settings.hostI18n.appliedMsg': 'Язык применён',
+'settings.hostI18n.disabledMsg': 'Перевод отключён, интерфейс восстановлен',
+'settings.hostI18n.depthSwitchedMsg': 'Глубина перевода переключена',
+'settings.hostI18n.packUpdatedMsg': 'Языковой пакет обновлён и применён',
+'settings.hostI18n.alreadyLatestMsg': 'Языковой пакет уже актуален',
+'settings.hostI18n.alreadyLatestVerMsg': 'Языковой пакет уже актуален (v{ver})',
+'settings.hostI18n.actionFailed': 'Ошибка операции с языковым пакетом',
+'settings.hostI18n.updatePackBtn': 'Обновить до v{ver}',
+'settings.hostI18n.redownloadBtn': 'Проверить обновление',
+'settings.hostI18n.collectBtn': 'Собрать непереведённые строки',
+'settings.hostI18n.collectingBtn': 'Сбор…',
+'settings.hostI18n.collectedResult': 'Собрано непереведённых строк: {count} (окон: {targets})',
+'settings.hostI18n.collectedEmpty': 'На активных страницах не найдено непереведённых английских строк',
+'settings.hostI18n.collectFailed': 'Ошибка сбора — проверьте активность моста удалённой отладки',
+'settings.hostI18n.copyJsonBtn': 'Копировать JSON',
+'settings.hostI18n.exportJsonBtn': 'Экспорт JSON',
+
+'settings.str.thirdTabAria': 'Разделы настройки макета',
+'settings.str.tabMount': 'Встройка и панель',
+'settings.str.tabHover': 'При наведении',
+'settings.str.tabOverview': 'Обзор',
+'settings.str.tabSteps': 'Таблица шагов',
+'settings.str.previewMountSidebarHint': 'Оконная капсула отключена в режиме «Только боковая панель»; при возврате к заголовку или полю ввода настройки выше применятся автоматически',
+'settings.str.mountSection': 'Капсула в App / IDE',
+'settings.str.mountBadge': '{count}/5 слотов',
+'settings.str.mountMode': 'Режим встройки панели',
+'settings.str.mountDual': 'Двойная встройка (Заголовок + Боковая панель)',
+'settings.str.mountComposer': 'В поле ввода (Поле ввода + Боковая панель)',
+'settings.str.mountSidebar': 'Только боковая панель',
+'settings.str.mountVsCodeComposer': 'Поле ввода',
+'settings.str.mountVsCodeTopbar': 'Верхняя панель',
+'settings.bridge.restartTitle': 'Флаг запуска настроен — перезапустите один раз для активации',
+'settings.bridge.ctxRestartTitle': 'Флаг запуска настроен — перезапустите один раз для лимитов контекста',
+'settings.bridge.restartBody': 'Флаг --remote-debugging-port=0 автоматически добавлен в ярлыки, автозапуск и обработчики протоколов (при следующих запусках подключение будет автоматическим). Нажмите ниже, чтобы закрыть фоновые процессы и перезапустить сейчас.',
+'settings.bridge.readOnlyTitle': 'Общий ярлык защищён — подтвердите права и перезапустите',
+'settings.bridge.ctxReadOnlyTitle': 'Общий ярлык защищён — подтвердите права и перезапустите для лимитов контекста',
+'settings.bridge.readOnlyBody': 'Личные точки запуска настроены, но общие ярлыки требуют прав администратора. Нажмите ниже и подтвердите системный запрос, чтобы один раз обновить общие ярлыки и перезапустить.',
+'settings.bridge.macTitle': 'Порт отладки неактивен — перезапустите в один клик для встройки',
+'settings.bridge.ctxMacTitle': 'Порт отладки неактивен — перезапустите в один клик для лимитов контекста',
+'settings.bridge.noPortTitle': 'Локальный порт отладки не найден — встройка в окно неактивна',
+'settings.bridge.stalePortTitle': 'Обнаружен устаревший порт отладки — перезапустите для восстановления',
+'settings.bridge.unreachableTitle': 'Локальный порт отладки не готов — встройка в окно неактивна',
+'settings.bridge.ctxTitle': 'Локальный порт отладки неактивен — переопределение контекста ожидает',
+'settings.bridge.guideWin': 'Antigravity 2.33.0+ больше не открывает порт отладки по умолчанию. Нажмите «Перезапустить и включить встройку», чтобы настроить ярлыки, закрыть фоновые процессы в трее и перезапустить.',
+'settings.bridge.guideMac': 'Из-за подписи кода macOS холодный запуск из Dock не передаёт флаг порта отладки. Нажмите ниже для перезапуска сейчас или создайте вспомогательный лаунчер в ~/Applications.',
+'settings.bridge.guideLinux': 'Antigravity 2.33.0+ больше не открывает порт отладки по умолчанию. Нажмите «Перезапустить и включить встройку», чтобы обновить .desktop-ярлык и перезапустить.',
+'settings.bridge.relaunchBtn': 'Перезапустить и включить встройку',
+'settings.bridge.relaunchIdeBtn': 'Перезапустить IDE и включить встройку',
+'settings.bridge.relaunchAuthBtn': 'Подтвердить и перезапустить',
+'settings.bridge.relaunchingBtn': 'Перезапуск хоста...',
+'settings.bridge.relaunchFailed': 'Автоперезапуск не удался — закройте через трей и повторите',
+'settings.bridge.macCreateWrapperBtn': 'Создать лаунчер в ~/Applications',
+'settings.bridge.macRemoveWrapperBtn': 'Удалить лаунчер macOS',
+'settings.bridge.macWrapperCreatedBtn': 'Лаунчер (.app) создан',
+'settings.bridge.macWrapperRemovedBtn': 'Лаунчер удалён',
+'settings.bridge.macWrapperFailedBtn': 'Ошибка операции с лаунчером',
+'settings.bridge.dismissAria': 'Скрыть уведомление',
+'settings.bridge.copyFlagBtn': 'Копировать {cmd}',
+'settings.bridge.copiedBtn': 'Скопировано в буфер',
+'settings.str.popoverWidthLabel': 'Ширина окна',
+'settings.str.popoverWidthAuto': 'Автоподбор',
+'settings.str.popoverWidthCustom': 'Вручную',
+'settings.str.popoverWidthHint': 'Автоподбор расширяет широкие таблицы (например, «Шаги») без горизонтальной прокрутки; вручную доступно 440–1080 px',
+'settings.str.multiToggle': 'Активные сессии',
+'settings.str.contextAgentModeLabel': 'Контекст в капсуле и превью',
+'settings.str.contextAgentMain': 'Только осн. агент',
+'settings.str.contextAgentAuto': 'За активным',
+'settings.str.cliSection': 'Нижняя строка CLI',
+'settings.str.cliBadge': '{count}/6 слотов',
+'settings.str.cliBadgeOff': 'Выкл',
+'settings.str.cliCapsuleToggle': 'Включить Status Line',
+'settings.str.addCliSlot': 'Добавить слот CLI ({count}/{max})',
+'settings.str.cliCustomCmdHint': 'Обнаружена пользовательская команда statusLine; она сохраняется автоматически, пока вы не перехватите управление',
+'settings.str.cliPausedHint': 'CLI statusLine сейчас на паузе или ещё не настроен',
+'settings.str.cliFlagsOverrideHint': 'Обнаружены флаги запуска CLI (--slots / --preset) — они имеют приоритет над этими слотами',
+'settings.str.cliRestoreBtn': 'Перехватить и восстановить',
+'settings.str.cliEnableBtn': 'Снова включить в CLI',
+'settings.str.cliClearFlagsBtn': 'Сбросить флаги CLI',
+'settings.str.cliRestoringBtn': 'Применение...',
+'settings.str.cliPreviewRunning': '{count} акт.',
+'settings.str.show': 'Показать',
+'settings.str.runningOnly': 'Только активные',
+'settings.str.hide': 'Скрыть',
+'settings.str.on': 'Вкл',
+'settings.str.off': 'Выкл',
+'settings.str.capsuleDragHint': 'Перетащите влево или вправо для сортировки',
+'settings.str.moduleDragHint': 'Перетащите вверх или вниз для сортировки модулей',
+'settings.str.metricDragHint': 'Перетащите для изменения порядка метрик',
+'settings.str.metricOrModuleDragHint': 'Перетащите влево/вправо для метрик, вверх/вниз для модулей',
+'settings.str.stepColDragHint': 'Перетащите заголовок столбца влево или вправо',
+'settings.str.addCapsuleSlot': 'Добавить слот ({count}/{max})',
+'settings.str.hoverSection': 'Быстрый просмотр при наведении',
+'settings.str.hoverBadgeOff': 'Выкл',
+'settings.str.hoverBadgeCount': '{count} мод.',
+'settings.str.hoverEmptyHint': 'Быстрый просмотр отключён (нажмите на капсулу, чтобы открыть панель)',
+'settings.str.addHoverModule': 'Добавить модуль ({count}/{max})',
+'settings.str.metricHeightLabel': 'Высота метрик',
+'settings.str.metricRows1': '1 строка',
+'settings.str.metricRows2': '2 строки',
+'settings.str.metricTextModeLabel': 'Детали карточек',
+'settings.str.metricTextBoth': 'Всё',
+'settings.str.metricTextTitle': 'Заголовок',
+'settings.str.metricTextSub': 'Примечание',
+'settings.str.metricTextNone': 'Значение',
+'settings.str.metricSizeSm': 'S',
+'settings.str.metricSizeThird': 'M',
+'settings.str.metricSizeWide': 'W',
+'settings.str.metricSizeNarrow': 'V',
+'settings.str.metricSizeTall': 'L',
+'settings.str.metricResizeHandleAria': 'Изменить размер карточки (S / M / W / V / L)',
+'settings.str.metricResizeHandleHint': 'Потяните для привязки к сетке 1×1 / 1/3 / 2×1 / 1×2 / 2×2 или нажмите для переключения',
+'settings.str.hoverSyncOverviewLabel': 'Синхронизировать с обзором',
+'settings.str.hoverMetricsInactiveHint': '«Живые метрики» скрыты в модулях наведения; добавьте их в превью для отображения',
+'settings.str.metricOverflowTag': 'Выход за сетку',
+'settings.str.overviewSection': 'Макет вкладки «Обзор»',
+'settings.str.overviewBadge': '{modCount} мод. · {metCount} яч.',
+'settings.str.addOverviewModule': 'Добавить модуль ({count}/{max})',
+'settings.str.overviewMetricsInactiveHint': '«Живые метрики» здесь скрыты; эти ячейки по-прежнему работают при наведении и после возврата модуля',
+'settings.str.quotaDisplayModeLabel': 'Показ квот',
+'settings.str.quotaDisplayUsed': 'Израсходовано',
+'settings.str.quotaDisplayRemaining': 'Осталось',
+'settings.str.stepsSection': 'Столбцы таблицы шагов',
+'settings.str.stepsBadge': '{count} ст.',
+'settings.str.stepTurnRailToggle': 'Линия ходов и превью',
+'settings.str.stepAgentBadgeToggle': 'Метка осн./субагента',
+'settings.str.stepSpeedColorToggle': 'Цветная градация скорости',
+'settings.str.stepFilterToolbarToggle': 'Панель поиска и фильтров',
+'settings.str.stepSafetyReviewToggle': 'Маркеры проверок безопасности',
+'settings.str.stepSafetyReviewHint': 'Подсвечивать первый столбец оранжевым/красным для проверенных шагов с деталями при наведении (только локально; при параллельных сессиях сопоставляется по окну времени)',
+'settings.str.stepTokenComboLabel': 'Свой формат комбо токенов',
+'settings.str.stepTokenComboPlaceholder': 'напр. context:new:cache или in:out:cache',
+'settings.str.stepTokenComboHint': 'Токены: context, in/new, out, cache, think, reply, total — через : или / (1–4 элемента)',
+'settings.str.addStepCol': 'Добавить столбец ({count}/{max})',
+'settings.slot.remove': 'Удалить элемент',
+'settings.slot.minReached': 'Минимум {min}',
+'settings.str.canvasSwapMeta': 'Заменить',
+'settings.str.canvasClickSwitchHint': 'Нажмите для смены или удаления',
+'settings.str.capsuleEditHint': 'Нажмите для смены или удаления, перетащите для сортировки',
+'settings.str.moduleEditHint': 'Нажмите для смены или удаления, перетащите вверх или вниз для сортировки',
+'settings.str.metricEditHint': 'Нажмите для смены или удаления, перетащите для сортировки',
+'settings.str.metricOrModuleEditHint': 'Нажмите для смены метрики; тяните по горизонтали для метрик или по вертикали для модулей',
+'settings.str.stepColEditHint': 'Нажмите для смены или удаления, перетащите заголовок для сортировки',
+'settings.str.canvasModuleMenuAria': 'Сменить или удалить модуль',
+'settings.str.canvasAddMetricAria': 'Добавить живую метрику',
+'settings.str.canvasSwitchMetricTitle': 'Сменить метрику',
+'settings.str.canvasAddCapsuleTitle': 'Добавить метрику капсулы',
+'settings.str.canvasAddCliTitle': 'Добавить CLI-метрику',
+'settings.str.canvasAddMetricTitle': 'Добавить живую метрику',
+'settings.str.canvasSwitchModuleTitle': 'Сменить модуль',
+'settings.str.canvasAddModuleTitle': 'Добавить модуль',
+'settings.str.canvasSwitchColTitle': 'Сменить столбец',
+'settings.str.canvasAddColTitle': 'Добавить столбец',
+'settings.str.canvasOverflowChipHint': 'Нажмите, чтобы перенести в сетку или удалить',
+'settings.mock.sessionTitle': 'Рефакторинг Auth Middleware и кэша сессий',
+'settings.mock.subRole': 'Аудит API',
+'settings.mock.turnPromptLatest': 'Исправить гонку обновления токенов при параллельных запросах и добавить тесты',
+'settings.mock.turnPromptPrev': 'Проверить защиту маршрутов и очистку истёкших сессий',
+
+'settings.oth.modelTitle': 'Отображение имён моделей',
+'settings.oth.modelShort': 'Короткий псевдоним (напр. argon-4-high)',
+'settings.oth.modelUpstream': 'Исходный Upstream ID (напр. gemini-3.8-flash-n)',
+'settings.oth.modelUpstreamCompact': 'Сокращённый Raw ID (скрыть gemini- / claude- / gpt-)',
+'settings.oth.hostTitle': 'Параметры среды выполнения',
+'settings.oth.autoLaunchLabel': 'Автоподдержка флагов запуска хоста',
+'settings.oth.autoLaunchDesc': 'Автоматически поддерживать флаги порта отладки для Antigravity Desktop и IDE',
+'settings.oth.remoteSshLabel': 'Телеметрия IDE Remote-SSH',
+'settings.oth.remoteSshDesc': 'Автоматически определять окна IDE Remote-SSH',
+'settings.oth.detectExternalQuotaLabel': 'Отслеживать внешний расход квоты',
+'settings.oth.detectExternalQuotaDesc': 'Определять расход квоты с других устройств или из общих пулов того же аккаунта и выделять его пунктирным сегментом шкалы (для личного аккаунта оставьте выкл.)',
+'settings.oth.macWrapperLabel': 'Управляемый лаунчер macOS (.app)',
+'settings.oth.macWrapperDesc': 'В ~/Applications установлен управляемый лаунчер с портом отладки; его можно удалить в любой момент',
+'settings.oth.macRemoveWrapperBtn': 'Удалить лаунчер macOS',
+'settings.oth.macWrapperRemovedDone': 'Управляемый лаунчер удалён из ~/Applications',
+'settings.oth.expTitle': 'Экспериментальные',
+'settings.oth.expBadge': 'Эксперимент',
+'settings.oth.quotaReserveLabel': 'Оценка резервирования квоты',
+'settings.oth.quotaReserveDesc': 'Оценивать удержания 0.5% / 1% для 5ч и недельной квот в «Доступных квотах» и подсвечивать резерв фиолетовым',
+'settings.oth.quotaReserveLogLabel': 'Журнал наблюдений резервирования',
+'settings.oth.quotaReserveLogDesc': 'Скопировать в буфер сохранённые скачки и возвраты квот (сохраняются между перезапусками)',
+'settings.oth.exportReserveLogBtn': 'Экспорт журнала резервов',
+'settings.oth.exportReserveLogCopied': 'Скопировано записей журнала: {count}',
+'settings.oth.exportReserveLogEmpty': 'Событий пока нет; в буфер скопирована текущая сводка',
+'settings.oth.exportReserveLogFailed': 'Не удалось скопировать журнал резервов',
+'settings.oth.devTitle': 'Параметры разработчика',
+'settings.oth.devModeLabel': 'Режим разработчика',
+'settings.oth.riskyFeaturesLabel': 'Функции повышенного риска',
+'settings.oth.riskyFeaturesDesc': 'Показывает разделы «Аккаунт» и «Лимиты контекста моделей» (каждый требует отдельного подтверждения риска); выключение блокирует их обратно',
+'settings.oth.baselineTitle': 'Лимиты контекста моделей',
+'settings.oth.ctxRiskTitle': 'Предупреждение о рисках неофициального переопределения',
+'settings.oth.ctxRiskBody': 'Google не разрешает изменять лимиты контекста моделей в Antigravity App / IDE. Изменение лимитов контекста может привести к блокировке доступа к Antigravity, сервисов GCP или аккаунта Google; включая эту функцию, вы принимаете все риски на себя. Убедитесь, что понимаете последствия!',
+'settings.oth.ctxRiskAcceptBtn': 'Я понимаю риски, разблокировать',
+'settings.oth.ctxModel': 'Модель',
+'settings.oth.ctxMainLabel': 'Основной агент',
+'settings.oth.ctxSwarmLabel': 'Субагенты и Swarm',
+'settings.oth.ctxSwarmError': 'Ошибка локальной синхронизации: {error}',
+'settings.oth.ctxBaselineLabel': 'Лимит окна контекста',
+'settings.oth.ctxChooseModel': 'Выберите модель',
+'settings.oth.ctxDefault': 'По настройкам хоста',
+'settings.oth.ctxExpensive': '{name} (больше расход квоты)',
+'settings.oth.ctxTokens': '{count} токенов',
+'settings.oth.ctxUnavailable': '{name} (сейчас недоступно)',
+'settings.oth.ctxConfigured': '{name} · Задан',
+'settings.oth.ctxConfiguredReported': '{name} · Задан / Последнее: {reported}',
+'settings.oth.ctxPendingBridge': '{name} · Ожидает перезапуска',
+'settings.oth.ctxDefaultReported': 'По умолчанию · Последнее: {name}',
+'settings.oth.ctxReported': 'На последнем запросе хост сообщил {name}.',
+'settings.oth.ctxMixed': 'Разные лимиты по уровням мышления',
+'settings.oth.ctxMixedHint': 'У разных уровней мышления этой модели заданы разные лимиты. Выберите лимит, чтобы применить его ко всем уровням.',
+'settings.oth.ctxBaselineHint': 'Уровни мышления одной модели используют общий лимит. Сохранённые лимиты применяются при запуске плагина и действуют для новых сообщений.',
+'settings.oth.ctxNoModels': 'Хост ещё не вернул ни одной доступной модели.',
+'settings.oth.ctxNoOptions': 'Хост не предоставил варианты или ёмкость контекста для этой модели. Доступен только вариант «По настройкам хоста».',
+'settings.oth.maintTitle': 'Кэш и сброс',
+'settings.oth.cacheLabel': 'Локальный кэш траекторий',
+'settings.oth.cacheDesc': 'Очистить кэшированные записи шагов и немедленно пересканировать все транскрипты диалогов',
+'settings.oth.rebuildBtn': 'Пересобрать кэш траекторий',
+'settings.oth.rebuildingBtn': 'Пересборка…',
+'settings.oth.rebuildingProgress': 'Пересборка ({completed}/{total})…',
+'settings.oth.rebuildDone': 'Кэш траекторий пересобран',
+'settings.oth.rebuildFailed': 'Ошибка пересборки кэша',
+'settings.oth.resetLabel': 'Заводские настройки',
+'settings.oth.resetDesc': 'Восстановить значения по умолчанию во вкладках «Общие», «Макет» и «Прочее»',
+'settings.oth.resetAllBtn': 'Сбросить все настройки',
+'settings.oth.resetConfirmBtn': 'Нажмите ещё раз для подтверждения',
+'settings.oth.resettingBtn': 'Сброс…',
+'settings.oth.resetAllDone': 'Все настройки сброшены к значениям по умолчанию',
+'settings.oth.backupLabel': 'Резервная копия настроек',
+'settings.oth.backupDesc': 'Экспорт или импорт переносимых настроек интерфейса, капсулы и таблиц в JSON',
+'settings.oth.exportJsonBtn': 'Экспорт JSON',
+'settings.oth.importJsonBtn': 'Импорт JSON',
+'settings.oth.exportDone': 'JSON с настройками экспортирован',
+'settings.oth.importDone': 'Восстановлено настроек: {count}',
+'settings.oth.importInvalid': 'Ошибка импорта: некорректный JSON или нет распознанных параметров',
+'settings.oth.migTitle': 'Миграция сессий между клиентами',
+'settings.oth.migDesc': 'Перенос выбранных сессий по запросу с автоматическим резервным копированием источника и сводки',
+'settings.oth.migRefreshBtn': 'Обновить',
+'settings.oth.migSourceLabel': 'Исходный клиент',
+'settings.oth.migTargetLabel': 'Целевой клиент',
+'settings.oth.migModeLabel': 'Режим миграции',
+'settings.oth.migModeMove': 'Полный перенос (рекомендуется)',
+'settings.oth.migModeClone': 'Клонирование копии',
+'settings.oth.migModeMoveHint': 'Назначает изолированный целевой ID, сохраняя все шаги и детали; перед переносом создаёт архив источника',
+'settings.oth.migModeCloneHint': 'Оставляет источник без изменений с новым UUID; учитывает только новые шаги после клонирования',
+'settings.oth.migProjectLabel': 'Целевой проект',
+'settings.oth.migProjectOutside': 'Автономно (без проекта)',
+'settings.oth.migClientDesktop': 'Desktop App / Modern IDE',
+'settings.oth.migClientCli': 'Antigravity CLI',
+'settings.oth.migClientIdeLegacy': 'Legacy IDE (.db)',
+'settings.oth.migSearchPlaceholder': 'Фильтр сессий по названию или проекту…',
+'settings.oth.migSelectAll': 'Выбрать все',
+'settings.oth.migClearSel': 'Очистить',
+'settings.oth.migSelectedCount': 'Выбрано: {selected} / {total}',
+'settings.oth.migRunningTag': 'В работе',
+'settings.oth.migStepsUnit': '{count} ш.',
+'settings.oth.migEmpty': 'В исходном клиенте нет сессий для миграции',
+'settings.oth.migNoMatch': 'Нет подходящих сессий',
+'settings.oth.migLoadMore': 'Показать ещё ({shown} / {total})',
+'settings.oth.migActionBtn': 'Перенести выбранные ({count})',
+'settings.oth.migRunningBtn': 'Миграция…',
+'settings.oth.migDoneDesktop': 'Перенесено сессий ({count}) в «{project}». Нажмите Ctrl+R в Desktop App для обновления списка',
+'settings.oth.migDoneCli': 'Перенесено сессий ({count}) в CLI. Используйте команду ниже для продолжения',
+'settings.oth.migPartialWarn': ' (пропущено или с ошибкой: {failed})',
+'settings.oth.migReloadBtn': 'Перезагрузить окно',
+'settings.oth.migCopyCmd': 'Копировать',
+'settings.oth.migCopied': 'Скопировано',
+'settings.oth.migErrLocked': 'Исходная база заблокирована открытым клиентом. Закройте терминал/окно или переключитесь на «Клонирование копии»',
+'settings.oth.migErrExists': 'Сессия с таким ID уже существует в целевом клиенте (выберите «Клонирование копии», если нужен дубликат)',
+'settings.oth.migErrRunning': 'Сессия сейчас выполняется; дождитесь завершения перед миграцией',
+'settings.oth.migFailed': 'Ошибка миграции: {reason}',
+
+'live.act.run_command': 'Запуск команды',
+'live.act.read_file': 'Чтение файла',
+'live.act.edit_file': 'Правка файла',
+'live.act.write_file': 'Запись файла',
+'live.act.grep_search': 'Поиск по коду',
+'live.act.find_file': 'Поиск файлов',
+'live.act.read_url': 'Чтение веб-страницы',
+'live.act.search_web': 'Поиск в сети',
+'live.act.invoke_subagent': 'Запуск субагента',
+'live.act.send_message': 'Сообщение субагенту',
+'live.act.manage_subagents': 'Управление субагентами',
+'live.act.swarm_add': 'Запуск воркера',
+'live.act.swarm_title': 'Имя Swarm',
+'live.act.swarm_kill': 'Остановка воркера',
+'live.act.swarm_model': 'Смена модели воркера',
+'live.act.swarm_channel': 'Канал Swarm',
+'live.act.swarm_status': 'Проверка Swarm',
+'live.act.post_message': 'Запись на доску',
+'live.act.read_board': 'Чтение доски',
+'live.act.swarm_wait': 'Ожидает на доске',
+'live.act.manage_task': 'Управление задачей',
+'live.act.background_task': 'Фоновая задача',
+'live.act.schedule': 'Планирование задачи',
+'live.act.update_steps': 'Обновление шагов',
+'live.act.update_focus': 'Обновление фокуса',
+'live.act.ask_question': 'Ожидание выбора пользователя',
+'live.act.search_marketplace': 'Поиск плагинов',
+'live.act.generate_image': 'Генерация изображения',
+'live.act.mcp_tool': 'Вызов MCP-инструмента',
+'live.act.tool_call': 'Вызов инструмента',
+'live.act.thinking': 'Размышление',
+'live.act.compacting': 'Сжатие контекста',
+'live.act.responding': 'Формирование ответа',
+'live.act.waiting_subagent': 'Ожидание субагента',
+'live.act.waiting_swarm': 'Ожидание Swarm',
+'live.act.swarm_waiting': 'Ожидание',
+'live.act.swarm_killed': 'Остановлен',
+'live.act.starting': 'Запуск',
+'live.act.done': 'Завершено',
+'live.act.awaitingApproval': 'Ждёт подтверждения · {label}',
+'live.act.compactionResuming': 'Сжатие завершено, продолжение рассуждений',
+
+'chart.step.empty': 'Нет шагов для графика в текущем срезе',
+'chart.step.excluded': 'Исключён',
+'chart.step.zeroSteps': '0 шагов',
+'chart.step.stepAdd': 'Шаг +{tokens}',
+'chart.step.ioSplit': 'Вх {inTok} · Кэш {cacheTok} · Вых {outTok}',
+'chart.step.cacheShort': 'Кэш {pct}%',
+'chart.step.compactionCheckpoint': 'Точка автосжатия',
+'chart.step.cacheHitOut': 'Кэш {pct}% · Вых +{outTok}',
+'chart.step.ttftShort': 'TTFT {sec}с',
+'chart.step.outAndCtx': 'Вых {outTok} · Контекст {ctxTok}',
+'chart.step.compactionStep': 'Шаг сжатия',
+'chart.step.noSpeedSample': 'Нет замера скорости',
+'chart.step.ctxAndCache': 'Контекст {ctxTok} · Кэш {pct}%',
+'chart.step.noTtftSample': 'Нет замера TTFT',
+'chart.step.cumCost': 'Всего {cost}',
+'chart.step.cacheAndStepTok': 'Кэш {pct}% · Шаг {tokens}',
+'chart.step.noSamples': 'Нет данных',
+'chart.step.peakShort': 'Пик {val}',
+'chart.step.peakPill': 'Пик {tag} · {val}',
+'chart.step.stepsCount': '{count} ш.',
+'chart.step.multiPrefix': '{count} мод. · ',
+'chart.step.sumTokens': '{prefix}Всего {tokens}',
+'chart.step.peakTokens': '{prefix}Пик {tokens}',
+'chart.step.currentCtx': 'Текущий {tokens}',
+'chart.step.meanTps': '{prefix}Ср. {val} ток/с',
+'chart.step.meanSec': '{prefix}Ср. {val}с',
+'chart.step.noValidSamples': 'Нет валидных замеров',
+'chart.step.sumCost': '{prefix}Всего {cost}',
+'chart.fit.empty': 'Нет валидных точек регрессии для этой модели',
+'chart.fit.loess': 'Кривая LOESS',
+'chart.fit.olsLinear': 'Линия OLS',
+'chart.fit.olsReg': 'Регр. OLS',
+'chart.fit.observed': 'Факт',
+'chart.fit.tipFit': 'Аппр. {val}',
+'chart.fit.tipObs': 'Факт {val}',
+'chart.fit.zeroSamples': '0 замеров',
+'chart.fit.peerMean': '{label} Ср. {val}',
+'chart.fit.peerCompare': 'Сравнение: {peers}',
+'chart.fit.curvesCount': 'кривых: {count}',
+'chart.fit.multiBadge': '{steps} ш. · {models} мод.',
+'chart.fit.singleBadge': '{steps} ш. · Ср. {mean}',
+'chart.fit.olsTitle': 'OLS: y = {slope}x + {intercept} · Выб. SD = ±{sd}',
+'chart.trend.hmMonthYear': '{month}/{yy}',
+'chart.trend.hmMonthOnly': 'М{month}',
+'chart.trend.wdayMon': 'П',
+'chart.trend.wdayWed': 'С',
+'chart.trend.wdayFri': 'П',
+'chart.trend.wdaySun': 'В',
+'chart.trend.hmAria': 'Тепловая карта ежедневного расхода',
+'chart.trend.hmLess': 'Меньше',
+'chart.trend.hmMore': 'Больше',
+'chart.trend.hmActivePeak': 'Активно {active}/{total}д · Пик {label} · {tokens}',
+'chart.trend.hmActiveZero': 'Активно 0/{total}д',
+'chart.trend.hmWeekPeak': 'Активно {active}/{total}н · Пик {label} · {tokens}',
+'chart.trend.hmWeekZero': 'Активно 0/{total}н',
+'chart.trend.hmMonthPeak': 'Активно {active}/{total}м · Пик {label} · {tokens}',
+'chart.trend.hmMonthZero': 'Активно 0/{total}м',
+'chart.trend.hmCumSummary': 'Накопл. {days}д · Всего {tokens} · {cost}',
+'chart.trend.hmCumThrough': 'Накопл. по {date}',
+'chart.trend.peakPill': 'Пик {label} · {tokens}',
+
+'ui.dt.wdayMon': 'Пн',
+'ui.dt.wdayTue': 'Вт',
+'ui.dt.wdayWed': 'Ср',
+'ui.dt.wdayThu': 'Чт',
+'ui.dt.wdayFri': 'Пт',
+'ui.dt.wdaySat': 'Сб',
+'ui.dt.wdaySun': 'Вс',
+'ui.dt.prevMonth': 'Предыдущий месяц',
+'ui.dt.nextMonth': 'Следующий месяц',
+'ui.dt.hourMinute': 'Час / Мин',
+'ui.num.decrease': 'Уменьшить значение',
+'ui.num.increase': 'Увеличить значение',
+'ui.seg.defaultAria': 'Переключатель режимов',
+
+'report.fileUsage': 'rashod-{range}',
+'report.fileSteps': 'shagi-{name}',
+'report.currentSession': 'sessiya',
+'report.range.5h': 'Последние 5 часов',
+'report.range.today': 'Сегодня',
+'report.range.24h': 'Последние 24 часа',
+'report.range.week': 'Эта неделя',
+'report.range.7d': 'Последние 7 дней',
+'report.range.14d': 'Последние 14 дней',
+'report.range.30d': 'Последние 30 дней',
+'report.range.all': 'За всё время',
+'report.range.cycle': 'Текущий цикл',
+'report.range.custom': 'Произвольный период',
+'report.stepTypeCompaction': 'Сжатие',
+'report.stepTypeImage': 'Генер. изобр.',
+'report.stepTypeNormal': 'Обычный',
+'report.agentMain': 'Основной',
+'report.total': 'Итого',
+'report.totalSteps': 'Итого ({count} шагов)',
+'report.compactCount': '{count} сжат.',
+'report.anomCount': '{total} соб. ({steps} ш.)',
+'report.anomSep': '; ',
+'report.sheetSteps': 'Шаги',
+'report.sheetModelSummary': 'Сводка по моделям',
+'report.sheetOverview': 'Обзор',
+'report.sheetModels': 'Модели',
+'report.sheetProjects': 'Проекты',
+'report.sheetSessions': 'Сессии',
+'report.sheetTrend': 'Динамика',
+'report.sheetSources': 'Клиенты',
+'report.colStep': 'Шаг',
+'report.colTime': 'Время',
+'report.colAgent': 'Агент',
+'report.colModel': 'Модель',
+'report.colType': 'Тип',
+'report.colSpeed': 'Скорость (ток/с)',
+'report.colTtft': 'TTFT (с)',
+'report.colDuration': 'Длительность (с)',
+'report.colFreshInput': 'Новый ввод',
+'report.colCacheRead': 'Чтение кэша',
+'report.colThinking': 'Мысли',
+'report.colReply': 'Ответ',
+'report.colOutput': 'Вывод',
+'report.colOutputShort': 'Вывод',
+'report.colContext': 'Контекст',
+'report.colCacheHitPct': 'Кэш-хит %',
+'report.colCostUsd': 'Стоимость (USD)',
+'report.colEstCostUsd': 'Оценка (USD)',
+'report.colAnomalies': 'Аномалии',
+'report.colTurnPrompt': 'Промпт хода',
+'report.colSteps': 'Шаги',
+'report.colTotalTokens': 'Всего токенов',
+'report.colAvgSpeed': 'Ср. скорость (ток/с)',
+'report.colAvgTtft': 'Ср. TTFT (с)',
+'report.colMetric': 'Метрика',
+'report.colValue': 'Значение',
+'report.colNotes': 'Примечания',
+'report.colRank': 'Место',
+'report.colCalls': 'Вызовы',
+'report.colProject': 'Проект',
+'report.colWorkspacePath': 'Путь к проекту',
+'report.colSessions': 'Сессии',
+'report.colSessionTitle': 'Название сессии',
+'report.colClientSource': 'Клиент',
+'report.colTimeWindow': 'Окно времени',
+'report.colGranularity': 'Детализация',
+'report.ovTimeRange': 'Период',
+'report.ovExportedAt': 'Дата экспорта',
+'report.ovTotalCalls': 'Всего вызовов',
+'report.ovTotalCallsNote': 'Завершённые запросы к моделям',
+'report.ovTotalTokensNote': 'Новый ввод + Чтение кэша + Вывод',
+'report.ovFreshInputTokens': 'Токены нового ввода',
+'report.ovFreshInputNote': 'Некэшированные токены промпта',
+'report.ovCacheReadTokens': 'Токены чтения кэша',
+'report.ovCacheReadNote': 'Токены попадания в кэш промпта',
+'report.ovTotalOutputTokens': 'Всего токенов вывода',
+'report.ovOutputSplitNote': 'Мысли {think} / Ответ {reply}',
+'report.ovOutputNote': 'Сгенерированные токены ответа',
+'report.ovThinkingTokens': 'Токены мышления',
+'report.ovThinkingNote': 'Токены внутренних рассуждений',
+'report.ovReplyTokens': 'Токены ответа',
+'report.ovReplyNote': 'Видимые токены ответа',
+'report.ovCacheHitRate': 'Доля кэш-хитов',
+'report.ovCacheHitNote': 'Чтение кэша / (Новый ввод + Чтение кэша)',
+'report.ovCacheSaved': 'Экономия кэша (USD)',
+'report.ovCacheSavedNote': 'Оценка экономии за счёт кэширования промпта',
+'report.ovEstCostNote': 'Оценка по официальному прайс-листу моделей',
+'report.unbound': 'Без проекта',
+'report.granMinute': '{mins}м',
+'report.granHourly': 'По часам',
+'report.granDaily': 'По дням',
+'report.mdStepsTitle': '# Отчёт телеметрии сессии',
+'report.mdSessionId': '- **ID сессии**: `{id}`',
+'report.mdScope': '- **Охват**: {scope}',
+'report.mdStepsLine': '- **Шаги**: {count}{compactPart}{anomPart}',
+'report.mdCompactPart': ' (сжатий: {count})',
+'report.mdAnomPart': ' · **Аномалии**: {total} в {steps} шагах',
+'report.mdTokensLine': '- **Всего токенов**: {total} (Ввод {inTok} / Кэш {cacheTok} · {cachePct}% / Вывод {outTok})',
+'report.mdCostSpeedLine': '- **Оценка стоимости**: {cost} · **Ср. скорость**: {speed} · **Ср. TTFT**: {ttft}',
+'report.mdModelBreakdown': '## Разбивка по моделям',
+'report.mdTopCostly': '## Самые дорогие шаги',
+'report.mdAnomSummary': '**Сводка аномалий**: {summary}',
+'report.mdUsageTitle': '# Отчёт о расходе · {range}',
+'report.mdUsageTokensLine': '- **Всего токенов**: {total} ({calls} выз.)',
+'report.mdUsageCostLine': '- **Оценка стоимости**: {cost} (экономия кэша {saved})',
+'report.mdUsageCacheLine': '- **Кэш-хиты**: {pct} (Ввод {inTok} / Кэш {cacheTok} / Вывод {outTok})',
+'report.mdModelsTitle': '## Модели',
+'report.mdProjectsTitle': '## Проекты',
+'report.mdTopSessionsTitle': '## Топ сессий',
+'report.mdHeaderModel': '| Модель | Вызовы | Всего токенов | Кэш-хит | Ср. скорость | Оценка |',
+'report.mdHeaderUsageModel': '| Модель | Вызовы | Токены | Кэш-хит | Ср. скорость | Оценка |',
+'report.mdHeaderTopSteps': '| Шаг | Время | Модель | Скорость | TTFT | Контекст | Цена |',
+'report.mdHeaderProjects': '| Проект | Сессии | Вызовы | Токены | Кэш-хит | Оценка |',
+'report.mdHeaderSessions': '| Сессия | Вызовы | Токены | Кэш-хит | Оценка |',
+});
+return { I18N_MESSAGES_RU_RU };
+})();
+
 // --- src/i18n/index.js ---
 const { I18N_DICTIONARIES, normalizeI18nLanguage, detectHostSystemLocale, i18nStore, setI18nLanguage, getEffectiveLocale, isEnglishLocale, syncDocumentLocale, tForLocale, t } = (() => {
 const I18N_DICTIONARIES = Object.freeze({
@@ -12566,6 +14089,7 @@ const I18N_DICTIONARIES = Object.freeze({
 'ko-KR': I18N_MESSAGES_KO_KR,
 'de-DE': I18N_MESSAGES_DE_DE,
 'fr-FR': I18N_MESSAGES_FR_FR,
+'ru-RU': I18N_MESSAGES_RU_RU,
 });
 function normalizeI18nLanguage(raw){
 return normalizeLanguageSetting(raw);
@@ -13397,7 +14921,7 @@ return { THEME_ACCENT_PRESETS, FONT_SCALE_FACTORS, PANEL_SCALE_FACTORS, normaliz
 })();
 
 // --- src/core/domPatch.js ---
-const { h, patchText, patchAttr, patchClasses, patchStyleVar, isEventInside, getElementContentWidth, getVisualTransformScale, patchKeyedList, positionAnchoredPopup, applyRubberBand, buildReorderedItems, areSlotListsEqual, measureLinearMetrics, setTranslate3d, computeLinearPermutationLayout, hitTestLinearCenter, findScrollableAncestor, isInteractiveDragTarget, createDropSettleAnimator, startPointerDragSession, startLinearDragReorder } = (() => {
+const { h, patchText, patchAttr, patchClasses, patchStyleVar, isEventInside, getElementContentWidth, getVisualTransformScale, patchKeyedList, positionAnchoredPopup, positionFloatingPopup, applyRubberBand, buildReorderedItems, areSlotListsEqual, measureLinearMetrics, setTranslate3d, computeLinearPermutationLayout, hitTestLinearCenter, findScrollableAncestor, isInteractiveDragTarget, createDropSettleAnimator, createClickSuppressor, startPointerDragSession, startLinearDragReorder } = (() => {
 function h(tag,props ={},children =[]){
 const el = document.createElement(tag);
 if(props){
@@ -13864,6 +15388,95 @@ popupEl.style.maxHeight = `${Math.max(88,Math.floor(Math.min(maxHeight,spaceBelo
 }
 }
 
+function positionFloatingPopup(
+hostEl,
+anchorEl,
+popupEl,
+{margin = 6,gap = 4,maxHeight = 256,minFlipSpace = 140,align = 'left'} ={}
+){
+if(!hostEl || !anchorEl || !popupEl || !popupEl.style)return;
+if(popupEl.hasAttribute?.('hidden'))return;
+const hostRect = hostEl.getBoundingClientRect?.();
+const anchorRect = anchorEl.getBoundingClientRect?.();
+if(
+!hostRect ||
+!anchorRect ||
+!(anchorRect.width > 0 && anchorRect.height > 0)
+){
+return;
+}
+const bound = resolvePopupBoundaryRect(hostEl)|| hostRect;
+if(!bound || !(bound.width > 0 && bound.height > 0))return;
+popupEl.style.left = '';
+popupEl.style.right = 'auto';
+popupEl.style.top = '';
+popupEl.style.bottom = 'auto';
+popupEl.style.maxWidth = '';
+popupEl.style.maxHeight = '';
+const availWidth = Math.max(120,Math.floor(bound.width - margin * 2));
+let cssMaxW = NaN;
+if(typeof window !== 'undefined' && typeof window.getComputedStyle === 'function'){
+try{
+const rawMaxW = window.getComputedStyle(popupEl)?.maxWidth;
+if(rawMaxW && rawMaxW !== 'none'){
+cssMaxW = Number.parseFloat(rawMaxW);
+}
+} catch{
+
+}
+}
+const effectiveMaxW =
+Number.isFinite(cssMaxW)&& cssMaxW > 0
+? Math.max(120,Math.min(availWidth,Math.floor(cssMaxW)))
+: availWidth;
+popupEl.style.maxWidth = `${effectiveMaxW}px`;
+const rawRect = popupEl.getBoundingClientRect?.();
+const naturalW = Math.max(
+Number(popupEl.offsetWidth || 0),
+Math.ceil(Number(rawRect?.width || 0))
+);
+const popupW = Math.min(effectiveMaxW,naturalW > 0 ? naturalW : 210);
+const safeLeft = bound.left + margin;
+const safeRight = bound.right - margin;
+let targetLeft =
+align === 'right'
+? anchorRect.right - popupW
+: align === 'center'
+? anchorRect.left +(anchorRect.width - popupW)/ 2
+: anchorRect.left;
+if(targetLeft + popupW > safeRight){
+const rightAligned = anchorRect.right - popupW;
+targetLeft = rightAligned >= safeLeft ? rightAligned : Math.max(safeLeft,safeRight - popupW);
+}
+if(targetLeft < safeLeft){
+targetLeft = safeLeft;
+}
+popupEl.style.left = `${Math.round(targetLeft - hostRect.left)}px`;
+const spaceBelow = Math.max(0,bound.bottom - anchorRect.bottom - gap - margin);
+const spaceAbove = Math.max(0,anchorRect.top - bound.top - gap - margin);
+const naturalH = Math.max(
+Number(popupEl.scrollHeight || 0),
+Number(popupEl.offsetHeight || 0),
+Math.ceil(Number(rawRect?.height || 0))
+);
+const desiredH = maxHeight > 0 ? Math.min(maxHeight,naturalH || maxHeight): naturalH || 240;
+const shouldOpenAbove =
+spaceBelow < Math.min(desiredH,minFlipSpace)&& spaceAbove > spaceBelow;
+patchClasses(popupEl,{'is-above': shouldOpenAbove});
+const allowedH =
+maxHeight > 0
+? Math.max(88,Math.floor(Math.min(maxHeight,shouldOpenAbove ? spaceAbove : spaceBelow)))
+: desiredH;
+if(maxHeight > 0){
+popupEl.style.maxHeight = `${allowedH}px`;
+}
+const finalH = Math.min(allowedH,naturalH > 0 ? naturalH : desiredH);
+const targetTop = shouldOpenAbove
+? Math.max(bound.top + margin,anchorRect.top - gap - finalH)
+: anchorRect.bottom + gap;
+popupEl.style.top = `${Math.round(targetTop - hostRect.top)}px`;
+}
+
 function applyRubberBand(value,minVal,maxVal,maxOvershoot = 24,factor = 0.25){
 if(value < minVal){
 const excess = minVal - value;
@@ -14031,6 +15644,32 @@ if(activeEls === els)clear();
 },220);
 }
 return{clear,trigger};
+}
+
+function createClickSuppressor(windowMs = 140){
+let suppressed = false;
+let timer = null;
+function clear(){
+if(timer){
+clearTimeout(timer);
+timer = null;
+}
+suppressed = false;
+}
+function arm(){
+clear();
+suppressed = true;
+timer = setTimeout(()=>{
+timer = null;
+suppressed = false;
+},windowMs);
+}
+function consume(){
+if(!suppressed)return false;
+clear();
+return true;
+}
+return{arm,consume,clear};
 }
 function startPointerDragSession(
 e,
@@ -14311,7 +15950,7 @@ isMoved: session.isMoved,
 cancel: session.cancel,
 };
 }
-return { h, patchText, patchAttr, patchClasses, patchStyleVar, isEventInside, getElementContentWidth, getVisualTransformScale, patchKeyedList, positionAnchoredPopup, applyRubberBand, buildReorderedItems, areSlotListsEqual, measureLinearMetrics, setTranslate3d, computeLinearPermutationLayout, hitTestLinearCenter, findScrollableAncestor, isInteractiveDragTarget, createDropSettleAnimator, startPointerDragSession, startLinearDragReorder };
+return { h, patchText, patchAttr, patchClasses, patchStyleVar, isEventInside, getElementContentWidth, getVisualTransformScale, patchKeyedList, positionAnchoredPopup, positionFloatingPopup, applyRubberBand, buildReorderedItems, areSlotListsEqual, measureLinearMetrics, setTranslate3d, computeLinearPermutationLayout, hitTestLinearCenter, findScrollableAncestor, isInteractiveDragTarget, createDropSettleAnimator, createClickSuppressor, startPointerDragSession, startLinearDragReorder };
 })();
 
 // --- src/core/component.js ---
@@ -14380,12 +16019,13 @@ return { defineComponent };
 })();
 
 // --- src/core/formatters.js ---
-const { formatShortMonthName, formatShortWeekdayName, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, speedReasonText, formatAnomalyKindLabel, formatAnomalyTagText, resolveModelAnomalySummary, formatStepAnomalyInlineSummary, buildStepAnomalyDiagnostic, buildStepCompactionDiagnostic, buildStepRevertedDiagnostic, formatTimingDetailSec, hasStepTimingData, buildStepTimingDiagnostic, buildModelAnomalyDiagnostic, sampleSummary, formatCountdown, formatCompactDateTime, formatElapsedSec, stripVendorModelPrefix, resolveModelDisplayInfo, mergeModelsByDisplayName, getAgentBadgeClass, formatQuotaPoolLabel, formatAgentBadgeText, formatAgentLabel, formatConversationMeta, formatLiveActivityLabel, formatLiveActivityDetail, getTaskStepsSignature, formatLiveTaskStepsProgress, getCanonicalModelColorSeed, resolveDeterministicModelColor, buildDeterministicModelColorMap } = (() => {
+const { formatShortMonthName, formatShortWeekdayName, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, speedReasonText, formatAnomalyKindLabel, formatAnomalyTagText, resolveModelAnomalySummary, formatStepAnomalyInlineSummary, buildStepAnomalyDiagnostic, buildStepCompactionDiagnostic, buildStepRevertedDiagnostic, hasStepSafetyReview, buildStepSafetyReviewDiagnostic, buildStepSafetyReviewInlineRow, formatTimingDetailSec, hasStepTimingData, buildStepTimingDiagnostic, buildModelAnomalyDiagnostic, sampleSummary, formatCountdown, formatCompactDateTime, formatElapsedSec, stripVendorModelPrefix, resolveModelDisplayInfo, mergeModelsByDisplayName, getAgentBadgeClass, formatQuotaPoolLabel, formatAgentBadgeText, formatAgentLabel, formatConversationMeta, formatLiveActivityLabel, formatLiveActivityDetail, getTaskStepsSignature, formatLiveTaskStepsProgress, getCanonicalModelColorSeed, resolveDeterministicModelColor, buildDeterministicModelColorMap } = (() => {
 const LOCALE_MONTH_SHORT = Object.freeze({
 'en-US': Object.freeze(['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']),
 'vi-VN': Object.freeze(['Th1','Th2','Th3','Th4','Th5','Th6','Th7','Th8','Th9','Th10','Th11','Th12']),
 'de-DE': Object.freeze(['Jan.','Feb.','Mär.','Apr.','Mai','Jun.','Jul.','Aug.','Sep.','Okt.','Nov.','Dez.']),
 'fr-FR': Object.freeze(['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.']),
+'ru-RU': Object.freeze(['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек']),
 });
 const LOCALE_WEEKDAY_SHORT = Object.freeze({
 'zh-CN': Object.freeze(['周日','周一','周二','周三','周四','周五','周六']),
@@ -14396,6 +16036,7 @@ const LOCALE_WEEKDAY_SHORT = Object.freeze({
 'ko-KR': Object.freeze(['일','월','화','수','목','금','토']),
 'de-DE': Object.freeze(['So','Mo','Di','Mi','Do','Fr','Sa']),
 'fr-FR': Object.freeze(['dim.','lun.','mar.','mer.','jeu.','ven.','sam.']),
+'ru-RU': Object.freeze(['Вс','Пн','Вт','Ср','Чт','Пт','Сб']),
 });
 const MAX_INTL_LOCALE_CACHE = 64;
 const INTL_SHORT_MONTHS_CACHE = new Map();
@@ -14580,7 +16221,7 @@ const mon = formatShortMonthName(dateObj.getMonth(),locale);
 if(locale === 'de-DE'){
 return includeYear ? `${d}. ${mon} ${y}` : `${d}. ${mon}`;
 }
-if(locale === 'fr-FR' || locale === 'vi-VN'){
+if(locale === 'fr-FR' || locale === 'vi-VN' || locale === 'ru-RU'){
 return includeYear ? `${d} ${mon} ${y}` : `${d} ${mon}`;
 }
 return includeYear ? `${mon} ${d}, ${y}` : `${mon} ${d}`;
@@ -14821,6 +16462,115 @@ danger: false,
 ],
 hint: '',
 severity: 'reverted',
+};
+}
+function formatStepSafetyDuration(rawMs){
+const ms = Math.max(0,Number(rawMs)|| 0);
+if(ms === 0)return '0s';
+if(ms < 1000)return `${Math.round(ms)}ms`;
+const totalSec = ms / 1000;
+if(totalSec < 60)return `${Number(totalSec.toFixed(1))}s`;
+const mins = Math.floor(totalSec / 60);
+const remSec = Math.round(totalSec % 60);
+return remSec > 0 ? `${mins}m ${remSec}s` : `${mins}m`;
+}
+function formatStepSafetyTriggerRule(rule){
+const clean = String(rule || '').trim();
+if(!clean)return '';
+if(clean === 'unquoted_shell_operators')return t('steps.safetyRuleShellOps');
+if(clean === 'unknown_command')return t('steps.safetyRuleUnknownCmd');
+return clean;
+}
+function formatStepSafetyCountsText(sr){
+const light = Math.max(0,Number(sr?.lightCalls)|| 0);
+const heavy = Math.max(0,Number(sr?.heavyCalls)|| 0);
+const parts =[];
+if(heavy > 0)parts.push(t('steps.safetyHeavyCount',{count: heavy}));
+if(light > 0)parts.push(t('steps.safetyLightCount',{count: light}));
+return parts.join(' · ');
+}
+function hasStepSafetyReview(st,enabled = true){
+if(enabled !== true)return false;
+const sr = st?.safetyReview;
+return Boolean(sr &&(Number(sr.lightCalls)> 0 || Number(sr.heavyCalls)> 0));
+}
+function buildStepSafetyReviewDiagnostic(st){
+if(!hasStepSafetyReview(st,true))return null;
+const sr = st.safetyReview;
+const isHeavy = sr.tier === 'heavy' || Number(sr.heavyCalls)> 0;
+const stepNum = Number(st.stepIndex ?? 0);
+const blockedMs = Math.max(0,Number(sr.blockedMs)|| 0);
+const rows =[
+{
+text: t('steps.safetyBreakdownLabel'),
+value: formatStepSafetyCountsText(sr),
+danger: isHeavy,
+},
+];
+const lowTok = Math.max(0,Number(sr.estInputTokensLower)|| 0);
+const highTok = Math.max(0,Number(sr.estInputTokensUpper)|| 0);
+if(isHeavy && highTok > 0){
+rows.push({
+text: t('steps.safetyEstInputLabel'),
+value: `~${formatTokens(lowTok)}–${formatTokens(highTok)}`,
+});
+}
+const rules = Array.isArray(sr.triggerRules)
+? sr.triggerRules.map(formatStepSafetyTriggerRule).filter(Boolean)
+:[];
+if(rules.length > 0){
+rows.push({
+text: t('steps.safetyTriggerLabel'),
+value: rules.join(' · '),
+});
+}
+const r429 = Math.max(0,Number(sr.rateLimit429Count)|| 0);
+const fb = Math.max(0,Number(sr.fallbackCount)|| 0);
+if(r429 > 0 || fb > 0){
+const statusParts =[];
+if(r429 > 0)statusParts.push(`429 ×${r429}`);
+if(fb > 0)statusParts.push(t('steps.safetyFallbackCount',{count: fb}));
+rows.push({
+text: t('steps.safetyThrottleLabel'),
+value: statusParts.join(' · '),
+danger: r429 > 0,
+});
+}
+return{
+title: isHeavy
+? t('steps.safetyStepHeavyTitle',{step: stepNum})
+: t('steps.safetyStepLightTitle',{step: stepNum}),
+sub: blockedMs > 0 ? t('steps.safetyBlockedSub',{dur: formatStepSafetyDuration(blockedMs)}): '',
+rows,
+hint: sr.ambiguous ? t('steps.safetyAmbiguousHint'): '',
+severity: isHeavy ? 'danger' : 'warn',
+};
+}
+function buildStepSafetyReviewInlineRow(st){
+if(!hasStepSafetyReview(st,true))return null;
+const sr = st.safetyReview;
+const isHeavy = sr.tier === 'heavy' || Number(sr.heavyCalls)> 0;
+const blockedMs = Math.max(0,Number(sr.blockedMs)|| 0);
+const countText = formatStepSafetyCountsText(sr);
+const valParts =[countText];
+if(blockedMs > 0)valParts.push(formatStepSafetyDuration(blockedMs));
+const detailParts =[];
+const lowTok = Math.max(0,Number(sr.estInputTokensLower)|| 0);
+const highTok = Math.max(0,Number(sr.estInputTokensUpper)|| 0);
+if(isHeavy && highTok > 0){
+detailParts.push(`~${formatTokens(lowTok)}–${formatTokens(highTok)}`);
+}
+const rules = Array.isArray(sr.triggerRules)
+? sr.triggerRules.map(formatStepSafetyTriggerRule).filter(Boolean)
+:[];
+if(rules.length > 0)detailParts.push(rules.join(' · '));
+if(sr.ambiguous)detailParts.push(t('steps.safetyAmbiguousShort'));
+return{
+text: t('steps.safetyInlineLabel'),
+value: valParts.filter(Boolean).join(' · '),
+detail: detailParts.join(' · '),
+mono: false,
+danger: isHeavy,
 };
 }
 function finiteNonNegativeSec(val){
@@ -15802,7 +17552,7 @@ colorMap.set(seed,formatRingSlotHsl(nat,shift));
 }
 return colorMap;
 }
-return { formatShortMonthName, formatShortWeekdayName, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, speedReasonText, formatAnomalyKindLabel, formatAnomalyTagText, resolveModelAnomalySummary, formatStepAnomalyInlineSummary, buildStepAnomalyDiagnostic, buildStepCompactionDiagnostic, buildStepRevertedDiagnostic, formatTimingDetailSec, hasStepTimingData, buildStepTimingDiagnostic, buildModelAnomalyDiagnostic, sampleSummary, formatCountdown, formatCompactDateTime, formatElapsedSec, stripVendorModelPrefix, resolveModelDisplayInfo, mergeModelsByDisplayName, getAgentBadgeClass, formatQuotaPoolLabel, formatAgentBadgeText, formatAgentLabel, formatConversationMeta, formatLiveActivityLabel, formatLiveActivityDetail, getTaskStepsSignature, formatLiveTaskStepsProgress, getCanonicalModelColorSeed, resolveDeterministicModelColor, buildDeterministicModelColorMap };
+return { formatShortMonthName, formatShortWeekdayName, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, speedReasonText, formatAnomalyKindLabel, formatAnomalyTagText, resolveModelAnomalySummary, formatStepAnomalyInlineSummary, buildStepAnomalyDiagnostic, buildStepCompactionDiagnostic, buildStepRevertedDiagnostic, hasStepSafetyReview, buildStepSafetyReviewDiagnostic, buildStepSafetyReviewInlineRow, formatTimingDetailSec, hasStepTimingData, buildStepTimingDiagnostic, buildModelAnomalyDiagnostic, sampleSummary, formatCountdown, formatCompactDateTime, formatElapsedSec, stripVendorModelPrefix, resolveModelDisplayInfo, mergeModelsByDisplayName, getAgentBadgeClass, formatQuotaPoolLabel, formatAgentBadgeText, formatAgentLabel, formatConversationMeta, formatLiveActivityLabel, formatLiveActivityDetail, getTaskStepsSignature, formatLiveTaskStepsProgress, getCanonicalModelColorSeed, resolveDeterministicModelColor, buildDeterministicModelColorMap };
 })();
 
 // --- src/core/stepInspector.js ---
@@ -16293,7 +18043,7 @@ normField('cliStatusLineSlots',normalizeCliStatusLineSlots),
 normField('standalonePort',normalizeStandalonePort),
 normField('autoConfigureLaunch',normalizeAutoConfigureLaunch),
 normField('enableRemoteSshTelemetry',normalizeEnableRemoteSshTelemetry),
-normField('enableSafetyMonitor',normalizeEnableSafetyMonitor),
+boolField('detectExternalQuotaUsage',false),
 {
 exportTo:(src,out)=>{
 const mode = normalizeTopbarMultiSessionMode(
@@ -16444,6 +18194,7 @@ boolField('showStepTurnRail',false),
 boolField('showStepAgentBadge',true),
 boolField('showStepSpeedColor',false),
 boolField('showStepFilterToolbar',false),
+boolField('showStepSafetyReview',false),
 normField('stepTokenComboFormat',normalizeStepTokenComboFormat),
 arrayField('stepTableColumns',normalizeStepTableColumns),
 normField('experimentalQuotaReservation',normalizeExperimentalQuotaReservation),
@@ -19043,7 +20794,7 @@ return { fetchHostI18nStatus, refreshHostI18nManifest, selectHostI18nLanguage, u
 })();
 
 // --- src/store/telemetryStore.js ---
-const { extractHostRouteCascadeId, telemetryStore, clearConsumptionRangeCache, clearConversationViewCache, CLIENT_TOPBAR_SLOT_KEYS, DEFAULT_CLIENT_TOPBAR_SLOTS, CLIENT_TOPBAR_MULTI_SESSION_MODES, DEFAULT_CLIENT_TOPBAR_MULTI_SESSION_MODE, DEFAULT_CLIENT_CONTEXT_AGENT_MODE, CLIENT_CLI_STATUSLINE_PRESETS, DEFAULT_CLIENT_CLI_STATUSLINE_SLOTS, CLIENT_OVERVIEW_MODULE_KEYS, DEFAULT_CLIENT_OVERVIEW_MODULES, DEFAULT_CLIENT_HOVER_MODULES, DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS, DEFAULT_CLIENT_HOVER_METRIC_STYLE, DEFAULT_CLIENT_HOVER_METRIC_ROWS, DEFAULT_CLIENT_HOVER_METRIC_SIZES, DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE, DEFAULT_CLIENT_HOVER_METRICS, DEFAULT_CLIENT_OVERVIEW_METRIC_STYLE, DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS, DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES, DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_CLIENT_METRIC_ROWS, DEFAULT_CLIENT_METRIC_TEXT_MODE, CLIENT_METRIC_GRID_COLS, CLIENT_METRIC_GRID_ROWS, CLIENT_METRIC_CARD_SIZES, CLIENT_METRIC_TEXT_MODES, MAX_CLIENT_OVERVIEW_METRICS, MAX_CLIENT_LARGE_METRIC_SLOTS, CLIENT_OVERVIEW_METRIC_KEYS, DEFAULT_CLIENT_OVERVIEW_METRICS, CLIENT_STEP_COLUMN_KEYS, DEFAULT_CLIENT_STEP_COLUMNS, DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT, MIN_CLIENT_POPOVER_WIDTH, MAX_CLIENT_POPOVER_WIDTH, DEFAULT_CLIENT_POPOVER_WIDTH, DEFAULT_CLIENT_QUOTA_DISPLAY_MODE, parseClientStepTokenComboSegments, normalizeClientStepTokenComboFormat, normalizeClientPopoverWidthMode, normalizeClientPopoverWidth, normalizeClientModelDisplayMode, normalizeClientTopbarSlots, normalizeClientTopbarMultiSessionMode, isClientTopbarMultiSessionVisible, normalizeClientContextAgentMode, normalizeClientQuotaDisplayMode, normalizeClientExperimentalQuotaReservation, normalizeClientAccountQuotaRefreshMinutes, normalizeClientCliStatusLineSlots, getDefaultCtxInspectorAgentId, resolveOverlayCtxInspectorAgentId, resolveEffectiveClientCliStatusLineSlots, normalizeClientHoverModules, normalizeClientHoverSyncOverviewMetrics, normalizeClientHoverMetricStyle, normalizeClientHoverMetricRows, normalizeClientHoverMetricSizes, normalizeClientHoverMetricTextMode, normalizeClientHoverMetrics, normalizeClientOverviewModules, normalizeClientOverviewMetricStyle, normalizeClientOverviewMetricRows, normalizeClientOverviewMetricSizes, normalizeClientOverviewMetricTextMode, normalizeClientOverviewMetrics, normalizeClientMetricCardSize, normalizeClientMetricCardSizes, normalizeClientMetricGridRows, normalizeClientMetricTextMode, deriveClientMetricCardStyle, packClientMetricBentoLayout, resolveEffectiveClientMetricMatrixConfig, normalizeClientStepColumns, normalizeClientUpdateMode, normalizeClientWindowMountMode, normalizeClientVsCodeMountMode, normalizeClientDisplayCurrency, isEquivalentTelemetry, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, saveSettingsPatch, saveModelContextWindow, resetAllSettings, rebuildTrajectoryCache, triggerCloudSync, triggerFxSync, normalizeClientAutoConfigureLaunch, normalizeClientEnableRemoteSshTelemetry, normalizeClientEnableSafetyMonitor, triggerBridgeHostRelaunch, triggerCliStatusLineAction, fetchSessionMigrationCatalog, fetchQuotaReservationLog, executeSessionMigration, fetchLocalSessionsList, fetchSessionCleanupPreview, deleteLocalSessionsAction, redactLocalLedgerPrivacy, revealLocalSessionPathAction, triggerPluginUpdate, startAsyncTelemetryLoop, stopAsyncTelemetryLoop, resolveHostRouteMatch, resolveScopedConversation, isMacHostPlatform } = (() => {
+const { extractHostRouteCascadeId, telemetryStore, clearConsumptionRangeCache, clearConversationViewCache, CLIENT_TOPBAR_SLOT_KEYS, DEFAULT_CLIENT_TOPBAR_SLOTS, CLIENT_TOPBAR_MULTI_SESSION_MODES, DEFAULT_CLIENT_TOPBAR_MULTI_SESSION_MODE, DEFAULT_CLIENT_CONTEXT_AGENT_MODE, CLIENT_CLI_STATUSLINE_PRESETS, DEFAULT_CLIENT_CLI_STATUSLINE_SLOTS, CLIENT_OVERVIEW_MODULE_KEYS, DEFAULT_CLIENT_OVERVIEW_MODULES, DEFAULT_CLIENT_HOVER_MODULES, DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS, DEFAULT_CLIENT_HOVER_METRIC_STYLE, DEFAULT_CLIENT_HOVER_METRIC_ROWS, DEFAULT_CLIENT_HOVER_METRIC_SIZES, DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE, DEFAULT_CLIENT_HOVER_METRICS, DEFAULT_CLIENT_OVERVIEW_METRIC_STYLE, DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS, DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES, DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_CLIENT_METRIC_ROWS, DEFAULT_CLIENT_METRIC_TEXT_MODE, CLIENT_METRIC_GRID_COLS, CLIENT_METRIC_GRID_ROWS, CLIENT_METRIC_CARD_SIZES, CLIENT_METRIC_TEXT_MODES, MAX_CLIENT_OVERVIEW_METRICS, MAX_CLIENT_LARGE_METRIC_SLOTS, CLIENT_OVERVIEW_METRIC_KEYS, DEFAULT_CLIENT_OVERVIEW_METRICS, CLIENT_STEP_COLUMN_KEYS, DEFAULT_CLIENT_STEP_COLUMNS, DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT, MIN_CLIENT_POPOVER_WIDTH, MAX_CLIENT_POPOVER_WIDTH, DEFAULT_CLIENT_POPOVER_WIDTH, DEFAULT_CLIENT_QUOTA_DISPLAY_MODE, parseClientStepTokenComboSegments, normalizeClientStepTokenComboFormat, normalizeClientPopoverWidthMode, normalizeClientPopoverWidth, normalizeClientModelDisplayMode, normalizeClientTopbarSlots, normalizeClientTopbarMultiSessionMode, isClientTopbarMultiSessionVisible, normalizeClientContextAgentMode, normalizeClientQuotaDisplayMode, normalizeClientExperimentalQuotaReservation, normalizeClientAccountQuotaRefreshMinutes, normalizeClientCliStatusLineSlots, getDefaultCtxInspectorAgentId, resolveOverlayCtxInspectorAgentId, resolveEffectiveClientCliStatusLineSlots, normalizeClientHoverModules, normalizeClientHoverSyncOverviewMetrics, normalizeClientHoverMetricStyle, normalizeClientHoverMetricRows, normalizeClientHoverMetricSizes, normalizeClientHoverMetricTextMode, normalizeClientHoverMetrics, normalizeClientOverviewModules, normalizeClientOverviewMetricStyle, normalizeClientOverviewMetricRows, normalizeClientOverviewMetricSizes, normalizeClientOverviewMetricTextMode, normalizeClientOverviewMetrics, normalizeClientMetricCardSize, normalizeClientMetricCardSizes, normalizeClientMetricGridRows, normalizeClientMetricTextMode, deriveClientMetricCardStyle, packClientMetricBentoLayout, resolveEffectiveClientMetricMatrixConfig, normalizeClientStepColumns, normalizeClientUpdateMode, normalizeClientWindowMountMode, normalizeClientVsCodeMountMode, normalizeClientDisplayCurrency, isEquivalentTelemetry, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, saveSettingsPatch, saveModelContextWindow, resetAllSettings, rebuildTrajectoryCache, triggerCloudSync, triggerFxSync, normalizeClientAutoConfigureLaunch, normalizeClientEnableRemoteSshTelemetry, triggerBridgeHostRelaunch, triggerCliStatusLineAction, fetchSessionMigrationCatalog, fetchQuotaReservationLog, executeSessionMigration, fetchLocalSessionsList, fetchSessionCleanupPreview, deleteLocalSessionsAction, redactLocalLedgerPrivacy, revealLocalSessionPathAction, triggerPluginUpdate, startAsyncTelemetryLoop, stopAsyncTelemetryLoop, resolveHostRouteMatch, resolveScopedConversation, isMacHostPlatform } = (() => {
 const CASCADE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function extractHostRouteCascadeId(){
@@ -19167,7 +20918,8 @@ const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
 'enableWindowOverlay',
 'autoConfigureLaunch',
 'enableRemoteSshTelemetry',
-'enableSafetyMonitor',
+'detectExternalQuotaUsage',
+'showStepSafetyReview',
 ]);
 function makeConsumptionRangeCacheKey(
 range,
@@ -19371,6 +21123,7 @@ trendSeries: Array.isArray(cons.trendSeries)? cons.trendSeries :[],
 sourcesBreakdown: Array.isArray(cons.sourcesBreakdown)? cons.sourcesBreakdown :[],
 topConversations: Array.isArray(cons.topConversations)? cons.topConversations :[],
 topWorkspaces: Array.isArray(cons.topWorkspaces)? cons.topWorkspaces :[],
+safetyRange: cons.safetyRange ?? null,
 modelBreakdown: Array.isArray(modelBreakdown)? modelBreakdown :[],
 });
 }
@@ -19391,6 +21144,11 @@ topConversations: Array.isArray(cachedEntry.topConversations)
 ? cachedEntry.topConversations
 :[],
 topWorkspaces: Array.isArray(cachedEntry.topWorkspaces)? cachedEntry.topWorkspaces :[],
+...(cachedEntry.safetyRange !== undefined
+?{safetyRange: cachedEntry.safetyRange}
+: prevCons.safetyRange !== undefined
+?{safetyRange: prevCons.safetyRange}
+:{}),
 },
 modelBreakdown: cachedEntry.modelBreakdown,
 };
@@ -19673,6 +21431,9 @@ return false;
 if(Boolean(pSet?.showStepFilterToolbar)!== Boolean(nSet?.showStepFilterToolbar)){
 return false;
 }
+if(Boolean(pSet?.showStepSafetyReview)!== Boolean(nSet?.showStepSafetyReview)){
+return false;
+}
 if(
 normalizeClientQuotaDisplayMode(pSet?.quotaDisplayMode)!==
 normalizeClientQuotaDisplayMode(nSet?.quotaDisplayMode)
@@ -19709,10 +21470,7 @@ normalizeEnableRemoteSshTelemetry(nSet?.enableRemoteSshTelemetry)
 ){
 return false;
 }
-if(
-normalizeEnableSafetyMonitor(pSet?.enableSafetyMonitor)!==
-normalizeEnableSafetyMonitor(nSet?.enableSafetyMonitor)
-){
+if(Boolean(pSet?.detectExternalQuotaUsage)!== Boolean(nSet?.detectExternalQuotaUsage)){
 return false;
 }
 if(!sameArr(pSet?.topbarCapsuleSlots,nSet?.topbarCapsuleSlots))return false;
@@ -19831,6 +21589,28 @@ Number(p24?.heavyTrajChars || 0)!== Number(n24?.heavyTrajChars || 0)||
 Boolean(pSm.alerts?.has429Fallback)!== Boolean(nSm.alerts?.has429Fallback)||
 Boolean(pSm.alerts?.hasHeavyBurst)!== Boolean(nSm.alerts?.hasHeavyBurst)||
 Boolean(pSm.alerts?.nearFlashLiteLimit)!== Boolean(nSm.alerts?.nearFlashLiteLimit)
+){
+return false;
+}
+}
+const pSr = prev.consumption?.safetyRange;
+const nSr = next.consumption?.safetyRange;
+if(Boolean(pSr)!== Boolean(nSr)){
+return false;
+}
+if(pSr && nSr){
+if(
+String(pSr.rangeKey || '')!== String(nSr.rangeKey || '')||
+Boolean(pSr.isRetentionCapped)!== Boolean(nSr.isRetentionCapped)||
+Number(pSr.totalStreamGen || 0)!== Number(nSr.totalStreamGen || 0)||
+Number(pSr.hiddenStreamGen || 0)!== Number(nSr.hiddenStreamGen || 0)||
+Number(pSr.flashLiteCalls || 0)!== Number(nSr.flashLiteCalls || 0)||
+Number(pSr.heavyCalls || 0)!== Number(nSr.heavyCalls || 0)||
+Number(pSr.heavyTriggered || 0)!== Number(nSr.heavyTriggered || 0)||
+Number(pSr.heavyTrajChars || 0)!== Number(nSr.heavyTrajChars || 0)||
+Number(pSr.blockedMs || 0)!== Number(nSr.blockedMs || 0)||
+Number(pSr.rateLimit429Count || 0)!== Number(nSr.rateLimit429Count || 0)||
+Number(pSr.fallbackCount || 0)!== Number(nSr.fallbackCount || 0)
 ){
 return false;
 }
@@ -20032,6 +21812,7 @@ bs?.contextTokens !== as?.contextTokens ||
 bs?.cacheHitPct !== as?.cacheHitPct ||
 bs?.selectedSpeedReason !== as?.selectedSpeedReason ||
 bs?.anomalySig !== as?.anomalySig ||
+bs?.safetyReviewSig !== as?.safetyReviewSig ||
 bs?.turnIndex !== as?.turnIndex ||
 bs?.rootTurnIndex !== as?.rootTurnIndex ||
 bs?.isTurnStart !== as?.isTurnStart ||
@@ -20091,6 +21872,7 @@ before.contextTokens !== after.contextTokens ||
 before.cacheHitPct !== after.cacheHitPct ||
 before.selectedSpeedReason !== after.selectedSpeedReason ||
 before.anomalySig !== after.anomalySig ||
+before.safetyReviewSig !== after.safetyReviewSig ||
 before.turnIndex !== after.turnIndex ||
 before.rootTurnIndex !== after.rootTurnIndex ||
 before.isTurnStart !== after.isTurnStart ||
@@ -20594,6 +22376,9 @@ trendSeries: latestSt.telemetry.consumption.trendSeries,
 sourcesBreakdown: latestSt.telemetry.consumption.sourcesBreakdown,
 topConversations: latestSt.telemetry.consumption.topConversations,
 topWorkspaces: latestSt.telemetry.consumption.topWorkspaces,
+...(latestSt.telemetry.consumption.safetyRange !== undefined
+?{safetyRange: latestSt.telemetry.consumption.safetyRange}
+:{}),
 },
 modelBreakdown: latestSt.telemetry.modelBreakdown,
 };
@@ -21055,6 +22840,9 @@ safePatch.showStepSpeedColor = Boolean(safePatch.showStepSpeedColor);
 if(Object.prototype.hasOwnProperty.call(safePatch,'showStepFilterToolbar')){
 safePatch.showStepFilterToolbar = Boolean(safePatch.showStepFilterToolbar);
 }
+if(Object.prototype.hasOwnProperty.call(safePatch,'showStepSafetyReview')){
+safePatch.showStepSafetyReview = Boolean(safePatch.showStepSafetyReview);
+}
 if(Object.prototype.hasOwnProperty.call(safePatch,'quotaDisplayMode')){
 safePatch.quotaDisplayMode = normalizeClientQuotaDisplayMode(safePatch.quotaDisplayMode);
 }
@@ -21260,8 +23048,8 @@ safePatch.enableRemoteSshTelemetry = normalizeEnableRemoteSshTelemetry(
 safePatch.enableRemoteSshTelemetry
 );
 }
-if(Object.prototype.hasOwnProperty.call(safePatch,'enableSafetyMonitor')){
-safePatch.enableSafetyMonitor = normalizeEnableSafetyMonitor(safePatch.enableSafetyMonitor);
+if(Object.prototype.hasOwnProperty.call(safePatch,'detectExternalQuotaUsage')){
+safePatch.detectExternalQuotaUsage = Boolean(safePatch.detectExternalQuotaUsage);
 }
 if(Object.prototype.hasOwnProperty.call(safePatch,'windowMountMode')){
 const normMount = normalizeClientWindowMountMode(
@@ -21364,6 +23152,8 @@ Object.prototype.hasOwnProperty.call(safePatch,'weeklyTokenBudget')||
 Object.prototype.hasOwnProperty.call(safePatch,'weeklyCostBudget')
 ){
 clearConsumptionRangeCache();
+clearConversationViewCache();
+} else if(Object.prototype.hasOwnProperty.call(safePatch,'showStepSafetyReview')){
 clearConversationViewCache();
 }
 if(needsTelemetryRecompute){
@@ -21471,7 +23261,6 @@ return res;
 }
 const normalizeClientAutoConfigureLaunch = normalizeAutoConfigureLaunch;
 const normalizeClientEnableRemoteSshTelemetry = normalizeEnableRemoteSshTelemetry;
-const normalizeClientEnableSafetyMonitor = normalizeEnableSafetyMonitor;
 async function triggerBridgeHostRelaunch(options ={}){
 const payload =
 options && typeof options === 'object' && !Array.isArray(options)? options :{};
@@ -21901,7 +23690,7 @@ return /\b(?:mac|darwin)\b|macintosh|mac\s*os/i.test(ua);
 }
 return false;
 }
-return { extractHostRouteCascadeId, telemetryStore, clearConsumptionRangeCache, clearConversationViewCache, CLIENT_TOPBAR_SLOT_KEYS, DEFAULT_CLIENT_TOPBAR_SLOTS, CLIENT_TOPBAR_MULTI_SESSION_MODES, DEFAULT_CLIENT_TOPBAR_MULTI_SESSION_MODE, DEFAULT_CLIENT_CONTEXT_AGENT_MODE, CLIENT_CLI_STATUSLINE_PRESETS, DEFAULT_CLIENT_CLI_STATUSLINE_SLOTS, CLIENT_OVERVIEW_MODULE_KEYS, DEFAULT_CLIENT_OVERVIEW_MODULES, DEFAULT_CLIENT_HOVER_MODULES, DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS, DEFAULT_CLIENT_HOVER_METRIC_STYLE, DEFAULT_CLIENT_HOVER_METRIC_ROWS, DEFAULT_CLIENT_HOVER_METRIC_SIZES, DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE, DEFAULT_CLIENT_HOVER_METRICS, DEFAULT_CLIENT_OVERVIEW_METRIC_STYLE, DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS, DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES, DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_CLIENT_METRIC_ROWS, DEFAULT_CLIENT_METRIC_TEXT_MODE, CLIENT_METRIC_GRID_COLS, CLIENT_METRIC_GRID_ROWS, CLIENT_METRIC_CARD_SIZES, CLIENT_METRIC_TEXT_MODES, MAX_CLIENT_OVERVIEW_METRICS, MAX_CLIENT_LARGE_METRIC_SLOTS, CLIENT_OVERVIEW_METRIC_KEYS, DEFAULT_CLIENT_OVERVIEW_METRICS, CLIENT_STEP_COLUMN_KEYS, DEFAULT_CLIENT_STEP_COLUMNS, DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT, MIN_CLIENT_POPOVER_WIDTH, MAX_CLIENT_POPOVER_WIDTH, DEFAULT_CLIENT_POPOVER_WIDTH, DEFAULT_CLIENT_QUOTA_DISPLAY_MODE, parseClientStepTokenComboSegments, normalizeClientStepTokenComboFormat, normalizeClientPopoverWidthMode, normalizeClientPopoverWidth, normalizeClientModelDisplayMode, normalizeClientTopbarSlots, normalizeClientTopbarMultiSessionMode, isClientTopbarMultiSessionVisible, normalizeClientContextAgentMode, normalizeClientQuotaDisplayMode, normalizeClientExperimentalQuotaReservation, normalizeClientAccountQuotaRefreshMinutes, normalizeClientCliStatusLineSlots, getDefaultCtxInspectorAgentId, resolveOverlayCtxInspectorAgentId, resolveEffectiveClientCliStatusLineSlots, normalizeClientHoverModules, normalizeClientHoverSyncOverviewMetrics, normalizeClientHoverMetricStyle, normalizeClientHoverMetricRows, normalizeClientHoverMetricSizes, normalizeClientHoverMetricTextMode, normalizeClientHoverMetrics, normalizeClientOverviewModules, normalizeClientOverviewMetricStyle, normalizeClientOverviewMetricRows, normalizeClientOverviewMetricSizes, normalizeClientOverviewMetricTextMode, normalizeClientOverviewMetrics, normalizeClientMetricCardSize, normalizeClientMetricCardSizes, normalizeClientMetricGridRows, normalizeClientMetricTextMode, deriveClientMetricCardStyle, packClientMetricBentoLayout, resolveEffectiveClientMetricMatrixConfig, normalizeClientStepColumns, normalizeClientUpdateMode, normalizeClientWindowMountMode, normalizeClientVsCodeMountMode, normalizeClientDisplayCurrency, isEquivalentTelemetry, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, saveSettingsPatch, saveModelContextWindow, resetAllSettings, rebuildTrajectoryCache, triggerCloudSync, triggerFxSync, normalizeClientAutoConfigureLaunch, normalizeClientEnableRemoteSshTelemetry, normalizeClientEnableSafetyMonitor, triggerBridgeHostRelaunch, triggerCliStatusLineAction, fetchSessionMigrationCatalog, fetchQuotaReservationLog, executeSessionMigration, fetchLocalSessionsList, fetchSessionCleanupPreview, deleteLocalSessionsAction, redactLocalLedgerPrivacy, revealLocalSessionPathAction, triggerPluginUpdate, startAsyncTelemetryLoop, stopAsyncTelemetryLoop, resolveHostRouteMatch, resolveScopedConversation, isMacHostPlatform };
+return { extractHostRouteCascadeId, telemetryStore, clearConsumptionRangeCache, clearConversationViewCache, CLIENT_TOPBAR_SLOT_KEYS, DEFAULT_CLIENT_TOPBAR_SLOTS, CLIENT_TOPBAR_MULTI_SESSION_MODES, DEFAULT_CLIENT_TOPBAR_MULTI_SESSION_MODE, DEFAULT_CLIENT_CONTEXT_AGENT_MODE, CLIENT_CLI_STATUSLINE_PRESETS, DEFAULT_CLIENT_CLI_STATUSLINE_SLOTS, CLIENT_OVERVIEW_MODULE_KEYS, DEFAULT_CLIENT_OVERVIEW_MODULES, DEFAULT_CLIENT_HOVER_MODULES, DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS, DEFAULT_CLIENT_HOVER_METRIC_STYLE, DEFAULT_CLIENT_HOVER_METRIC_ROWS, DEFAULT_CLIENT_HOVER_METRIC_SIZES, DEFAULT_CLIENT_HOVER_METRIC_TEXT_MODE, DEFAULT_CLIENT_HOVER_METRICS, DEFAULT_CLIENT_OVERVIEW_METRIC_STYLE, DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS, DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES, DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_CLIENT_METRIC_ROWS, DEFAULT_CLIENT_METRIC_TEXT_MODE, CLIENT_METRIC_GRID_COLS, CLIENT_METRIC_GRID_ROWS, CLIENT_METRIC_CARD_SIZES, CLIENT_METRIC_TEXT_MODES, MAX_CLIENT_OVERVIEW_METRICS, MAX_CLIENT_LARGE_METRIC_SLOTS, CLIENT_OVERVIEW_METRIC_KEYS, DEFAULT_CLIENT_OVERVIEW_METRICS, CLIENT_STEP_COLUMN_KEYS, DEFAULT_CLIENT_STEP_COLUMNS, DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT, MIN_CLIENT_POPOVER_WIDTH, MAX_CLIENT_POPOVER_WIDTH, DEFAULT_CLIENT_POPOVER_WIDTH, DEFAULT_CLIENT_QUOTA_DISPLAY_MODE, parseClientStepTokenComboSegments, normalizeClientStepTokenComboFormat, normalizeClientPopoverWidthMode, normalizeClientPopoverWidth, normalizeClientModelDisplayMode, normalizeClientTopbarSlots, normalizeClientTopbarMultiSessionMode, isClientTopbarMultiSessionVisible, normalizeClientContextAgentMode, normalizeClientQuotaDisplayMode, normalizeClientExperimentalQuotaReservation, normalizeClientAccountQuotaRefreshMinutes, normalizeClientCliStatusLineSlots, getDefaultCtxInspectorAgentId, resolveOverlayCtxInspectorAgentId, resolveEffectiveClientCliStatusLineSlots, normalizeClientHoverModules, normalizeClientHoverSyncOverviewMetrics, normalizeClientHoverMetricStyle, normalizeClientHoverMetricRows, normalizeClientHoverMetricSizes, normalizeClientHoverMetricTextMode, normalizeClientHoverMetrics, normalizeClientOverviewModules, normalizeClientOverviewMetricStyle, normalizeClientOverviewMetricRows, normalizeClientOverviewMetricSizes, normalizeClientOverviewMetricTextMode, normalizeClientOverviewMetrics, normalizeClientMetricCardSize, normalizeClientMetricCardSizes, normalizeClientMetricGridRows, normalizeClientMetricTextMode, deriveClientMetricCardStyle, packClientMetricBentoLayout, resolveEffectiveClientMetricMatrixConfig, normalizeClientStepColumns, normalizeClientUpdateMode, normalizeClientWindowMountMode, normalizeClientVsCodeMountMode, normalizeClientDisplayCurrency, isEquivalentTelemetry, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, saveSettingsPatch, saveModelContextWindow, resetAllSettings, rebuildTrajectoryCache, triggerCloudSync, triggerFxSync, normalizeClientAutoConfigureLaunch, normalizeClientEnableRemoteSshTelemetry, triggerBridgeHostRelaunch, triggerCliStatusLineAction, fetchSessionMigrationCatalog, fetchQuotaReservationLog, executeSessionMigration, fetchLocalSessionsList, fetchSessionCleanupPreview, deleteLocalSessionsAction, redactLocalLedgerPrivacy, revealLocalSessionPathAction, triggerPluginUpdate, startAsyncTelemetryLoop, stopAsyncTelemetryLoop, resolveHostRouteMatch, resolveScopedConversation, isMacHostPlatform };
 })();
 
 // --- src/components/ui/TopLongPillNav.js ---
@@ -29608,6 +31397,9 @@ lastY: last[1],
 baselineY,
 };
 }
+function isPresentPct(value){
+return value != null && Number.isFinite(Number(value));
+}
 function resolveQuotaCapsuleSummary(quotas){
 if(!quotas)return null;
 const activePool = quotas.activePool;
@@ -29617,7 +31409,7 @@ const candidates =[];
 const defaultPoolName = t('fmt.activePool');
 const wkTag = t('fmt.weekTag');
 const wkCompact = t('fmt.weekCompact');
-if(activePool && Number.isFinite(Number(activePool.remainingPct))){
+if(activePool && isPresentPct(activePool.remainingPct)){
 candidates.push({
 pct: Number(activePool.remainingPct),
 label: formatQuotaPoolLabel(activePool.poolLabel || activePool.family,{
@@ -29626,7 +31418,7 @@ fallback: defaultPoolName,
 windowTag: '5h',
 });
 }
-if(activePool && Number.isFinite(Number(activePool.weeklyRemainingPct))){
+if(activePool && isPresentPct(activePool.weeklyRemainingPct)){
 candidates.push({
 pct: Number(activePool.weeklyRemainingPct),
 label: formatQuotaPoolLabel(activePool.poolLabel || activePool.family,{
@@ -29635,7 +31427,7 @@ fallback: defaultPoolName,
 windowTag: wkTag,
 });
 }
-if(!candidates.length && weekly && Number.isFinite(Number(weekly.remainingPct))){
+if(!candidates.length && weekly && isPresentPct(weekly.remainingPct)){
 candidates.push({
 pct: Number(weekly.remainingPct),
 label: formatQuotaPoolLabel(weekly.poolFamily,{
@@ -29649,10 +31441,10 @@ for(const p of pools){
 const pLabel = formatQuotaPoolLabel(p?.poolLabel || p?.family,{
 fallback: defaultPoolName,
 });
-if(p && Number.isFinite(Number(p.remainingPct))){
+if(p && isPresentPct(p.remainingPct)){
 candidates.push({pct: Number(p.remainingPct),label: pLabel,windowTag: '5h'});
 }
-if(p && Number.isFinite(Number(p.weeklyRemainingPct))){
+if(p && isPresentPct(p.weeklyRemainingPct)){
 candidates.push({pct: Number(p.weeklyRemainingPct),label: pLabel,windowTag: wkTag});
 }
 }
@@ -30363,6 +32155,9 @@ typeof props?.onReorderMetrics === 'function' || typeof props?.onPreviewMetrics 
 const hasMetricResize =
 typeof props?.onResizeMetricSizes === 'function' ||
 typeof props?.onPreviewMetricSizes === 'function';
+const hasMetricClick = typeof props?.onClickMetric === 'function';
+const hasMetricAdd = typeof props?.onClickAddMetric === 'function';
+const onDragStart = typeof props?.onDragStart === 'function' ? props.onDragStart : null;
 const onRequestVerticalDrag =
 typeof props?.onRequestVerticalDrag === 'function' ? props.onRequestVerticalDrag : null;
 const canParentDragModule =
@@ -30394,6 +32189,7 @@ let activeDrag = null;
 let activeResize = null;
 let suppressResizeClick = false;
 let suppressResizeClickTimer = null;
+let canAddMoreGhostMetrics = false;
 let lastLayoutGeomSig = '';
 let lastSparkGeomSig = '';
 let pendingSparkResizeRafId = 0;
@@ -30406,6 +32202,7 @@ let resizePullEl = null;
 const measuredWrapSizeByKey = new Map();
 const observedWrapToKey = new Map();
 const ghostElPool =[];
+const clickSuppressor = createClickSuppressor();
 const dropPreviewEl = hasMetricReorder
 ? h('div',{
 className: 'matrix-drop-preview',
@@ -30641,6 +32438,7 @@ return 'sm';
 const session = startPointerDragSession(e,{
 threshold: 4,
 onStart:()=>{
+onDragStart?.();
 resizingKey = cellKey;
 draggingSizesOverride ={...startSizes};
 patchClasses(matrixEl,{'is-resizing-metric': true});
@@ -31048,6 +32846,7 @@ if(candidates.length === 0){
 candidates =[activeCandidate];
 }
 patchClasses(matrixEl,{'is-dragging-matrix': true});
+onDragStart?.();
 for(let k = 0;k < count;k += 1){
 patchClasses(cellEls[k],{
 'is-cell-dragging': k === startIdx,
@@ -31108,6 +32907,10 @@ if(cancelled){
 teardownActiveDrag({revert: true,flushPending: true});
 return;
 }
+const shouldEmitClick = !moved && hasMetricClick;
+if(moved || shouldEmitClick){
+clickSuppressor.arm();
+}
 const finalCand = activeCandidate;
 const finalVisible =[...workingVisible];
 const finalFull =[...finalVisible,...overflowTail];
@@ -31142,6 +32945,11 @@ settings:{
 });
 }
 props?.onReorderMetrics?.(finalFull);
+} else if(shouldEmitClick){
+const targetCell = getMetricCellByKey(dragKey)|| cellEls[startIdx];
+if(targetCell){
+props?.onClickMetric?.(startIdx,dragKey,targetCell);
+}
 }
 const landedCell = getMetricCellByKey(dragKey);
 if(moved && landedCell){
@@ -31151,28 +32959,98 @@ settleAnimator.trigger(landedCell,residualX,residualY);
 });
 activeDrag ={startVisible,overflowTail,getWorkingVisible:()=> workingVisible,session};
 }
-function syncGhostCells(ghostSpecs){
+const inlineAddBtn = hasMetricAdd
+? h(
+'button',
+{
+type: 'button',
+className: 'canvas-add-slot matrix-inline-add-slot',
+'data-canvas-add': 'metric',
+hidden: true,
+onPointerdown:(e)=>{
+e?.stopPropagation?.();
+},
+onClick:(e)=>{
+e?.stopPropagation?.();
+if(!canAddMoreGhostMetrics)return;
+props?.onClickAddMetric?.(inlineAddBtn);
+},
+},
+[createSvgIcon('plus',{size: 13,className: 'canvas-add-plus'})]
+)
+: null;
+function syncGhostCells(ghostSpecs,canAddMore = false,showInlineAdd = false){
+canAddMoreGhostMetrics = Boolean(hasMetricAdd && canAddMore);
 const targetCount = Array.isArray(ghostSpecs)? ghostSpecs.length : 0;
+const addAria = canAddMoreGhostMetrics ? t('settings.str.canvasAddMetricAria'): '';
 while(ghostElPool.length < targetCount){
-ghostElPool.push(
-h('div',{
+if(hasMetricAdd){
+const plusIcon = createSvgIcon('plus',{size: 13,className: 'matrix-ghost-plus'});
+const ghostBtn = h(
+'button',
+{
+type: 'button',
+className: 'matrix-ghost-cell',
+'data-canvas-add': 'metric',
+onPointerdown:(e)=>{
+e?.stopPropagation?.();
+},
+onClick:(e)=>{
+e?.stopPropagation?.();
+if(!canAddMoreGhostMetrics)return;
+props?.onClickAddMetric?.(ghostBtn);
+},
+},
+[plusIcon]
+);
+ghostElPool.push({el: ghostBtn,plusIcon});
+} else{
+ghostElPool.push({
+el: h('div',{
 className: 'matrix-ghost-cell',
 'aria-hidden': 'true',
-})
-);
+}),
+plusIcon: null,
+});
+}
 }
 for(let i = 0;i < ghostElPool.length;i += 1){
-const ghostEl = ghostElPool[i];
+const entry = ghostElPool[i];
+const ghostEl = entry.el;
 if(i < targetCount){
 const spec = ghostSpecs[i];
 patchStyleVar(ghostEl,'--ghost-col-start',String(spec.colStart));
 patchStyleVar(ghostEl,'--ghost-col-span',String(spec.colSpan || 3));
 patchStyleVar(ghostEl,'--ghost-row-start',String(spec.rowStart));
+if(hasMetricAdd){
+patchClasses(ghostEl,{'is-add-slot': canAddMoreGhostMetrics});
+patchAttr(ghostEl,'disabled',!canAddMoreGhostMetrics);
+patchAttr(ghostEl,'aria-hidden',canAddMoreGhostMetrics ? null : 'true');
+patchAttr(ghostEl,'aria-label',canAddMoreGhostMetrics ? addAria : null);
+patchAttr(ghostEl,'title',canAddMoreGhostMetrics ? addAria : null);
+if(entry.plusIcon){
+patchAttr(entry.plusIcon,'hidden',!canAddMoreGhostMetrics);
+}
+}
 if(ghostEl.parentNode !== matrixEl){
 matrixEl.appendChild(ghostEl);
 }
 } else if(ghostEl.parentNode === matrixEl){
 matrixEl.removeChild(ghostEl);
+}
+}
+if(inlineAddBtn){
+const show = Boolean(canAddMoreGhostMetrics && showInlineAdd && targetCount === 0);
+patchAttr(inlineAddBtn,'hidden',!show);
+patchAttr(inlineAddBtn,'aria-label',show ? addAria : null);
+patchAttr(inlineAddBtn,'title',show ? addAria : null);
+patchClasses(matrixEl,{'has-inline-add-slot': show});
+if(show){
+if(inlineAddBtn.parentNode !== matrixEl){
+matrixEl.appendChild(inlineAddBtn);
+}
+} else if(inlineAddBtn.parentNode === matrixEl){
+matrixEl.removeChild(inlineAddBtn);
 }
 }
 }
@@ -31303,6 +33181,19 @@ if(idx >= 0)startMetricCellDrag(e,idx);
 },
 }
 :{}),
+...(hasMetricClick
+?{
+onClick:(e)=>{
+if(resizeHandleEl && isNodeWithin(e?.target,resizeHandleEl))return;
+if(clickSuppressor.consume())return;
+e?.stopPropagation?.();
+const idx = getMetricCellEls().indexOf(el);
+if(idx >= 0 && boundMetricKey){
+props?.onClickMetric?.(idx,boundMetricKey,el);
+}
+},
+}
+:{}),
 },
 children
 );
@@ -31351,12 +33242,17 @@ sizes: resolvedSizes,
 textMode,
 showTitle,
 showSub,
+allMetrics,
 layout,
 } = resolveEffectiveClientMetricMatrixConfig(widgetMode,effectiveSettings,{
 includeGhostCells: hasMetricResize,
 });
 const placements = layout.placements;
 const metricKeys = placements.map((p)=> p.key);
+const canAddMoreMetrics =
+hasMetricAdd &&
+Array.isArray(allMetrics)&&
+allMetrics.length < MAX_CLIENT_OVERVIEW_METRICS;
 currentVisibleKeys =[...metricKeys];
 currentOverflowKeys =[...layout.overflowKeys];
 currentLayoutRows = configuredRows;
@@ -31366,9 +33262,15 @@ currentSizesMap ={...resolvedSizes};
 currentPlacementsByKey = new Map(placements.map((p)=>[p.key,p]));
 const canDragCells = hasMetricReorder && metricKeys.length > 1;
 const dragHint = canDragCells
+? hasMetricClick
 ? canParentDragModule()
+? t('settings.str.metricOrModuleEditHint')
+: t('settings.str.metricEditHint')
+: canParentDragModule()
 ? t('settings.str.metricOrModuleDragHint')
 : t('settings.str.metricDragHint')
+: hasMetricClick
+? t('settings.str.canvasClickSwitchHint')
 : null;
 const trendPlacements = placements.filter((p)=> p.isTrend);
 const trendKeys = trendPlacements.map((p)=> p.key);
@@ -31393,6 +33295,7 @@ patchClasses(matrixEl,{
 'is-large-trend': layout.isThreeUpTrend,
 'is-two-row': layout.effectiveRows === 2,
 'is-metrics-reorderable': canDragCells,
+'is-metrics-clickable': hasMetricClick,
 'is-metrics-resizable': hasMetricResize,
 });
 patchAttr(matrixEl,'data-cols',String(layout.displayCols || 4));
@@ -31605,7 +33508,19 @@ patchAttr(refs.spark.dot,'hidden',true);
 }
 },
 });
-syncGhostCells(hasMetricResize ? layout.ghostCells :[]);
+const usedColsRow1 =
+configuredRows === 1
+? placements.reduce((sum,item)=> sum + Number(item.colSpan || 0),0)
+: CLIENT_METRIC_GRID_COLS;
+const showInlineRow1Add =
+configuredRows === 1 &&
+layout.overflowKeys.length === 0 &&
+usedColsRow1 <= CLIENT_METRIC_GRID_COLS - 3;
+syncGhostCells(
+hasMetricResize ? layout.ghostCells :[],
+canAddMoreMetrics,
+showInlineRow1Add
+);
 if(dropPreviewEl && dropPreviewEl.parentNode === matrixEl && !activeDrag){
 hideDropPreview();
 }
@@ -31628,6 +33543,7 @@ clearFlipAnimation();
 clearResizePullVisual();
 clearResizeClickSuppression();
 settleAnimator.clear();
+clickSuppressor.clear();
 hideDropPreview();
 if(pendingSparkResizeRafId && typeof cancelAnimationFrame === 'function'){
 cancelAnimationFrame(pendingSparkResizeRafId);
@@ -32238,7 +34154,7 @@ minuteTick = 0,
 {
 isPending = false,
 showReserved = false,
-showSafetyMonitor = false,
+showExternal = false,
 quotaDisplayMode = 'used',
 } ={}
 ){
@@ -32270,7 +34186,7 @@ isActivePool,
 minuteTick,
 isPending,
 showReserved: Boolean(showReserved),
-showSafetyMonitor: Boolean(showSafetyMonitor),
+showExternal: Boolean(showExternal),
 quotaDisplayMode: effDisplayMode,
 };
 });
@@ -32522,7 +34438,7 @@ fallbackWeekly,
 isActivePool,
 isPending,
 showReserved,
-showSafetyMonitor = false,
+showExternal = false,
 quotaDisplayMode = 'used',
 } = item;
 patchClasses(rowEl,{'quota-pool-row': true,'has-divider': idx > 0});
@@ -32550,6 +34466,7 @@ refs.rowWk.hidden = hideWk;
 refs.rowWk.style.display = hideWk ? 'none' : 'flex';
 const fallbackMetaText = isPending ? t('quota.loading'): t('quota.failed');
 const allowReserved = Boolean(showReserved && !isPending);
+const allowExternal = Boolean(showExternal && !isPending);
 patchText(refs.title5h,`5h (${poolLabel})`);
 const c5h = poolData?.cycle5h;
 const est = poolData?.rateEstimate;
@@ -32586,9 +34503,9 @@ fallbackMetaText,
 showReserved: allowReserved,
 rawReservedPct: poolData?.reservedPct,
 leaseCount: poolData?.reservedLeaseCount,
-showExternal: !isPending,
+showExternal: allowExternal,
 rawExternalPct: poolData?.externalUsedPct,
-showSafetyReview: !isPending && Boolean(showSafetyMonitor),
+showSafetyReview: !isPending,
 rawSafetyReviewPct: poolData?.safetyReviewUsedPct,
 metaEl: refs.meta5h,
 trackEl: refs.track5h,
@@ -32641,9 +34558,9 @@ fallbackMetaText,
 showReserved: allowReserved && !useCustomWeekly,
 rawReservedPct: poolData?.weeklyReservedPct,
 leaseCount: poolData?.weeklyReservedLeaseCount,
-showExternal: !isPending && !useCustomWeekly,
+showExternal: allowExternal && !useCustomWeekly,
 rawExternalPct: poolData?.weeklyExternalUsedPct,
-showSafetyReview: !isPending && !useCustomWeekly && Boolean(showSafetyMonitor),
+showSafetyReview: !isPending && !useCustomWeekly,
 rawSafetyReviewPct: poolData?.weeklySafetyReviewUsedPct,
 metaEl: refs.metaWk,
 trackEl: refs.trackWk,
@@ -32657,7 +34574,7 @@ const c5h = item.poolData?.cycle5h;
 const cWk = item.poolData?.cycleWeekly;
 const est = item.poolData?.rateEstimate;
 const fw = item.fallbackWeekly;
-return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showSafetyMonitor)}:${item.quotaDisplayMode || 'used'}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
+return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showExternal)}:${item.quotaDisplayMode || 'used'}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
 }
 
 function formatAccountTierBadge(account){
@@ -32843,11 +34760,12 @@ return h('div',{className: `quota-rate-model-row${isFallback ? ' is-fallback' : 
 function buildRatePopoverSig(data){
 const locale = getEffectiveLocale();
 const acct = String(data?.account?.email || data?.account?.name || '').trim();
+const allowExternal = data?.settings?.detectExternalQuotaUsage === true;
 const pools = Array.isArray(data?.quotas?.pools)? data.quotas.pools :[];
 const poolSig = pools
 .map((p)=> `${p.poolKey || ''}:${p.poolLabel || ''}:${JSON.stringify(p.rateEstimate || null)}`)
 .join('|');
-return `${locale}|${acct}|${poolSig}`;
+return `${locale}|${acct}|${allowExternal ? 1 : 0}|${poolSig}`;
 }
 const QuotaPoolsWidget = defineComponent({
 name: 'QuotaPoolsWidget',
@@ -32955,6 +34873,7 @@ while(ratePopBodyEl.firstChild){
 ratePopBodyEl.removeChild(ratePopBodyEl.firstChild);
 }
 const rawPools = Array.isArray(data?.quotas?.pools)? data.quotas.pools :[];
+const allowExternal = data?.settings?.detectExternalQuotaUsage === true;
 const populatedGroups =[];
 for(const p of rawPools){
 const est = p?.rateEstimate;
@@ -32963,7 +34882,10 @@ const models = Array.isArray(est.models)? est.models :[];
 const hasPoolFallback =
 models.length === 0 &&
 (Number.isFinite(est.rate5hPctPerUsd)|| Number.isFinite(est.rateWeeklyPctPerUsd));
-const ext = est.externalUsage && est.externalUsage.detected ? est.externalUsage : null;
+const ext =
+allowExternal && est.externalUsage && est.externalUsage.detected
+? est.externalUsage
+: null;
 if(models.length === 0 && !hasPoolFallback && !ext)continue;
 const poolLabel = p.poolLabel || p.family || p.poolKey || 'Pool';
 const fallbackPrimaryIs5h = est.rate5hPctPerUsd != null;
@@ -33155,14 +35077,16 @@ return;
 }
 const quotas = data.quotas ||{};
 const showReserved = data.settings?.experimentalQuotaReservation !== false;
-const showSafetyMonitor = data.settings?.enableSafetyMonitor === true;
+const showExternal = data.settings?.detectExternalQuotaUsage === true;
 const effTick = Number.isFinite(minuteTick)? minuteTick : Math.floor(Date.now()/ 30000);
 const poolItems = buildQuotaPoolItems(quotas,effTick,{
 showReserved,
-showSafetyMonitor,
+showExternal,
 quotaDisplayMode,
 });
-const hasExternal = poolItems.some((item)=>{
+const hasExternal =
+showExternal &&
+poolItems.some((item)=>{
 if(item.isPending)return false;
 const pd = item.poolData;
 const has5hExt = pd?.usedPct != null && Number(pd?.externalUsedPct || 0)>= 0.05;
@@ -35346,6 +37270,9 @@ onPreviewMetrics,
 onReorderMetrics,
 onPreviewMetricSizes,
 onResizeMetricSizes,
+onClickMetric,
+onClickAddMetric,
+onDragStart,
 onRequestVerticalDrag,
 canDragParentModule,
 })=>
@@ -35358,6 +37285,9 @@ onPreviewMetrics,
 onReorderMetrics,
 onPreviewMetricSizes,
 onResizeMetricSizes,
+onClickMetric,
+onClickAddMetric,
+onDragStart,
 onRequestVerticalDrag,
 canDragParentModule,
 }),
@@ -35411,21 +37341,28 @@ getCtxAgentId: customGetCtxAgentId = undefined,
 setCtxAgentId: customSetCtxAgentId = undefined,
 onPreviewModules = undefined,
 onReorderModules = undefined,
+onClickModule = undefined,
 onPreviewMetrics = undefined,
 onReorderMetrics = undefined,
 onPreviewMetricSizes = undefined,
 onResizeMetricSizes = undefined,
+onClickMetric = undefined,
+onClickAddMetric = undefined,
+onDragStart = undefined,
 }){
 const instances = new Map();
 const modulePointerCleanups = new Map();
+const moduleMenuBtns = new Map();
 let currentKeys =[];
 let previewCtxAgentId = 'main';
 let latestUpdatePayload = null;
 let pendingUpdateArgs = null;
 let activeModuleDrag = null;
 const settleAnimator = createDropSettleAnimator('is-module-settling',' scale(1.012)');
+const clickSuppressor = createClickSuppressor();
 const hasModuleReorder =
 typeof onReorderModules === 'function' || typeof onPreviewModules === 'function';
+const hasModuleClick = typeof onClickModule === 'function';
 const canDragParentModule =()=> hasModuleReorder && currentKeys.length > 1;
 const getCtxAgentId =
 typeof customGetCtxAgentId === 'function'
@@ -35459,16 +37396,35 @@ el.style.transform = '';
 }
 }
 function syncModuleDragAffordances(validKeys){
-if(!hasModuleReorder)return;
-const canDrag = validKeys.length > 1;
-patchClasses(containerEl,{'is-modules-reorderable': canDrag});
-const moduleHint = canDrag ? t('settings.str.moduleDragHint'): null;
+if(!hasModuleReorder && !hasModuleClick)return;
+const canDrag = hasModuleReorder && validKeys.length > 1;
+patchClasses(containerEl,{
+'is-modules-reorderable': canDrag,
+'is-modules-clickable': hasModuleClick,
+});
+const moduleHint = canDrag
+? hasModuleClick
+? t('settings.str.moduleEditHint')
+: t('settings.str.moduleDragHint')
+: hasModuleClick
+? t('settings.str.canvasClickSwitchHint')
+: null;
+const moduleMenuAria = hasModuleClick ? t('settings.str.canvasModuleMenuAria'): '';
 for(const key of validKeys){
 const el = instances.get(key)?.el;
 if(!el)continue;
 patchAttr(el,'data-module-key',key);
-patchClasses(el,{'is-reorderable-module': canDrag});
+patchClasses(el,{
+'is-reorderable-module': canDrag,
+'is-clickable-module': hasModuleClick && key !== 'metrics',
+'has-preview-module-menu': hasModuleClick,
+});
 patchAttr(el,'title',key !== 'metrics' ? moduleHint : null);
+const menuBtn = moduleMenuBtns.get(key);
+if(menuBtn){
+patchAttr(menuBtn,'aria-label',moduleMenuAria);
+patchAttr(menuBtn,'title',moduleMenuAria);
+}
 }
 }
 function teardownActiveModuleDrag({revert = false,flushPending = true} ={}){
@@ -35516,6 +37472,7 @@ crossMax: 12,
 crossRatio: 0.16,
 dragScale: ' scale(1.012)',
 onStart:()=>{
+onDragStart?.();
 patchClasses(containerEl,{'is-dragging-modules': true});
 for(let k = 0;k < count;k += 1){
 patchClasses(moduleEls[k],{'is-module-dragging': k === startIdx,'is-module-drag-sibling': k !== startIdx});
@@ -35524,11 +37481,21 @@ patchClasses(moduleEls[k],{'is-module-dragging': k === startIdx,'is-module-drag-
 onPreview:(working)=> onPreviewModules?.(working),
 onCancel:()=> teardownActiveModuleDrag({revert: true,flushPending: true}),
 onFinish:({moved,changed,finalItems,residualX,residualY})=>{
+const shouldEmitClick = !moved && hasModuleClick && startKey !== 'metrics';
+if(moved || shouldEmitClick){
+clickSuppressor.arm();
+}
 teardownActiveModuleDrag({revert: false,flushPending: !changed});
 if(changed){
 pendingUpdateArgs = null;
 syncModules(finalItems);
 onReorderModules?.([...finalItems]);
+} else if(shouldEmitClick){
+const curIdx = currentKeys.indexOf(startKey);
+const targetEl = instances.get(startKey)?.el;
+if(curIdx >= 0 && targetEl){
+onClickModule(curIdx,startKey,targetEl);
+}
 }
 const landedEl = instances.get(startKey)?.el;
 if(moved && landedEl){
@@ -35545,10 +37512,44 @@ if(cleanup){
 cleanup();
 modulePointerCleanups.delete(key);
 }
+const menuBtn = moduleMenuBtns.get(key);
+if(menuBtn){
+try{
+menuBtn.remove?.();
+} catch{}
+moduleMenuBtns.delete(key);
+}
 }
 function attachModulePointer(key,moduleEl){
-if(!hasModuleReorder || !moduleEl)return;
+if((!hasModuleReorder && !hasModuleClick)|| !moduleEl)return;
 detachModulePointer(key);
+const cleanups =[];
+if(hasModuleClick){
+const menuBtn = h(
+'button',
+{
+type: 'button',
+className: 'preview-module-menu-btn',
+'data-module-menu-btn': key,
+'aria-label': t('settings.str.canvasModuleMenuAria'),
+title: t('settings.str.canvasModuleMenuAria'),
+onPointerdown:(e)=>{
+e?.stopPropagation?.();
+},
+onClick:(e)=>{
+e?.stopPropagation?.();
+const curIdx = currentKeys.indexOf(key);
+if(curIdx >= 0){
+onClickModule(curIdx,key,menuBtn);
+}
+},
+},
+[createSvgIcon('more-vertical',{size: 12})]
+);
+moduleEl.appendChild(menuBtn);
+moduleMenuBtns.set(key,menuBtn);
+}
+if(hasModuleReorder){
 const onPointerDown =(e)=>{
 if(currentKeys.length <= 1 ||(e && e.button != null && e.button !== 0))return;
 if(isInteractiveDragTarget(e?.target,moduleEl))return;
@@ -35556,7 +37557,24 @@ e?.preventDefault?.();
 startModuleDrag(e,key);
 };
 moduleEl.addEventListener?.('pointerdown',onPointerDown);
-modulePointerCleanups.set(key,()=> moduleEl.removeEventListener?.('pointerdown',onPointerDown));
+cleanups.push(()=> moduleEl.removeEventListener?.('pointerdown',onPointerDown));
+}
+if(hasModuleClick && key !== 'metrics'){
+const onClick =(e)=>{
+if(clickSuppressor.consume())return;
+if(isInteractiveDragTarget(e?.target,moduleEl))return;
+e?.stopPropagation?.();
+const curIdx = currentKeys.indexOf(key);
+if(curIdx >= 0){
+onClickModule(curIdx,key,moduleEl);
+}
+};
+moduleEl.addEventListener?.('click',onClick);
+cleanups.push(()=> moduleEl.removeEventListener?.('click',onClick));
+}
+modulePointerCleanups.set(key,()=>{
+for(const fn of cleanups)fn();
+});
 }
 function syncModules(nextKeys){
 const validKeys =[];
@@ -35593,6 +37611,9 @@ onPreviewMetrics,
 onReorderMetrics,
 onPreviewMetricSizes,
 onResizeMetricSizes,
+onClickMetric,
+onClickAddMetric,
+onDragStart,
 onRequestVerticalDrag: hasModuleReorder
 ?(downEv,cx,cy)=>
 startModuleDrag(downEv,'metrics',{
@@ -35660,6 +37681,7 @@ return instances.get(key)|| null;
 function destroy(){
 teardownActiveModuleDrag({revert: false,flushPending: false});
 settleAnimator.clear();
+clickSuppressor.clear();
 for(const key of[...modulePointerCleanups.keys()]){
 detachModulePointer(key);
 }
@@ -36565,11 +38587,14 @@ name: 'CapsuleBarWidget',
 setup({props,onCleanup}){
 const hasReorderCallbacks =
 typeof props?.onReorderSlots === 'function' || typeof props?.onPreviewSlots === 'function';
+const hasClickCallback = typeof props?.onClickSlot === 'function';
+const isEditable = hasReorderCallbacks || hasClickCallback;
 let currentSlotKeys =['tps','ttft','context'];
 let lastUpdatePayload = null;
 let pendingUpdatePayload = null;
 let activeDrag = null;
 const settleAnimator = createDropSettleAnimator('is-settling',' scale(1.04)');
+const clickSuppressor = createClickSuppressor();
 const multiDot = h('span',{className: 'wm-multi-dot'});
 const multiLabel = h('span',{
 className: 'wm-multi-label',
@@ -36604,7 +38629,7 @@ const capsuleBtn = h(
 type: 'button',
 className: 'wm-capsule-btn',
 tabindex: '-1',
-...(hasReorderCallbacks ?{} :{'aria-hidden': 'true'}),
+...(isEditable ?{} :{'aria-hidden': 'true'}),
 },
 [
 capsuleSlots[0].el,
@@ -36672,11 +38697,24 @@ sep.style.transform = '';
 }
 function syncSlotDragAffordances(slotCount){
 const canDrag = hasReorderCallbacks && slotCount > 1;
-patchClasses(hostBarEl,{'is-slot-reorderable': canDrag});
-patchClasses(capsuleBtn,{'is-slot-reorderable': canDrag});
-const hint = canDrag ? t('settings.str.capsuleDragHint'): null;
+const canClick = hasClickCallback && slotCount >= 1;
+patchClasses(hostBarEl,{
+'is-slot-reorderable': canDrag,
+'is-slot-clickable': canClick,
+});
+patchClasses(capsuleBtn,{
+'is-slot-reorderable': canDrag,
+'is-slot-clickable': canClick,
+});
+const hint = canDrag
+? canClick
+? t('settings.str.capsuleEditHint')
+: t('settings.str.capsuleDragHint')
+: canClick
+? t('settings.str.canvasClickSwitchHint')
+: null;
 for(let i = 0;i < capsuleSlots.length;i += 1){
-patchAttr(capsuleSlots[i].el,'title',canDrag && i < slotCount ? hint : null);
+patchAttr(capsuleSlots[i].el,'title',(canDrag || canClick)&& i < slotCount ? hint : null);
 }
 }
 function teardownActiveDrag({revert = false,flushPending = true} ={}){
@@ -36722,6 +38760,7 @@ crossMax: 4,
 crossRatio: 0.14,
 dragScale: ' scale(1.04)',
 onStart:({metrics})=>{
+props?.onDragStart?.();
 sepMetrics =[];
 for(let s = 0;s < count - 1;s += 1){
 const sr = capsuleSeps[s]?.getBoundingClientRect?.();
@@ -36747,6 +38786,10 @@ setTranslate3d(capsuleSeps[s],desiredSepLeft - sepMetrics[s].left);
 onPreview:(working)=> props?.onPreviewSlots?.(working),
 onCancel:()=> teardownActiveDrag({revert: true,flushPending: true}),
 onFinish:({moved,changed,targetIdx,finalItems,residualX,residualY})=>{
+const shouldEmitClick = !moved && hasClickCallback;
+if(moved || shouldEmitClick){
+clickSuppressor.arm();
+}
 teardownActiveDrag({revert: false,flushPending: !changed});
 if(changed){
 pendingUpdatePayload = null;
@@ -36760,6 +38803,8 @@ settings:{...(lastUpdatePayload.data.settings ||{}),topbarCapsuleSlots: finalIte
 });
 }
 props?.onReorderSlots?.([...finalItems]);
+} else if(shouldEmitClick){
+props?.onClickSlot?.(startIdx,startKeys[startIdx],capsuleSlots[startIdx].el);
 }
 if(moved && capsuleSlots[targetIdx]?.el){
 settleAnimator.trigger(capsuleSlots[targetIdx].el,residualX,residualY);
@@ -36769,14 +38814,28 @@ settleAnimator.trigger(capsuleSlots[targetIdx].el,residualX,residualY);
 activeDrag ={startKeys,getWorkingKeys: session.getWorkingItems,session};
 }
 const slotPointerCleanups =[];
-if(hasReorderCallbacks){
+if(isEditable){
 for(let i = 0;i < capsuleSlots.length;i += 1){
 const slotEl = capsuleSlots[i].el;
+if(hasReorderCallbacks){
 const onSlotPointerDown =(e)=> startSlotDrag(e,i);
 slotEl.addEventListener?.('pointerdown',onSlotPointerDown);
 slotPointerCleanups.push(()=>{
 slotEl.removeEventListener?.('pointerdown',onSlotPointerDown);
 });
+}
+if(hasClickCallback){
+const onSlotClick =(e)=>{
+if(clickSuppressor.consume())return;
+if(i < 0 || i >= currentSlotKeys.length)return;
+e?.stopPropagation?.();
+props?.onClickSlot?.(i,currentSlotKeys[i],slotEl);
+};
+slotEl.addEventListener?.('click',onSlotClick);
+slotPointerCleanups.push(()=>{
+slotEl.removeEventListener?.('click',onSlotClick);
+});
+}
 }
 }
 function applyUpdatePayload({data} ={}){
@@ -36843,6 +38902,7 @@ applyUpdatePayload(payload);
 onCleanup(()=>{
 teardownActiveDrag({revert: false,flushPending: false});
 settleAnimator.clear();
+clickSuppressor.clear();
 for(const cleanup of slotPointerCleanups){
 cleanup();
 }
@@ -37013,7 +39073,13 @@ const badgeCandidates = cellCtx?.showAgentBadge ? new Set(): null;
 for(let i = 0;i < tableSteps.length;i++){
 const st = tableSteps[i];
 if(!st || typeof st !== 'object')continue;
-if(!hasBoldFirstCol &&(isCompactionStepItem(st)|| Number(st?.anomaly?.count)> 0)){
+if(
+!hasBoldFirstCol &&
+(isCompactionStepItem(st)||
+Number(st?.anomaly?.count)> 0 ||
+(hasStepSafetyReview(st,cellCtx?.showStepSafetyReview === true)&&
+(st?.safetyReview?.tier === 'heavy' || Number(st?.safetyReview?.heavyCalls)> 0)))
+){
 hasBoldFirstCol = true;
 }
 if(badgeCandidates){
@@ -37218,12 +39284,17 @@ const onPreviewColumns =
 typeof props.onPreviewColumns === 'function' ? props.onPreviewColumns : null;
 const onReorderColumns =
 typeof props.onReorderColumns === 'function' ? props.onReorderColumns : null;
+const onClickColumn =
+typeof props.onClickColumn === 'function' && !onSortChange ? props.onClickColumn : null;
+const onDragStart = typeof props.onDragStart === 'function' ? props.onDragStart : null;
 const hasColReorder = Boolean((onPreviewColumns || onReorderColumns)&& !onSortChange);
+const hasColClick = Boolean(onClickColumn);
 let currentHeaderColKeys =[...DEFAULT_STEP_COLUMN_KEYS];
 let lastRenderCallArgs = null;
 let pendingRenderCallArgs = null;
 let activeColDrag = null;
 const colSettleAnimator = createDropSettleAnimator('is-col-settling');
+const clickSuppressor = createClickSuppressor();
 const stepsTheadRow = h('tr');
 const stepsThead = h('thead',{},[stepsTheadRow]);
 const stepsTbody = h('tbody');
@@ -37237,12 +39308,18 @@ const activeSortDir = headerCtx?.sortDir === 'asc' || headerCtx?.sortDir === 'de
 : '';
 const ctx ={stepTokenComboFormat: fmtKey};
 const canReorderCols = hasColReorder && currentHeaderColKeys.length > 1;
-const colDragHint = canReorderCols ? t('settings.str.stepColDragHint'): null;
+const colEditHint = canReorderCols
+? hasColClick
+? t('settings.str.stepColEditHint')
+: t('settings.str.stepColDragHint')
+: hasColClick
+? t('settings.str.canvasClickSwitchHint')
+: null;
 patchKeyedList(stepsTheadRow,currentHeaderColKeys,{
 keyFn:(colKey)=> colKey,
 sigFn:(colKey)=>{
 const isSorted = activeSortKey === colKey && Boolean(activeSortDir);
-return `${locale}:${colKey}:${fmtKey}:${STEP_COLUMN_REGISTRY[colKey].thLabel(ctx)}:${onSortChange ? 1 : 0}:${isSorted ? activeSortDir : ''}:${canReorderCols ? 1 : 0}`;
+return `${locale}:${colKey}:${fmtKey}:${STEP_COLUMN_REGISTRY[colKey].thLabel(ctx)}:${onSortChange ? 1 : 0}:${isSorted ? activeSortDir : ''}:${canReorderCols ? 1 : 0}:${hasColClick ? 1 : 0}`;
 },
 createRow:(colKey)=>{
 const labelSpan = h('span',{
@@ -37257,11 +39334,21 @@ patchAttr(sortIcon,'hidden',true);
 const innerWrap = h('span',{className: 'step-th-inner'},[labelSpan,sortIcon]);
 const th = h(
 'th',
-hasColReorder
+hasColReorder || hasColClick
 ?{
 onPointerdown:(e)=>{
+if(!hasColReorder)return;
 const idx = Array.from(stepsTheadRow.children ||[]).indexOf(th);
 if(idx >= 0)startColumnDrag(e,idx);
+},
+onClick:(e)=>{
+if(!hasColClick)return;
+if(clickSuppressor.consume())return;
+e?.stopPropagation?.();
+const idx = Array.from(stepsTheadRow.children ||[]).indexOf(th);
+if(idx >= 0){
+onClickColumn(idx,currentHeaderColKeys[idx],th);
+}
 },
 }
 :{},
@@ -37281,6 +39368,7 @@ patchClasses(refs.th,{
 'is-sortable': sortable,
 'is-sorted': isSorted,
 'is-col-reorderable': canReorderCols,
+'is-col-clickable': hasColClick,
 });
 patchAttr(
 refs.th,
@@ -37290,14 +39378,14 @@ isSorted ?(activeSortDir === 'asc' ? 'ascending' : 'descending'): sortable ? 'no
 patchAttr(
 refs.th,
 'title',
-sortable ? t('steps.sortClickTip',{col: labelText}): colDragHint
+sortable ? t('steps.sortClickTip',{col: labelText}): colEditHint
 );
 patchAttr(refs.sortIcon,'hidden',!isSorted);
 if(isSorted){
 patchSvgIcon(refs.sortIcon,activeSortDir === 'asc' ? 'chevron-up' : 'chevron-down');
 }
-refs.th.onclick = sortable
-?()=>{
+if(sortable){
+refs.th.onclick =()=>{
 const defaultDir = STEP_COLUMN_REGISTRY[colKey]?.defaultSortDir || 'desc';
 let nextKey = colKey;
 let nextDir = defaultDir;
@@ -37310,13 +39398,21 @@ nextDir = '';
 }
 }
 onSortChange(nextKey,nextDir);
+};
+} else if(onSortChange){
+refs.th.onclick = null;
 }
-: null;
 },
 });
-patchClasses(stepsTableEl,{'is-col-reorderable': canReorderCols});
+patchClasses(stepsTableEl,{
+'is-col-reorderable': canReorderCols,
+'is-col-clickable': hasColClick,
+});
 if(standaloneHostEl){
-patchClasses(standaloneHostEl,{'is-col-reorderable': canReorderCols});
+patchClasses(standaloneHostEl,{
+'is-col-reorderable': canReorderCols,
+'is-col-clickable': hasColClick,
+});
 }
 }
 const stepsTableEl = h('table',{className: 'data-table steps-data-table'},[
@@ -37429,6 +39525,7 @@ fixedGap: 0,
 threshold: 4,
 rubberBandMax: 14,
 onStart:()=>{
+onDragStart?.();
 patchClasses(stepsTableEl,{'is-dragging-cols': true});
 if(standaloneHostEl)patchClasses(standaloneHostEl,{'is-dragging-cols': true});
 for(let c = 0;c < count;c += 1){
@@ -37440,6 +39537,10 @@ patchClasses(cell,{'is-col-dragging': c === startIdx,'is-col-drag-sibling': c !=
 onPreview:(working)=> onPreviewColumns?.(working),
 onCancel:()=> teardownActiveColDrag({revert: true,flushPending: true}),
 onFinish:({moved,changed,targetIdx,finalItems,residualX})=>{
+const shouldEmitClick = !moved && hasColClick;
+if(moved || shouldEmitClick){
+clickSuppressor.arm();
+}
 teardownActiveColDrag({revert: false,flushPending: !changed});
 if(changed){
 pendingRenderCallArgs = null;
@@ -37448,6 +39549,11 @@ const[stepsArg,cidArg,,locArg,optsArg]= lastRenderCallArgs;
 renderStepTable(stepsArg,cidArg,finalItems,locArg,optsArg);
 }
 onReorderColumns?.([...finalItems]);
+} else if(shouldEmitClick){
+const targetTh = stepsTheadRow.children?.[startIdx]|| colCells[startIdx]?.[0];
+if(targetTh){
+onClickColumn(startIdx,startKeys[startIdx],targetTh);
+}
 }
 if(moved){
 const nextGroups = collectColumnCells(currentHeaderColKeys.length);
@@ -37761,8 +39867,18 @@ st,
 displaySettings,
 hasStepAnomaly,
 isCompactionRow,
-isRevertedRow
+isRevertedRow,
+hasSafetyReview
 ){
+const appendSafetyRow =(diag)=>{
+if(!diag || !hasSafetyReview)return diag;
+const safetyRow = buildStepSafetyReviewInlineRow(st);
+if(!safetyRow)return diag;
+return{
+...diag,
+rows:[...(Array.isArray(diag.rows)? diag.rows :[]),safetyRow],
+};
+};
 if(hasStepAnomaly){
 const diag = buildStepAnomalyDiagnostic(st);
 if(diag){
@@ -37770,29 +39886,34 @@ const extraHints =[];
 if(diag.hint)extraHints.push(diag.hint);
 if(isCompactionRow)extraHints.push(t('steps.compactionAnomalyHint'));
 if(isRevertedRow)extraHints.push(t('steps.revertedAlsoHint'));
-if(extraHints.length > 0){
-return{
+const merged =
+extraHints.length > 0
+?{
 ...diag,
 hint: extraHints.join(' · '),
-};
 }
+: diag;
+return appendSafetyRow(merged);
 }
 return diag;
 }
 if(isCompactionRow){
 const diag = buildStepCompactionDiagnostic(st,displaySettings);
 if(diag && isRevertedRow){
-return{
+return appendSafetyRow({
 ...diag,
 hint: diag.hint
 ? `${diag.hint} · ${t('steps.revertedAlsoHint')}`
 : t('steps.revertedAlsoHint'),
-};
+});
 }
-return diag;
+return appendSafetyRow(diag);
 }
 if(isRevertedRow){
-return buildStepRevertedDiagnostic(st,displaySettings);
+return appendSafetyRow(buildStepRevertedDiagnostic(st,displaySettings));
+}
+if(hasSafetyReview){
+return buildStepSafetyReviewDiagnostic(st);
 }
 return null;
 }
@@ -38124,9 +40245,13 @@ const badgeSig = showAgentBadge
 : '';
 const stripeSig = isVirtualized ?(item.isStripeEven ? 'E' : 'O'): 'N';
 const anomalySig = st.anomalySig || '';
+const safetySig = hasStepSafetyReview(st,cellCtx.showStepSafetyReview === true)
+? st.safetyReviewSig ||
+`${st.safetyReview.tier}:${st.safetyReview.heavyCalls || 0}:${st.safetyReview.lightCalls || 0}:${st.safetyReview.blockedMs || 0}`
+: '';
 const compactSig = isCompactionStepItem(st)? 'C' : '';
 const revertedSig = st.isReverted ? 'R' : '';
-return `${locale}:${colOrderSig}:${stripeSig}:${badgeSig}:${anomalySig}:${compactSig}:${revertedSig}:${railActive}:${item.hasTurn}:${item.hasUp}:${item.hasDown}:${item.isStart}:${item.isLatest}:${item.prompt}:${parts}`;
+return `${locale}:${colOrderSig}:${stripeSig}:${badgeSig}:${anomalySig}:${safetySig}:${compactSig}:${revertedSig}:${railActive}:${item.hasTurn}:${item.hasUp}:${item.hasDown}:${item.isStart}:${item.isLatest}:${item.prompt}:${parts}`;
 },
 createRow:(item)=>{
 if(item.isSizer){
@@ -38367,7 +40492,13 @@ const isAnomalyDanger = Boolean(hasStepAnomaly && st.anomaly.severity === 'dange
 const isAnomalyWarn = Boolean(hasStepAnomaly && !isAnomalyDanger);
 const isCompactionRow = isCompactionStepItem(st);
 const isRevertedRow = Boolean(st?.isReverted);
-const hasRowTip = hasStepAnomaly || isCompactionRow || isRevertedRow;
+const hasSafetyReview = hasStepSafetyReview(st,cellCtx.showStepSafetyReview === true);
+const isSafetyHeavy = Boolean(
+hasSafetyReview &&
+(st.safetyReview?.tier === 'heavy' || Number(st.safetyReview?.heavyCalls)> 0)
+);
+const isSafetyLight = Boolean(hasSafetyReview && !isSafetyHeavy);
+const hasRowTip = hasStepAnomaly || isCompactionRow || isRevertedRow || hasSafetyReview;
 const rowDiagGetter = hasRowTip
 ?()=>
 buildStepRowDiagnostic(
@@ -38375,7 +40506,8 @@ st,
 cellCtx.displaySettings,
 hasStepAnomaly,
 isCompactionRow,
-isRevertedRow
+isRevertedRow,
+hasSafetyReview
 )
 : null;
 patchClasses(tr,{
@@ -38383,6 +40515,8 @@ patchClasses(tr,{
 'is-compaction': isCompactionRow,
 'is-anomaly-warn': isAnomalyWarn,
 'is-anomaly-danger': isAnomalyDanger,
+'is-safety-light': isSafetyLight,
+'is-safety-heavy': isSafetyHeavy,
 });
 if(hasRowTip){
 const anchorEl = firstTd || tr;
@@ -38545,6 +40679,7 @@ isMergedMultiAgents = false,
 showStepTurnRail = false,
 showStepAgentBadge = true,
 showStepSpeedColor = false,
+showStepSafetyReview = false,
 stepTokenComboFormat = undefined,
 displaySettings ={},
 allConversationSteps = null,
@@ -38566,6 +40701,7 @@ isMergedMultiAgents,
 showStepTurnRail,
 showStepAgentBadge,
 showStepSpeedColor,
+showStepSafetyReview,
 stepTokenComboFormat,
 displaySettings,
 allConversationSteps,
@@ -38649,7 +40785,7 @@ const effectiveTurnRail = Boolean(showStepTurnRail && !isCustomSorted);
 const normFontScale = fontScale ? normalizeClientFontScale(fontScale): '';
 const renderOptions = JSON.stringify([
 cascadeId,locale,colOrderSig,effectiveScopes,hasSubagents,isMergedMultiAgents,
-effectiveTurnRail,showStepAgentBadge,showStepSpeedColor,normTokenFmt,
+effectiveTurnRail,showStepAgentBadge,showStepSpeedColor,showStepSafetyReview,normTokenFmt,
 displaySettings.modelDisplayMode,displaySettings.showUpstreamModel,
 normFontScale,normSortKey,normSortDir,
 ]);
@@ -38677,6 +40813,7 @@ const cellCtx ={
 hasSubagents,
 showAgentBadge,
 showStepSpeedColor,
+showStepSafetyReview: showStepSafetyReview === true,
 stepTokenComboFormat: normTokenFmt,
 effectiveScopes,
 scopeSigKey: effectiveScopes.join(','),
@@ -38747,6 +40884,7 @@ lastRenderedRows = tableSteps;
 onCleanup(()=>{
 teardownActiveColDrag({revert: false,flushPending: false});
 colSettleAnimator.clear();
+clickSuppressor.clear();
 stepsTablePane.removeEventListener('scroll',onPaneScroll);
 stepsTbody.removeEventListener('mouseleave',onTbodyLeave);
 if(scrollRafId && typeof cancelAnimationFrame === 'function'){
@@ -39602,6 +41740,17 @@ return { partitionModelSegments, createBreakdownItemRow, updateBreakdownItemRow,
 // --- src/components/widgets/SafetyMonitorCard.js ---
 const { resolveSafetyMonitorAlert, SafetyMonitorCard } = (() => {
 const FLASH_LITE_5H_CAP_REF = 4400;
+const DEFAULT_RETENTION_DAYS = 7;
+const RANGE_KEY_TO_I18N = Object.freeze({
+cycle: 'cons.rangeCycle',
+today: 'cons.rangeToday',
+'24h': 'cons.range24h',
+'7d': 'cons.range7d',
+'14d': 'cons.range14d',
+'30d': 'cons.range30d',
+all: 'cons.rangeAll',
+custom: 'cons.rangeCustom',
+});
 
 function resolveSafetyMonitorAlert(alerts){
 if(!alerts || typeof alerts !== 'object')return '';
@@ -39624,47 +41773,95 @@ function getSafetyWindowCalls(win){
 if(!win || typeof win !== 'object')return 0;
 return Math.max(0,Number(win.flashLiteCalls)|| 0)+ Math.max(0,Number(win.heavyCalls)|| 0);
 }
-function getSafetyWindowOptions(){
-return[
-{value: '5h',label: t('safety.win5h')},
-{value: '24h',label: t('safety.win24h')},
-];
+
+function resolveActiveSafetyWindow({safetyMonitor,safetyRange,rangeKey}){
+if(safetyRange && typeof safetyRange === 'object'){
+return{win: safetyRange,fallbackWinKey: ''};
 }
-function buildSafetyCardSignature({enabled,winKey,safetyMonitor}){
+if(!safetyMonitor || typeof safetyMonitor !== 'object'){
+return{win:{},fallbackWinKey: ''};
+}
+if(rangeKey === '24h' && safetyMonitor.window24h){
+return{win: safetyMonitor.window24h,fallbackWinKey: '24h'};
+}
+if(
+(rangeKey === '7d' || rangeKey === '14d' || rangeKey === '30d' || rangeKey === 'all')&&
+safetyMonitor.window7d
+){
+return{win: safetyMonitor.window7d,fallbackWinKey: '7d'};
+}
+const c5h = getSafetyWindowCalls(safetyMonitor.window5h);
+const c24h = getSafetyWindowCalls(safetyMonitor.window24h);
+if(c5h === 0 && c24h > 0){
+return{win: safetyMonitor.window24h ||{},fallbackWinKey: '24h'};
+}
+return{win: safetyMonitor.window5h ||{},fallbackWinKey: '5h'};
+}
+function resolveScopeBadgeText({
+rangeKey,
+rangeLabel,
+dateSpan,
+fallbackWinKey,
+isRetentionCapped,
+retentionDays,
+}){
+let base = '';
+if(rangeKey === 'custom' && dateSpan){
+base = dateSpan;
+} else if(rangeKey && RANGE_KEY_TO_I18N[rangeKey]){
+base = t(RANGE_KEY_TO_I18N[rangeKey]);
+} else if(rangeLabel){
+base = String(rangeLabel);
+} else if(dateSpan){
+base = String(dateSpan);
+} else if(fallbackWinKey){
+base = fallbackWinKey;
+}
+if(isRetentionCapped){
+const capText = t('safety.scopeRetentionCap',{days: retentionDays});
+return base ? `${base} · ${capText}` : capText;
+}
+return base;
+}
+function buildSafetyCardSignature({
+enabled,
+safetyMonitor,
+safetyRange,
+rangeKey,
+rangeLabel,
+dateSpan,
+}){
 const locale = getEffectiveLocale();
 if(!enabled)return `${locale}|off`;
-if(!safetyMonitor || typeof safetyMonitor !== 'object')return `${locale}|on|empty|${winKey}`;
-const w5 = safetyMonitor.window5h ||{};
-const w24 = safetyMonitor.window24h ||{};
-const al = safetyMonitor.alerts ||{};
+const{win,fallbackWinKey} = resolveActiveSafetyWindow({
+safetyMonitor,
+safetyRange,
+rangeKey,
+});
+const w5 = safetyMonitor?.window5h ||{};
+const al = safetyMonitor?.alerts ||{};
 return[
 locale,
 'on',
-winKey,
-w5.totalStreamGen || 0,
-w5.hiddenStreamGen || 0,
+rangeKey || '',
+rangeLabel || '',
+dateSpan || '',
+fallbackWinKey,
+win.rangeKey || '',
+win.isRetentionCapped ? 1 : 0,
+win.retentionDays || safetyMonitor?.retentionDays || DEFAULT_RETENTION_DAYS,
+win.totalStreamGen || 0,
+win.hiddenStreamGen || 0,
+win.flashLiteCalls || 0,
+win.heavyCalls || 0,
+win.blockedMs || 0,
+win.rateLimit429Count || 0,
+win.fallbackCount || 0,
+win.estInputTokensLower || 0,
+win.estInputTokensUpper || 0,
 w5.flashLiteCalls || 0,
-w5.heavyCalls || 0,
-w5.heavyTriggered || 0,
-w5.heavyTrajChars || 0,
-w5.flashLiteTrajChars || 0,
-w5.blockedMs || 0,
 w5.rateLimit429Count || 0,
 w5.fallbackCount || 0,
-w5.estInputTokensLower || 0,
-w5.estInputTokensUpper || 0,
-w24.totalStreamGen || 0,
-w24.hiddenStreamGen || 0,
-w24.flashLiteCalls || 0,
-w24.heavyCalls || 0,
-w24.heavyTriggered || 0,
-w24.heavyTrajChars || 0,
-w24.flashLiteTrajChars || 0,
-w24.blockedMs || 0,
-w24.rateLimit429Count || 0,
-w24.fallbackCount || 0,
-w24.estInputTokensLower || 0,
-w24.estInputTokensUpper || 0,
 al.has429Fallback ? 1 : 0,
 al.hasHeavyBurst ? 1 : 0,
 al.nearFlashLiteLimit ? 1 : 0,
@@ -39673,146 +41870,278 @@ al.nearFlashLiteLimit ? 1 : 0,
 const SafetyMonitorCard = defineComponent({
 name: 'SafetyMonitorCard',
 setup({onCleanup}){
-let userPickedWin = '';
-let latestState ={enabled: false,safetyMonitor: null};
+let latestState ={
+enabled: false,
+safetyMonitor: null,
+safetyRange: null,
+rangeKey: '',
+rangeLabel: '',
+dateSpan: '',
+};
 let lastSig = '';
+
 const titleEl = h('span',{text: t('safety.cardTitle')});
+const helpPopMainEl = h('p',{className: 'safety-help-pop-text'});
+const helpPopCapEl = h('p',{className: 'safety-help-pop-meta text-mono'});
+const helpPopStatusEl = h('p',{className: 'safety-help-pop-meta text-mono'});
+const helpPopRetentionEl = h('p',{className: 'safety-help-pop-meta',hidden: true});
+helpPopRetentionEl.hidden = true;
+const helpPopoverEl = h(
+'div',
+{
+className: 'safety-help-popover',
+role: 'tooltip',
+hidden: true,
+},
+[helpPopMainEl,helpPopCapEl,helpPopStatusEl,helpPopRetentionEl]
+);
+helpPopoverEl.hidden = true;
+let helpPopOpen = false;
+let helpPopCloseTimer = null;
+const cancelHelpPopClose =()=>{
+if(helpPopCloseTimer){
+clearTimeout(helpPopCloseTimer);
+helpPopCloseTimer = null;
+}
+};
+const setHelpPopOpen =(open)=>{
+const next = Boolean(open);
+helpPopOpen = next;
+helpPopoverEl.hidden = !next;
+patchAttr(helpPopoverEl,'hidden',!next);
+patchAttr(helpBtnEl,'aria-expanded',next ? 'true' : 'false');
+patchClasses(helpBtnEl,{'is-open': next});
+};
+const openHelpPop =()=>{
+cancelHelpPopClose();
+if(!helpPopOpen)setHelpPopOpen(true);
+};
+const scheduleHelpPopClose =()=>{
+cancelHelpPopClose();
+helpPopCloseTimer = setTimeout(()=>{
+helpPopCloseTimer = null;
+setHelpPopOpen(false);
+},130);
+};
+const helpBtnEl = h(
+'button',
+{
+type: 'button',
+className: 'safety-help-btn',
+'aria-label': t('safety.disclaimer'),
+'aria-haspopup': 'true',
+'aria-expanded': 'false',
+onMouseenter: openHelpPop,
+onMouseleave: scheduleHelpPopClose,
+onFocus: openHelpPop,
+onBlur: scheduleHelpPopClose,
+onClick:(ev)=>{
+ev?.stopPropagation?.();
+cancelHelpPopClose();
+setHelpPopOpen(!helpPopOpen);
+},
+onKeydown:(ev)=>{
+if(ev?.key === 'Escape' && helpPopOpen){
+ev.stopPropagation?.();
+cancelHelpPopClose();
+setHelpPopOpen(false);
+}
+},
+},
+[createSvgIcon('help-circle',{size: 13})]
+);
+helpPopoverEl.addEventListener?.('mouseenter',openHelpPop);
+helpPopoverEl.addEventListener?.('mouseleave',scheduleHelpPopClose);
+const handleDocPointerDown =(ev)=>{
+if(!helpPopOpen)return;
+const target = ev?.target;
+if(target &&(helpBtnEl.contains?.(target)|| helpPopoverEl.contains?.(target))){
+return;
+}
+cancelHelpPopClose();
+setHelpPopOpen(false);
+};
+const handleDocKeydown =(ev)=>{
+if(ev?.key === 'Escape' && helpPopOpen){
+cancelHelpPopClose();
+setHelpPopOpen(false);
+}
+};
+if(typeof document !== 'undefined'){
+document.addEventListener?.('pointerdown',handleDocPointerDown,true);
+document.addEventListener?.('keydown',handleDocKeydown);
+}
+onCleanup?.(()=>{
+cancelHelpPopClose();
+helpPopoverEl.removeEventListener?.('mouseenter',openHelpPop);
+helpPopoverEl.removeEventListener?.('mouseleave',scheduleHelpPopClose);
+if(typeof document !== 'undefined'){
+document.removeEventListener?.('pointerdown',handleDocPointerDown,true);
+document.removeEventListener?.('keydown',handleDocKeydown);
+}
+});
 const alertTagEl = h('span',{className: 'status-tag',hidden: true});
 alertTagEl.hidden = true;
-const winSwitch = SegmentedControl({
-ariaLabel: t('safety.cardTitle'),
-modelValue: '5h',
-options: getSafetyWindowOptions(),
-onUpdateModelValue:(nextWin)=>{
-const clean = nextWin === '24h' ? '24h' : '5h';
-if(userPickedWin === clean)return;
-userPickedWin = clean;
-render();
-},
-});
+const scopeBadgeEl = h('span',{className: 'safety-scope-badge text-mono'});
 
-const hiddenLabelEl = h('span',{className: 'text-muted',style: 'font-size: var(--fs-md);'});
-const hiddenHeroEl = h('strong',{className: 'cons-hero-num text-mono',text: '0%'});
-const hiddenSubEl = h('span',{className: 'text-muted text-mono',style: 'font-size: var(--fs-md);'});
-const callsLabelEl = h('span',{className: 'text-muted',style: 'font-size: var(--fs-md);'});
-const callsHeroEl = h('strong',{className: 'cons-hero-cost text-mono',text: '0 / 0'});
-const callsSubEl = h('span',{className: 'text-muted text-mono',style: 'font-size: var(--fs-md);'});
+const shareLabelEl = h('span',{className: 'text-muted',style: 'font-size: var(--fs-md);'});
+const sharePctEl = h('strong',{className: 'cons-hero-num text-mono',text: '0%'});
+const shareCallsEl = h('span',{className: 'text-muted text-mono',style: 'font-size: var(--fs-md);'});
 const estLabelEl = h('span',{className: 'text-muted',style: 'font-size: var(--fs-md);'});
-const estHeroEl = h('strong',{className: 'cons-hero-cache text-mono',text: '--'});
-const estSubEl = h('span',{className: 'text-muted text-mono',style: 'font-size: var(--fs-md);'});
-
-const flLabelEl = h('span',{className: 'cons-sub-label'});
-const flValEl = h('span',{className: 'cons-mid-num text-mono',text: '0'});
-const flMetaEl = h('span',{className: 'text-muted text-mono',style: 'font-size: var(--fs-sm);'});
-const heavyLabelEl = h('span',{className: 'cons-sub-label'});
-const heavyValEl = h('span',{className: 'cons-mid-num text-mono',text: '0'});
-const heavyMetaEl = h('span',{className: 'text-muted text-mono',style: 'font-size: var(--fs-sm);'});
-const rate429DotEl = h('span',{className: 'dot-swatch safety-dot-muted'});
-const rate429LabelEl = h('span',{className: 'cons-sub-label'});
-const rate429ValEl = h('span',{className: 'cons-mid-num text-mono',text: '0 / 0'});
-const rate429MetaEl = h('span',{className: 'text-muted text-mono',style: 'font-size: var(--fs-sm);'});
-
-const segVisibleEl = h('div',{className: 'safety-share-seg is-visible'});
-const segFlashEl = h('div',{className: 'safety-share-seg is-flash'});
-const segHeavyEl = h('div',{className: 'safety-share-seg is-heavy'});
-const shareBarEl = h('div',{className: 'safety-share-bar',hidden: true},[
-segVisibleEl,
-segFlashEl,
-segHeavyEl,
-]);
-shareBarEl.hidden = true;
-const adviceTextEl = h('span',{className: 'safety-advice-text'});
-const adviceEl = h('div',{className: 'safety-monitor-advice',hidden: true},[
-createSvgIcon('warning',{size: 12,className: 'safety-advice-icon'}),
-adviceTextEl,
-]);
-adviceEl.hidden = true;
-const noteEl = h('div',{className: 'safety-monitor-note'});
-const matrixEl = h('div',{className: 'cons-box cons-unified-matrix safety-monitor-matrix'},[
+const estValEl = h('strong',{className: 'cons-hero-num text-mono',text: '--'});
+const blockedLabelEl = h('span',{className: 'text-muted',style: 'font-size: var(--fs-md);'});
+const blockedValEl = h('strong',{className: 'cons-hero-num text-mono',text: '0s'});
+const normalLabelEl = h('span');
+const normalValEl = h('strong',{className: 'cons-hero-num text-mono',text: '0'});
+const normalPctEl = h('span',{className: 'text-muted text-mono',style: 'font-size: var(--fs-md);'});
+const flashLabelEl = h('span');
+const flashValEl = h('strong',{className: 'cons-hero-num text-mono',text: '0'});
+const flashPctEl = h('span',{className: 'text-muted text-mono',style: 'font-size: var(--fs-md);'});
+const heavyLabelEl = h('span');
+const heavyValEl = h('strong',{className: 'cons-hero-num text-mono',text: '0'});
+const heavyPctEl = h('span',{className: 'text-muted text-mono',style: 'font-size: var(--fs-md);'});
+const matrixEl = h('div',{className: 'cons-box cons-unified-matrix'},[
 h('div',{className: 'cons-split-3'},[
 h('div',{className: 'cons-col'},[
-hiddenLabelEl,
-h('div',{className: 'cons-baseline'},[hiddenHeroEl,hiddenSubEl]),
-]),
-h('div',{className: 'cons-col is-bordered-col'},[
-callsLabelEl,
-h('div',{className: 'cons-baseline'},[callsHeroEl,callsSubEl]),
+shareLabelEl,
+h('div',{className: 'cons-baseline'},[sharePctEl,shareCallsEl]),
 ]),
 h('div',{className: 'cons-col is-bordered-col'},[
 estLabelEl,
-h('div',{className: 'cons-baseline'},[estHeroEl,estSubEl]),
+h('div',{className: 'cons-baseline'},[estValEl]),
+]),
+h('div',{className: 'cons-col is-bordered-col'},[
+blockedLabelEl,
+h('div',{className: 'cons-baseline'},[blockedValEl]),
 ]),
 ]),
 h('div',{className: 'cons-split-3 cons-matrix-bottom'},[
 h('div',{className: 'cons-col'},[
-h('div',{className: 'cons-sub-head'},[
-h('span',{className: 'safety-sub-title'},[
-h('span',{className: 'dot-swatch seg-cached'}),
-flLabelEl,
+h('span',{className: 'legend-left text-muted',style: 'font-size: var(--fs-md);'},[
+h('span',{className: 'dot-swatch safety-dot-normal'}),
+normalLabelEl,
 ]),
-]),
-h('div',{className: 'cons-baseline'},[flValEl,flMetaEl]),
+h('div',{className: 'cons-baseline'},[normalValEl,normalPctEl]),
 ]),
 h('div',{className: 'cons-col is-bordered-col'},[
-h('div',{className: 'cons-sub-head'},[
-h('span',{className: 'safety-sub-title'},[
-h('span',{className: 'dot-swatch seg-input'}),
+h('span',{className: 'legend-left text-muted',style: 'font-size: var(--fs-md);'},[
+h('span',{className: 'dot-swatch safety-dot-precheck'}),
+flashLabelEl,
+]),
+h('div',{className: 'cons-baseline'},[flashValEl,flashPctEl]),
+]),
+h('div',{className: 'cons-col is-bordered-col'},[
+h('span',{className: 'legend-left text-muted',style: 'font-size: var(--fs-md);'},[
+h('span',{className: 'dot-swatch safety-dot-heavy'}),
 heavyLabelEl,
 ]),
-]),
-h('div',{className: 'cons-baseline'},[heavyValEl,heavyMetaEl]),
-]),
-h('div',{className: 'cons-col is-bordered-col'},[
-h('div',{className: 'cons-sub-head'},[
-h('span',{className: 'safety-sub-title'},[rate429DotEl,rate429LabelEl]),
-]),
-h('div',{className: 'cons-baseline'},[rate429ValEl,rate429MetaEl]),
+h('div',{className: 'cons-baseline'},[heavyValEl,heavyPctEl]),
 ]),
 ]),
 ]);
+
+const segVisibleEl = h('div',{className: 'progress-seg safety-seg-normal'});
+const segFlashEl = h('div',{className: 'progress-seg safety-seg-precheck'});
+const segHeavyEl = h('div',{className: 'progress-seg safety-seg-heavy'});
+const shareBarEl = h(
+'div',
+{className: 'progress-track cons-seg-bar',hidden: true},
+[segVisibleEl,segFlashEl,segHeavyEl]
+);
+shareBarEl.hidden = true;
+const emptyEl = h('div',{className: 'safety-empty-state',hidden: true});
+emptyEl.hidden = true;
 const rootEl = h('section',{className: 'panel safety-monitor-panel',hidden: true},[
 h('div',{className: 'panel-header safety-monitor-head'},[
-h('span',{className: 'panel-title'},[
-createSvgIcon('shield',{size: 13}),
+h('span',{className: 'panel-title safety-monitor-title'},[
 titleEl,
+helpBtnEl,
 alertTagEl,
 ]),
-winSwitch.el,
+scopeBadgeEl,
 ]),
+helpPopoverEl,
 matrixEl,
 shareBarEl,
-adviceEl,
-noteEl,
+emptyEl,
 ]);
 rootEl.hidden = true;
-function resolveActiveWindowKey(sm){
-if(userPickedWin === '5h' || userPickedWin === '24h')return userPickedWin;
-const c5h = getSafetyWindowCalls(sm?.window5h);
-const c24h = getSafetyWindowCalls(sm?.window24h);
-if(c5h === 0 && c24h > 0)return '24h';
-return '5h';
-}
 function render(){
-const{enabled,safetyMonitor} = latestState;
-const winKey = resolveActiveWindowKey(safetyMonitor);
-const sig = buildSafetyCardSignature({enabled,winKey,safetyMonitor});
+const{enabled,safetyMonitor,safetyRange,rangeKey,rangeLabel,dateSpan} = latestState;
+const sig = buildSafetyCardSignature({
+enabled,
+safetyMonitor,
+safetyRange,
+rangeKey,
+rangeLabel,
+dateSpan,
+});
 if(sig === lastSig)return;
 lastSig = sig;
 const shouldShow = enabled === true;
 rootEl.hidden = !shouldShow;
 patchAttr(rootEl,'hidden',!shouldShow);
-if(!shouldShow)return;
-const alertKind = resolveSafetyMonitorAlert(safetyMonitor?.alerts);
-const activeWin =
-winKey === '24h' ? safetyMonitor?.window24h ||{} : safetyMonitor?.window5h ||{};
-patchText(titleEl,t('safety.cardTitle'));
-winSwitch.setProps({
-ariaLabel: t('safety.cardTitle'),
-modelValue: winKey,
-options: getSafetyWindowOptions(),
+if(!shouldShow){
+if(helpPopOpen)setHelpPopOpen(false);
+return;
+}
+const{win: activeWin,fallbackWinKey} = resolveActiveSafetyWindow({
+safetyMonitor,
+safetyRange,
+rangeKey,
 });
-const badgeText =
-alertKind === 'fallback429'
+const alertKind = resolveSafetyMonitorAlert(safetyMonitor?.alerts);
+const retentionDays = Math.max(
+1,
+Number(activeWin.retentionDays || safetyMonitor?.retentionDays)|| DEFAULT_RETENTION_DAYS
+);
+const isRetentionCapped = Boolean(activeWin.isRetentionCapped);
+patchText(titleEl,t('safety.cardTitle'));
+const disclaimerText = t('safety.disclaimer');
+patchAttr(helpBtnEl,'aria-label',disclaimerText);
+patchText(helpPopMainEl,disclaimerText);
+const scopeText = resolveScopeBadgeText({
+rangeKey: rangeKey || activeWin.rangeKey || '',
+rangeLabel,
+dateSpan,
+fallbackWinKey,
+isRetentionCapped,
+retentionDays,
+});
+patchText(scopeBadgeEl,scopeText);
+const flCalls = Math.max(0,Number(activeWin.flashLiteCalls)|| 0);
+const heavyCalls = Math.max(0,Number(activeWin.heavyCalls)|| 0);
+const totalStream = Math.max(0,Number(activeWin.totalStreamGen)|| 0);
+const hiddenStream = Math.max(0,Number(activeWin.hiddenStreamGen)|| 0);
+const totalMonitorCalls = flCalls + heavyCalls;
+const effHidden = hiddenStream > 0 ? hiddenStream : totalMonitorCalls;
+const effTotal = Math.max(totalStream,effHidden,totalMonitorCalls);
+const normalCalls = Math.max(0,effTotal - totalMonitorCalls);
+const hiddenPctNum = effTotal > 0 ?(effHidden / effTotal)* 100 : 0;
+const lowTok = Math.max(0,Number(activeWin.estInputTokensLower)|| 0);
+const highTok = Math.max(0,Number(activeWin.estInputTokensUpper)|| 0);
+const r429 = Math.max(0,Number(activeWin.rateLimit429Count)|| 0);
+const fb = Math.max(0,Number(activeWin.fallbackCount)|| 0);
+const blockedStr = formatSafetyBlockedDuration(activeWin.blockedMs);
+const fl5h = Math.max(0,Number(safetyMonitor?.window5h?.flashLiteCalls)|| 0);
+const hasLive429 =
+r429 > 0 || Math.max(0,Number(safetyMonitor?.window5h?.rateLimit429Count)|| 0)> 0;
+patchText(
+helpPopCapEl,
+t('safety.legendPrecheckTip',{
+used: fl5h || flCalls,
+cap: FLASH_LITE_5H_CAP_REF.toLocaleString('en-US'),
+})
+);
+patchText(helpPopStatusEl,t('safety.helpStatusMeta',{r429,fb}));
+helpPopRetentionEl.hidden = !isRetentionCapped;
+patchAttr(helpPopRetentionEl,'hidden',!isRetentionCapped);
+if(isRetentionCapped){
+patchText(helpPopRetentionEl,t('safety.scopeRetentionCapTip',{days: retentionDays}));
+}
+
+const isTrue429Alert = alertKind === 'fallback429' && hasLive429;
+const badgeText = isTrue429Alert
 ? t('safety.alert429Badge')
 : alertKind === 'heavyBurst'
 ? t('safety.alertBurstBadge')
@@ -39823,111 +42152,107 @@ alertTagEl.hidden = !badgeText;
 patchAttr(alertTagEl,'hidden',!badgeText);
 patchText(alertTagEl,badgeText);
 patchClasses(alertTagEl,{
-'state-danger': alertKind === 'fallback429',
+'state-danger': isTrue429Alert,
 'state-warn': alertKind === 'heavyBurst' || alertKind === 'nearLimit',
 });
-const flCalls = Math.max(0,Number(activeWin.flashLiteCalls)|| 0);
-const heavyCalls = Math.max(0,Number(activeWin.heavyCalls)|| 0);
-const totalStream = Math.max(0,Number(activeWin.totalStreamGen)|| 0);
-const hiddenStream = Math.max(0,Number(activeWin.hiddenStreamGen)|| 0);
-const hiddenPctNum = totalStream > 0 ?(hiddenStream / totalStream)* 100 : 0;
-const hiddenPctStr = totalStream > 0 ? `${formatPctNumber(hiddenPctNum)}%` : '0%';
-const falseAlarmPct =
-heavyCalls > 0
-? formatPctNumber(
-((heavyCalls - Math.max(0,Number(activeWin.heavyTriggered)|| 0))/ heavyCalls)* 100
-)
-: '';
-const totalChars =
-Math.max(0,Number(activeWin.heavyTrajChars)|| 0)+
-Math.max(0,Number(activeWin.flashLiteTrajChars)|| 0);
-const lowTok = Math.max(0,Number(activeWin.estInputTokensLower)|| 0);
-const highTok = Math.max(0,Number(activeWin.estInputTokensUpper)|| 0);
-const r429 = Math.max(0,Number(activeWin.rateLimit429Count)|| 0);
-const fb = Math.max(0,Number(activeWin.fallbackCount)|| 0);
-const blockedStr = formatSafetyBlockedDuration(activeWin.blockedMs);
-patchText(hiddenLabelEl,t('safety.metricHiddenRatio'));
-patchText(hiddenHeroEl,hiddenPctStr);
+const hasAnyActivity = totalMonitorCalls > 0 || r429 > 0 || fb > 0;
+patchClasses(rootEl,{'is-empty': !hasAnyActivity});
+matrixEl.hidden = !hasAnyActivity;
+patchAttr(matrixEl,'hidden',!hasAnyActivity);
+emptyEl.hidden = hasAnyActivity;
+patchAttr(emptyEl,'hidden',hasAnyActivity);
+if(!hasAnyActivity){
+shareBarEl.hidden = true;
+patchAttr(shareBarEl,'hidden',true);
 patchText(
-hiddenSubEl,
-totalStream > 0 ? `${hiddenStream} / ${totalStream}` : `${hiddenStream}`
+emptyEl,
+isRetentionCapped
+? t('safety.emptyWindowCapped',{days: retentionDays})
+: t('safety.emptyWindow')
 );
-patchText(callsLabelEl,t('safety.metricCallsSplit'));
-patchText(callsHeroEl,`${flCalls} / ${heavyCalls}`);
+return;
+}
+
+patchText(shareLabelEl,t('safety.metricShareTitle'));
 patchText(
-callsSubEl,
-heavyCalls > 0 ? t('safety.falseAlarmSuffix',{pct: falseAlarmPct}): winKey
+sharePctEl,
+totalStream > 0 ? `${formatPctNumber(hiddenPctNum)}%` : `${effHidden}`
 );
+patchText(shareCallsEl,totalStream > 0 ? t('cons.callsCount',{calls: effHidden}): '');
 patchText(estLabelEl,t('safety.metricEstTokens'));
-patchText(estHeroEl,highTok > 0 ? `~${formatTokens(lowTok)}–${formatTokens(highTok)}` : '--');
 patchText(
-estSubEl,
-totalChars > 0 ? `${formatTokens(totalChars)} ${t('safety.charsUnit')}` : ''
+estValEl,
+highTok > 0 ? `~${formatTokens(lowTok)}–${formatTokens(highTok)}` : '--'
 );
-patchText(flLabelEl,t('safety.metricFlashLite'));
-patchText(flValEl,String(flCalls));
-patchText(flMetaEl,winKey === '5h' ? `/ ${FLASH_LITE_5H_CAP_REF}` : '');
-patchText(heavyLabelEl,t('safety.metricHeavy'));
+patchText(blockedLabelEl,t('safety.metricBlocked'));
+patchText(blockedValEl,blockedStr);
+
+let normalPct = 0;
+let flashPct = 0;
+let heavyPct = 0;
+if(effTotal > 0){
+const scaled = scaleBucketsExact(
+{normal: normalCalls,flash: flCalls,heavy: heavyCalls},
+['normal','flash','heavy'],
+1000
+);
+normalPct = +(scaled.normal / 10).toFixed(1);
+flashPct = +(scaled.flash / 10).toFixed(1);
+heavyPct = +(scaled.heavy / 10).toFixed(1);
+}
+patchText(normalLabelEl,t('safety.legendNormal'));
+patchText(normalValEl,String(normalCalls));
+patchText(normalPctEl,effTotal > 0 ? `${normalPct}%` : '');
+patchText(flashLabelEl,t('safety.legendPrecheck'));
+patchText(flashValEl,String(flCalls));
+patchText(flashPctEl,effTotal > 0 ? `${flashPct}%` : '');
+patchText(heavyLabelEl,t('safety.legendHeavy'));
 patchText(heavyValEl,String(heavyCalls));
-patchText(heavyMetaEl,blockedStr !== '0s' ? `· ${blockedStr}` : '');
-const hasRateAlert = r429 > 0 || fb > 0;
-patchClasses(rate429DotEl,{
-'safety-dot-danger': hasRateAlert,
-'safety-dot-muted': !hasRateAlert,
-});
-patchText(rate429LabelEl,t('safety.metric429Fallback'));
-patchText(rate429ValEl,`${r429} / ${fb}`);
-patchClasses(rate429ValEl,{'is-alert': hasRateAlert});
-patchText(rate429MetaEl,'');
-const hasBar = totalStream > 0 &&(flCalls > 0 || heavyCalls > 0);
+patchText(heavyPctEl,effTotal > 0 ? `${heavyPct}%` : '');
+
+const hasBar = effTotal > 0 && totalMonitorCalls > 0;
 shareBarEl.hidden = !hasBar;
 patchAttr(shareBarEl,'hidden',!hasBar);
 if(hasBar){
-const effTotal = Math.max(totalStream,flCalls + heavyCalls);
-const visPct = Math.max(0,((effTotal - flCalls - heavyCalls)/ effTotal)* 100);
-const flPct = Math.max(0,(flCalls / effTotal)* 100);
-const hvPct = Math.max(0,100 - visPct - flPct);
-patchStyleVar(segVisibleEl,'--seg-w',`${+visPct.toFixed(2)}%`);
-patchStyleVar(segFlashEl,'--seg-w',`${+flPct.toFixed(2)}%`);
-patchStyleVar(segHeavyEl,'--seg-w',`${+hvPct.toFixed(2)}%`);
+const visW = Math.max(0,(normalCalls / effTotal)* 100);
+const flW = Math.max(0,(flCalls / effTotal)* 100);
+const hvW = Math.max(0,100 - visW - flW);
+patchStyleVar(segVisibleEl,'--seg-w',`${+visW.toFixed(2)}%`);
+patchStyleVar(segFlashEl,'--seg-w',`${+flW.toFixed(2)}%`);
+patchStyleVar(segHeavyEl,'--seg-w',`${+hvW.toFixed(2)}%`);
 }
-const adviceText =
-alertKind === 'fallback429'
-? t('safety.alert429Advice')
-: alertKind === 'heavyBurst'
-? t('safety.alertBurstAdvice')
-: alertKind === 'nearLimit'
-? t('safety.alertLimitAdvice')
-: '';
-adviceEl.hidden = !adviceText;
-patchAttr(adviceEl,'hidden',!adviceText);
-patchText(adviceTextEl,adviceText);
-patchClasses(adviceEl,{
-'tone-danger': alertKind === 'fallback429',
-'tone-warn': alertKind === 'heavyBurst' || alertKind === 'nearLimit',
-});
-const hasAnyCalls = flCalls > 0 || heavyCalls > 0;
-patchText(noteEl,hasAnyCalls ? t('safety.disclaimer'): t('safety.emptyWindow'));
 }
-function update({enabled = false,safetyMonitor = null} ={}){
-latestState ={enabled: enabled === true,safetyMonitor: safetyMonitor || null};
+function update({
+enabled = true,
+safetyMonitor = null,
+safetyRange = null,
+rangeKey = '',
+rangeLabel = '',
+dateSpan = '',
+} ={}){
+latestState ={
+enabled: enabled !== false,
+safetyMonitor: safetyMonitor || null,
+safetyRange: safetyRange || null,
+rangeKey: String(rangeKey || ''),
+rangeLabel: String(rangeLabel || ''),
+dateSpan: String(dateSpan || ''),
+};
 render();
 }
 function refreshLabels(){
 lastSig = '';
 render();
 }
-onCleanup(()=>{
-winSwitch.destroy();
-});
 return{
 el: rootEl,
 refs:{
 update,
 refreshLabels,
-winSwitch,
 alertTagEl,
-adviceEl,
+scopeBadgeEl,
+helpBtnEl,
+helpPopoverEl,
 shareBarEl,
 },
 };
@@ -40034,6 +42359,22 @@ isLatestTurn: true,
 isRootLatestTurn: true,
 turnPrompt: promptLatest,
 rootTurnPrompt: promptLatest,
+hasToolCalls: true,
+safetyReview:{
+tier: 'light',
+lightCalls: 1,
+heavyCalls: 0,
+blockedMs: 1850,
+heavyTrajChars: 0,
+estInputTokensLower: 0,
+estInputTokensUpper: 0,
+triggeredCount: 0,
+rateLimit429Count: 0,
+fallbackCount: 0,
+triggerRules:['edit_file'],
+ambiguous: false,
+},
+safetyReviewSig: 'L:0:1:1850:0:0:0:0:0:edit_file',
 },
 {
 stepIndex: 8,
@@ -40160,6 +42501,22 @@ isLatestTurn: false,
 isRootLatestTurn: false,
 turnPrompt: promptPrev,
 rootTurnPrompt: promptPrev,
+hasToolCalls: true,
+safetyReview:{
+tier: 'heavy',
+lightCalls: 1,
+heavyCalls: 1,
+blockedMs: 7400,
+heavyTrajChars: 301600,
+estInputTokensLower: 75400,
+estInputTokensUpper: 100533,
+triggeredCount: 0,
+rateLimit429Count: 0,
+fallbackCount: 0,
+triggerRules:['unquoted_shell_operators'],
+ambiguous: false,
+},
+safetyReviewSig: 'H:1:1:7400:301600:0:0:0:0:unquoted_shell_operators',
 },
 ];
 
@@ -40631,488 +42988,324 @@ isExpanded:()=> expanded,
 return { CollapsibleSection };
 })();
 
-// --- src/components/settings/EditableSlotList.js ---
-const { EditableSlotList } = (() => {
-function isNodeWithin(target,container){
-let cur = target;
-while(cur){
-if(cur === container)return true;
-cur = cur.parentNode || cur.host || null;
-}
-return false;
-}
-function normalizeDimmedValues(raw){
-if(raw == null)return null;
-if(raw instanceof Set)return new Set(raw);
-if(Array.isArray(raw))return new Set(raw);
+// --- src/components/settings/CanvasSlotMenu.js ---
+const { applyCanvasSlotSelection, CanvasSlotMenu } = (() => {
+function applyCanvasSlotSelection(items,index,nextValue){
+if(!Array.isArray(items)|| index < 0 || index >= items.length || !nextValue){
 return null;
 }
-const EditableSlotList = defineComponent({
-name: 'EditableSlotList',
+if(items[index]=== nextValue)return null;
+const next =[...items];
+const existingIdx = next.indexOf(nextValue);
+if(existingIdx >= 0 && existingIdx !== index){
+const prev = next[index];
+next[index]= nextValue;
+next[existingIdx]= prev;
+return next;
+}
+next[index]= nextValue;
+return next;
+}
+const CanvasSlotMenu = defineComponent({
+name: 'CanvasSlotMenu',
 setup({props,onCleanup}){
-const minItems = Math.max(0,Number(props.minItems ?? 1));
-let maxItems = Math.max(minItems,Number(props.maxItems ?? 5));
-let currentItems = Array.isArray(props.items)?[...props.items]:[];
-let currentOptions = Array.isArray(props.options)?[...props.options]:[];
-let emptyHintText = String(props.emptyHintText || '');
-let addBtnTextFn = typeof props.addBtnTextFn === 'function' ? props.addBtnTextFn : null;
-let dimmedFromIndex =
-Number.isInteger(props.dimmedFromIndex)&& props.dimmedFromIndex >= 0
-? props.dimmedFromIndex
-: null;
-let dimmedValuesSet = normalizeDimmedValues(props.dimmedValues);
-let dimmedTagText = String(props.dimmedTagText || '');
-let getItemBadge = typeof props.getItemBadge === 'function' ? props.getItemBadge : null;
-let onClickItemBadge =
-typeof props.onClickItemBadge === 'function' ? props.onClickItemBadge : null;
-let activeDrag = null;
-const settleAnimator = createDropSettleAnimator('is-settling',' scale(1.015)');
-let suppressClickTimer = null;
-let suppressNextClick = false;
-let pendingSyncAfterDrag = false;
-const listEl = h('div',{className: 'editable-slot-list'});
-const emptyEl = h('div',{
-className: 'editable-slot-empty',
-hidden: true,
-text: emptyHintText,
-});
-const addBtnLabel = h('span',{text: ''});
-const addBtn = h(
-'button',
-{
-type: 'button',
-className: 'slot-add-btn',
-onClick:()=>{
-if(currentItems.length >= maxItems)return;
-const usedSet = new Set(currentItems);
-const nextOpt = currentOptions.find((opt)=> !usedSet.has(opt.value));
-if(!nextOpt)return;
-emitChange([...currentItems,nextOpt.value]);
-},
-},
-[createSvgIcon('plus',{size: 11}),addBtnLabel]
-);
-const footerEl = h('div',{className: 'editable-slot-footer'},[addBtn]);
-const rootEl = h('div',{className: 'editable-slot-wrap'},[emptyEl,listEl,footerEl]);
-const rowPool =[];
-function isSlotDimmed(itemVal,visualSlot){
-if(dimmedValuesSet !== null){
-return dimmedValuesSet.has(itemVal);
-}
-return dimmedFromIndex !== null && visualSlot >= dimmedFromIndex;
-}
-function clearSettleAnimation(){
-settleAnimator.clear();
-}
-function clearClickSuppression(){
-if(suppressClickTimer){
-clearTimeout(suppressClickTimer);
-suppressClickTimer = null;
-}
-suppressNextClick = false;
-}
-function armClickSuppression(){
-clearClickSuppression();
-suppressNextClick = true;
-suppressClickTimer = setTimeout(()=>{
-suppressClickTimer = null;
-suppressNextClick = false;
-},120);
-}
-function emitChange(nextItems){
-currentItems =[...nextItems];
-syncRows();
-props.onPreview?.([...currentItems]);
-props.onChange?.([...currentItems]);
-}
-function resetRowDragStyles(){
-for(const r of rowPool){
-patchClasses(r.rowEl,{'is-dragging': false,'is-drag-sibling': false});
-if(r.rowEl?.style){
-r.rowEl.style.transition = '';
-r.rowEl.style.transform = '';
-}
-}
-}
-function teardownActiveDrag({revert = false} ={}){
-if(!activeDrag)return;
-const{startItems,session} = activeDrag;
-const moved = session.isMoved();
-activeDrag = null;
-session.cancel(true);
-patchClasses(listEl,{'is-dragging-list': false});
-resetRowDragStyles();
-if(revert && moved && !areSlotListsEqual(startItems,currentItems)){
-currentItems =[...startItems];
-pendingSyncAfterDrag = false;
-syncRows();
-props.onPreview?.([...currentItems]);
-} else if(pendingSyncAfterDrag){
-pendingSyncAfterDrag = false;
-syncRows();
-}
-}
-function startPointerDrag(e,initialRowIdx,{threshold = 3} ={}){
-if(e && e.button != null && e.button !== 0)return;
-if(currentItems.length <= 1)return;
-if(activeDrag)teardownActiveDrag({revert: false});
-clearSettleAnimation();
-const startItems =[...currentItems];
-const count = startItems.length;
-const startIdx = initialRowIdx;
-function applySlotDimState(entry,itemVal,visualSlot){
-const isDimmed = isSlotDimmed(itemVal,visualSlot);
-patchClasses(entry.rowEl,{'is-dimmed': isDimmed});
-patchAttr(entry.dimmedTagEl,'hidden',!isDimmed || !dimmedTagText);
-if(dimmedTagText)patchText(entry.dimmedTagEl,dimmedTagText);
-}
-const session = startLinearDragReorder(e,{
-axis: 'y',
-items: startItems,
-startIdx,
-itemEls: rowPool.slice(0,count).map((r)=> r?.rowEl),
-containerEl: listEl,
-fallbackSize: 28,
-fallbackGap: 5,
-threshold,
-autoScroll: true,
-rubberBandMax: 26,
-crossMax: 18,
-crossRatio: 0.22,
-dragScale: ' scale(1.015)',
-onStart:()=>{
-for(let k = 0;k < count;k += 1)rowPool[k]?.selectComp?.close?.();
-patchClasses(listEl,{'is-dragging-list': true});
-for(let k = 0;k < count;k += 1){
-if(!rowPool[k])continue;
-patchClasses(rowPool[k].rowEl,{
-'is-dragging': k === startIdx,
-'is-drag-sibling': k !== startIdx,
-});
-}
-},
-onLayout:({perm})=>{
-for(let visualSlot = 0;visualSlot < perm.length;visualSlot += 1){
-const origIdx = perm[visualSlot];
-const entry = rowPool[origIdx];
-if(!entry)continue;
-patchText(entry.indexBadge,String(visualSlot + 1));
-applySlotDimState(entry,startItems[origIdx],visualSlot);
-}
-},
-onPreview:(working)=>{
-currentItems = working;
-props.onPreview?.([...currentItems]);
-},
-onCancel:()=> teardownActiveDrag({revert: true}),
-onFinish:({moved,changed,targetIdx,finalItems,residualX,residualY})=>{
-teardownActiveDrag({revert: false});
-if(moved)armClickSuppression();
-if(changed)emitChange(finalItems);
-else if(moved)syncRows();
-if(moved && rowPool[targetIdx]?.rowEl){
-settleAnimator.trigger(rowPool[targetIdx].rowEl,residualX,residualY);
-}
-},
-});
-activeDrag ={startItems,session};
-}
-function createSlotRow(){
-let rowIndex = 0;
-const dragHandle = h(
-'span',
-{
-className: 'slot-drag-handle',
-'aria-hidden': 'true',
-onPointerdown:(e)=>{
-e.preventDefault?.();
-e.stopPropagation?.();
-startPointerDrag(e,rowIndex);
-},
-},
-[createSvgIcon('grip',{size: 12})]
-);
-const indexBadge = h('span',{className: 'slot-index-badge text-mono',text: '1'});
-const selectComp = CustomSelect({
-modelValue: '',
-options:[],
-onUpdateModelValue:(nextVal)=>{
-if(!nextVal || currentItems[rowIndex]=== nextVal)return;
-if(currentItems.some((v,idx)=> idx !== rowIndex && v === nextVal))return;
-const next =[...currentItems];
-next[rowIndex]= nextVal;
-emitChange(next);
-},
-});
-const itemBadgeBtn = h('button',{
-type: 'button',
-className: 'slot-size-pill',
+const getHostEl =
+typeof props?.getHostEl === 'function' ? props.getHostEl :()=> menuEl.parentNode;
+let isOpen = false;
+let focusedIndex = -1;
+let activeConfig = null;
+let visibleOptions =[];
+let boundListeners = false;
+const headerTitleEl = h('span',{className: 'canvas-menu-title',text: ''});
+const headerEl = h('div',{className: 'canvas-menu-header',hidden: true},[headerTitleEl]);
+const optionsListEl = h('div',{className: 'select-options-list canvas-menu-options'});
+const removeLabelEl = h('span',{className: 'canvas-menu-remove-label',text: ''});
+const removeMetaEl = h('span',{
+className: 'canvas-menu-remove-meta text-muted',
 hidden: true,
 text: '',
-onClick:(e)=>{
-e.stopPropagation();
-const val = currentItems[rowIndex];
-if(val !== undefined){
-onClickItemBadge?.(val,rowIndex);
-}
-},
 });
-const upBtn = h(
-'button',
-{
-type: 'button',
-className: 'slot-move-btn',
-onClick:(e)=>{
-e.stopPropagation();
-if(rowIndex <= 0)return;
-const next =[...currentItems];
-const tmp = next[rowIndex - 1];
-next[rowIndex - 1]= next[rowIndex];
-next[rowIndex]= tmp;
-emitChange(next);
-},
-},
-[createSvgIcon('chevron-up',{size: 12})]
-);
-const downBtn = h(
-'button',
-{
-type: 'button',
-className: 'slot-move-btn',
-onClick:(e)=>{
-e.stopPropagation();
-if(rowIndex >= currentItems.length - 1)return;
-const next =[...currentItems];
-const tmp = next[rowIndex + 1];
-next[rowIndex + 1]= next[rowIndex];
-next[rowIndex]= tmp;
-emitChange(next);
-},
-},
-[createSvgIcon('chevron-down',{size: 12})]
-);
 const removeBtn = h(
 'button',
 {
 type: 'button',
-className: 'slot-move-btn slot-remove-btn',
+className: 'select-option canvas-menu-remove-btn',
 onClick:(e)=>{
 e.stopPropagation();
-if(currentItems.length <= minItems)return;
-const next = currentItems.filter((_,idx)=> idx !== rowIndex);
-emitChange(next);
+if(!activeConfig || activeConfig.canRemove === false)return;
+const cb = activeConfig.onRemove;
+close();
+cb?.();
 },
 },
-[createSvgIcon('minus',{size: 12})]
+[createSvgIcon('trash',{size: 12}),removeLabelEl,removeMetaEl]
 );
-const selectMenuEl = selectComp.el?.querySelector?.('.select-menu')|| null;
-const dimmedTagEl = h('span',{className: 'slot-dimmed-tag',hidden: true,text: ''});
-const orderBtnsEl = h('span',{className: 'slot-order-btns'},[upBtn,downBtn,removeBtn]);
-const rowEl = h(
+const footerEl = h('div',{className: 'canvas-menu-footer',hidden: true},[removeBtn]);
+const menuEl = h(
 'div',
 {
-className: 'editable-slot-row',
-onPointerdown:(e)=>{
-if(isNodeWithin(e?.target,orderBtnsEl))return;
-if(isNodeWithin(e?.target,itemBadgeBtn))return;
-if(selectMenuEl && isNodeWithin(e?.target,selectMenuEl))return;
-const onSelectTrigger = isNodeWithin(e?.target,selectComp.el);
-startPointerDrag(e,rowIndex,{threshold: onSelectTrigger ? 5 : 3});
+className: 'select-menu canvas-slot-menu',
+role: 'menu',
+tabindex: '-1',
+hidden: true,
+onKeydown: handleKeydown,
 },
-},
-[dragHandle,indexBadge,selectComp.el,dimmedTagEl,itemBadgeBtn,orderBtnsEl]
+[headerEl,optionsListEl,footerEl]
 );
-if(typeof rowEl.addEventListener === 'function'){
-rowEl.addEventListener(
-'click',
-(e)=>{
-if(!suppressNextClick)return;
-clearClickSuppression();
-e.preventDefault?.();
-e.stopPropagation?.();
-},
-true
-);
+function syncActiveAnchorClass(nextActive){
+const anchor = activeConfig?.anchorEl;
+if(anchor?.classList){
+patchClasses(anchor,{'is-canvas-menu-open': Boolean(nextActive)});
 }
-return{
-rowEl,
-dragHandle,
-indexBadge,
-dimmedTagEl,
-itemBadgeBtn,
-selectComp,
-upBtn,
-downBtn,
-removeBtn,
-setIndex(idx){
-rowIndex = idx;
-},
-};
 }
-function syncRows(){
-const count = currentItems.length;
-patchAttr(emptyEl,'hidden',count > 0 || !emptyHintText);
-if(emptyHintText){
-patchText(emptyEl,emptyHintText);
-}
-patchAttr(listEl,'hidden',count === 0);
-while(rowPool.length < count){
-rowPool.push(createSlotRow());
-}
-while(listEl.children && listEl.children.length > count){
-const tailIdx = listEl.children.length - 1;
-const tailChild = listEl.children[tailIdx];
-tailChild?.remove?.();
-}
-const canDrag = count > 1;
-const dragTitle = canDrag ? t('settings.slot.dragHint'): '';
-const canRemove = count > minItems;
-const removeTitle = canRemove
-? t('settings.slot.remove')
-: t('settings.slot.minReached',{min: minItems});
-for(let i = 0;i < count;i += 1){
-const entry = rowPool[i];
-const itemVal = currentItems[i];
-entry.setIndex(i);
-const isDimmed = isSlotDimmed(itemVal,i);
-patchAttr(entry.rowEl,'data-slot-row',String(i));
-patchAttr(entry.rowEl,'data-slot-value',String(itemVal));
-patchClasses(entry.rowEl,{'is-dimmed': isDimmed});
-patchText(entry.indexBadge,String(i + 1));
-patchAttr(entry.dimmedTagEl,'hidden',!isDimmed || !dimmedTagText);
-if(dimmedTagText){
-patchText(entry.dimmedTagEl,dimmedTagText);
-}
-const badge = getItemBadge ? getItemBadge(itemVal,i): null;
-if(badge && badge.text){
-patchAttr(entry.itemBadgeBtn,'hidden',false);
-patchText(entry.itemBadgeBtn,badge.text);
-patchAttr(entry.itemBadgeBtn,'title',badge.title || null);
-patchAttr(entry.itemBadgeBtn,'aria-label',badge.ariaLabel || badge.title || badge.text);
-patchAttr(entry.itemBadgeBtn,'data-badge-tone',badge.tone || null);
-patchClasses(entry.itemBadgeBtn,{'is-active': Boolean(badge.active)});
-} else{
-patchAttr(entry.itemBadgeBtn,'hidden',true);
-}
-patchClasses(entry.dragHandle,{'is-disabled': !canDrag});
-patchAttr(entry.dragHandle,'title',dragTitle || null);
-const otherUsed = new Set(currentItems.filter((_,idx)=> idx !== i));
-const rowOpts = currentOptions.map((opt)=>{
-const isTaken = otherUsed.has(opt.value);
-return isTaken
-?{
-...opt,
-disabled: true,
-meta: t('settings.slot.alreadyAdded'),
-}
-: opt;
+function positionMenu(){
+if(!isOpen || !activeConfig?.anchorEl)return;
+const hostEl = getHostEl?.();
+if(!hostEl)return;
+positionFloatingPopup(hostEl,activeConfig.anchorEl,menuEl,{
+margin: 6,
+gap: 5,
+maxHeight: 272,
+minFlipSpace: 140,
+align: activeConfig.align || 'left',
 });
-entry.selectComp.setProps({
-modelValue: itemVal,
-options: rowOpts,
-});
-patchAttr(entry.upBtn,'disabled',i === 0);
-patchAttr(entry.upBtn,'title',t('settings.slot.moveUp'));
-patchAttr(entry.upBtn,'aria-label',t('settings.slot.moveUp'));
-patchAttr(entry.downBtn,'disabled',i === count - 1);
-patchAttr(entry.downBtn,'title',t('settings.slot.moveDown'));
-patchAttr(entry.downBtn,'aria-label',t('settings.slot.moveDown'));
-patchAttr(entry.removeBtn,'disabled',!canRemove);
-patchAttr(entry.removeBtn,'title',removeTitle);
-patchAttr(entry.removeBtn,'aria-label',removeTitle);
-if(!listEl.children || listEl.children[i]!== entry.rowEl){
-listEl.appendChild(entry.rowEl);
 }
-}
-
-for(let j = count;j < rowPool.length;j += 1){
-rowPool[j].selectComp.close();
-}
-const usedAll = new Set(currentItems);
-const hasAvailableOption = currentOptions.some((opt)=> !usedAll.has(opt.value));
-const disableAdd = count >= maxItems || !hasAvailableOption;
-patchAttr(addBtn,'disabled',disableAdd);
-const addLabel = addBtnTextFn
-? addBtnTextFn(count,maxItems)
-: `+ (${count}/${maxItems})`;
-patchText(addBtnLabel,addLabel);
-}
-function setProps(next ={}){
-if(!activeDrag && Array.isArray(next.items)){
-currentItems =[...next.items];
-}
-if(Array.isArray(next.options)){
-currentOptions =[...next.options];
-}
-if(next.maxItems !== undefined && Number.isFinite(Number(next.maxItems))){
-maxItems = Math.max(minItems,Number(next.maxItems));
-}
-if(next.emptyHintText !== undefined){
-emptyHintText = String(next.emptyHintText || '');
-}
-if(typeof next.addBtnTextFn === 'function'){
-addBtnTextFn = next.addBtnTextFn;
-}
-if(next.dimmedFromIndex !== undefined){
-dimmedFromIndex =
-Number.isInteger(next.dimmedFromIndex)&& next.dimmedFromIndex >= 0
-? next.dimmedFromIndex
-: null;
-}
-if(next.dimmedValues !== undefined){
-dimmedValuesSet = normalizeDimmedValues(next.dimmedValues);
-}
-if(next.dimmedTagText !== undefined){
-dimmedTagText = String(next.dimmedTagText || '');
-}
-if(next.getItemBadge !== undefined){
-getItemBadge = typeof next.getItemBadge === 'function' ? next.getItemBadge : null;
-}
-if(next.onClickItemBadge !== undefined){
-onClickItemBadge =
-typeof next.onClickItemBadge === 'function' ? next.onClickItemBadge : null;
-}
-if(activeDrag){
-pendingSyncAfterDrag = true;
-if(next.dimmedValues !== undefined || next.dimmedFromIndex !== undefined){
-for(let k = 0;k < activeDrag.startItems.length;k += 1){
-const entry = rowPool[k];
-if(!entry)continue;
-const itemVal = activeDrag.startItems[k];
-const isDimmed = isSlotDimmed(itemVal,k);
-patchClasses(entry.rowEl,{'is-dimmed': isDimmed});
-patchAttr(entry.dimmedTagEl,'hidden',!isDimmed || !dimmedTagText);
-if(dimmedTagText)patchText(entry.dimmedTagEl,dimmedTagText);
-}
-}
+function handleViewportChange(e){
+if(!isOpen)return;
+if(
+e?.type === 'scroll' &&
+(e.target === menuEl || e.target === optionsListEl)
+){
 return;
 }
-syncRows();
+positionMenu();
 }
-syncRows();
+function handleDocPointerDown(e){
+if(!isOpen)return;
+if(isEventInside(e,menuEl))return;
+if(activeConfig?.anchorEl && isEventInside(e,activeConfig.anchorEl))return;
+close();
+}
+function handleDocKeydown(e){
+if(!isOpen)return;
+if(e?.key === 'Escape'){
+e.preventDefault?.();
+e.stopPropagation?.();
+const prevAnchor = activeConfig?.anchorEl;
+close();
+prevAnchor?.focus?.();
+}
+}
+function setGlobalListeners(active){
+if(active === boundListeners)return;
+boundListeners = active;
+if(typeof document !== 'undefined' && document.addEventListener){
+if(active){
+document.addEventListener('pointerdown',handleDocPointerDown,true);
+document.addEventListener('keydown',handleDocKeydown,true);
+} else{
+document.removeEventListener('pointerdown',handleDocPointerDown,true);
+document.removeEventListener('keydown',handleDocKeydown,true);
+}
+}
+if(typeof window !== 'undefined' && window.addEventListener){
+if(active){
+window.addEventListener('resize',handleViewportChange,{passive: true});
+window.addEventListener('scroll',handleViewportChange,true);
+} else{
+window.removeEventListener('resize',handleViewportChange);
+window.removeEventListener('scroll',handleViewportChange,true);
+}
+}
+}
+function renderOptions(){
+if(!activeConfig)return;
+const mode = activeConfig.mode === 'add' ? 'add' : 'replace';
+const currentValue = activeConfig.currentValue ?? null;
+const usedSet = new Set(Array.isArray(activeConfig.items)? activeConfig.items :[]);
+const rawOptions = Array.isArray(activeConfig.options)? activeConfig.options :[];
+const swapTag = t('settings.str.canvasSwapMeta');
+visibleOptions =
+mode === 'add'
+? rawOptions.filter((opt)=> !usedSet.has(opt.value)&& !opt.disabled)
+: rawOptions.map((opt)=>{
+const isCurrent = opt.value === currentValue;
+const isInOtherSlot = !isCurrent && usedSet.has(opt.value);
+return{
+...opt,
+isCurrent,
+isSwap: isInOtherSlot,
+meta: isInOtherSlot ? swapTag : opt.meta || '',
+dimMeta: isInOtherSlot ? true : Boolean(opt.dimMeta),
+};
+});
+if(focusedIndex >= visibleOptions.length){
+focusedIndex = visibleOptions.length > 0 ? 0 : -1;
+}
+patchKeyedList(optionsListEl,visibleOptions,{
+keyFn:(opt)=> opt.value,
+sigFn:(opt,idx)=>
+`${mode}::${opt.value}::${opt.label}::${opt.meta || ''}::${Boolean(opt.isCurrent)}::${Boolean(opt.isSwap)}::${Boolean(opt.disabled)}::${idx === focusedIndex}`,
+createRow:(opt)=>{
+const textSpan = h('span',{className: 'select-option-text'});
+const bodyWrap = h('span',{className: 'select-option-body'},[textSpan]);
+const metaSpan = h('span',{className: 'text-muted select-option-meta'});
+const checkIcon = createSvgIcon('check',{size: 12,className: 'select-option-check'});
+const btn = h(
+'button',
+{
+type: 'button',
+role: 'menuitem',
+className: 'select-option',
+onClick:(e)=>{
+e.stopPropagation();
+const latestOpt = visibleOptions.find((o)=> o.value === opt.value)|| opt;
+if(latestOpt.disabled && !latestOpt.isCurrent)return;
+selectOption(latestOpt);
+},
+},
+[bodyWrap,metaSpan,checkIcon]
+);
+return{el: btn,refs:{textSpan,metaSpan,checkIcon}};
+},
+updateRow:(refs,opt,idx,el)=>{
+const isCurrent = Boolean(opt.isCurrent);
+const isDisabled = Boolean(opt.disabled && !isCurrent);
+patchText(refs.textSpan,opt.label);
+patchText(refs.metaSpan,opt.meta || '');
+patchAttr(refs.metaSpan,'hidden',!opt.meta);
+patchClasses(refs.metaSpan,{
+'is-dim': Boolean(opt.dimMeta),
+'is-swap-meta': Boolean(opt.isSwap),
+});
+patchAttr(refs.checkIcon,'hidden',!isCurrent);
+patchClasses(el,{
+'is-selected': isCurrent,
+'is-focused': idx === focusedIndex,
+'is-disabled': isDisabled,
+'is-swap-option': Boolean(opt.isSwap),
+});
+patchAttr(el,'disabled',isDisabled);
+patchAttr(el,'aria-disabled',isDisabled ? 'true' : null);
+patchAttr(el,'data-value',opt.value);
+},
+});
+}
+function selectOption(opt){
+if(!activeConfig || !opt)return;
+const cb = activeConfig.onSelect;
+close();
+cb?.(opt.value,{isSwap: Boolean(opt.isSwap),isCurrent: Boolean(opt.isCurrent)});
+}
+function handleKeydown(e){
+if(!isOpen)return;
+if(e.key === 'ArrowDown'){
+if(!visibleOptions.length)return;
+e.preventDefault();
+focusedIndex =(focusedIndex + 1)% visibleOptions.length;
+renderOptions();
+optionsListEl.children[focusedIndex]?.scrollIntoView?.({block: 'nearest'});
+} else if(e.key === 'ArrowUp'){
+if(!visibleOptions.length)return;
+e.preventDefault();
+focusedIndex =(focusedIndex - 1 + visibleOptions.length)% visibleOptions.length;
+renderOptions();
+optionsListEl.children[focusedIndex]?.scrollIntoView?.({block: 'nearest'});
+} else if(e.key === 'Enter' || e.key === ' '){
+if(!visibleOptions.length)return;
+e.preventDefault();
+const target = visibleOptions[focusedIndex]|| visibleOptions[0];
+if(target && !(target.disabled && !target.isCurrent)){
+selectOption(target);
+}
+} else if(e.key === 'Escape'){
+e.preventDefault();
+const prevAnchor = activeConfig?.anchorEl;
+close();
+prevAnchor?.focus?.();
+}
+}
+function open(config ={}){
+if(!config?.anchorEl)return false;
+
+if(isOpen && activeConfig?.anchorEl === config.anchorEl){
+close();
+return false;
+}
+if(isOpen){
+syncActiveAnchorClass(false);
+}
+activeConfig ={...config};
+isOpen = true;
+const mode = activeConfig.mode === 'add' ? 'add' : 'replace';
+const title = String(activeConfig.title || '');
+patchText(headerTitleEl,title);
+patchAttr(headerEl,'hidden',!title);
+const showRemove = mode === 'replace' && typeof activeConfig.onRemove === 'function';
+const canRemove = activeConfig.canRemove !== false;
+patchAttr(footerEl,'hidden',!showRemove);
+if(showRemove){
+patchText(removeLabelEl,activeConfig.removeLabel || t('settings.slot.remove'));
+const hint = !canRemove ? String(activeConfig.minRemoveHint || ''): '';
+patchText(removeMetaEl,hint);
+patchAttr(removeMetaEl,'hidden',!hint);
+patchAttr(removeBtn,'disabled',!canRemove);
+patchAttr(removeBtn,'aria-disabled',!canRemove ? 'true' : null);
+patchClasses(removeBtn,{'is-disabled': !canRemove});
+}
+focusedIndex = -1;
+renderOptions();
+if(mode === 'replace' && activeConfig.currentValue != null){
+focusedIndex = Math.max(
+0,
+visibleOptions.findIndex((o)=> o.value === activeConfig.currentValue)
+);
+renderOptions();
+} else if(visibleOptions.length > 0){
+focusedIndex = 0;
+renderOptions();
+}
+patchAttr(menuEl,'data-menu-mode',mode);
+patchAttr(menuEl,'hidden',false);
+patchClasses(menuEl,{'is-open': true});
+syncActiveAnchorClass(true);
+setGlobalListeners(true);
+positionMenu();
+return true;
+}
+function close(){
+if(!isOpen)return;
+syncActiveAnchorClass(false);
+isOpen = false;
+activeConfig = null;
+visibleOptions =[];
+focusedIndex = -1;
+patchAttr(menuEl,'hidden',true);
+patchClasses(menuEl,{'is-open': false,'is-above': false});
+setGlobalListeners(false);
+}
 onCleanup(()=>{
-teardownActiveDrag({revert: false});
-clearSettleAnimation();
-clearClickSuppression();
-for(const entry of rowPool){
-entry.selectComp.destroy();
-}
-rowPool.length = 0;
+close();
 });
 return{
-el: rootEl,
+el: menuEl,
 refs:{
-listEl,
-addBtn,
-emptyEl,
-setProps,
-getItems:()=>[...currentItems],
-getSelects:()=> rowPool.slice(0,currentItems.length).map((r)=> r.selectComp),
+menuEl,
+optionsListEl,
+removeBtn,
+footerEl,
+headerEl,
+},
+methods:{
+open,
+close,
+isOpen:()=> isOpen,
+getAnchor:()=> activeConfig?.anchorEl || null,
 },
 };
 },
 });
-return { EditableSlotList };
+return { applyCanvasSlotSelection, CanvasSlotMenu };
 })();
 
 // --- src/components/settings/ThemeColorPicker.js ---
@@ -44739,7 +46932,12 @@ cs.updateAvailable
 );
 patchClasses(updatePluginBtn,{'btn-primary': false,'btn-secondary': true});
 } else{
-patchText(versionSub,t('settings.gen.latestSub',{mode: modeTag}));
+patchText(
+versionSub,
+cs.lastSyncError
+? t('settings.gen.checkFailedMsg',{err: cs.lastSyncError})
+: t('settings.gen.latestSub',{mode: modeTag})
+);
 patchClasses(versionSub,{'accent-ok': false});
 patchText(updatePluginBtnText,t('settings.gen.checkUpdateBtn'));
 patchClasses(updatePluginBtn,{'btn-primary': false,'btn-secondary': true});
@@ -44912,54 +47110,93 @@ if(left[k]!== right[k])return false;
 }
 return true;
 }
-function formatMetricSizePillSpec(metricKey,rows,sizesMap){
-const raw = normalizeClientMetricCardSize(sizesMap?.[metricKey]);
-const eff = rows === 1 ?(raw === 'tall' ? 'wide' : raw === 'narrow' ? 'sm' : raw): raw;
-const text =
-eff === 'tall'
-? t('settings.str.metricSizeTall')
-: eff === 'narrow'
-? t('settings.str.metricSizeNarrow')
-: eff === 'wide'
-? t('settings.str.metricSizeWide')
-: eff === 'third'
-? t('settings.str.metricSizeThird')
-: t('settings.str.metricSizeSm');
+function hasUnusedOption(items,options){
+const used = new Set(Array.isArray(items)? items :[]);
+return(Array.isArray(options)? options :[]).some((opt)=> !opt.disabled && !used.has(opt.value));
+}
+function createCanvasAddSlot({dataTarget = '',className = '',onClick}){
+const iconEl = createSvgIcon('plus',{size: 13,className: 'canvas-add-plus'});
+const labelEl = h('span',{className: 'canvas-add-label',hidden: true,text: ''});
+const btn = h(
+'button',
+{
+type: 'button',
+className: `canvas-add-slot${className ? ` ${className}` : ''}`,
+'data-canvas-add': dataTarget,
+hidden: true,
+onClick:(e)=>{
+e?.stopPropagation?.();
+onClick?.(btn);
+},
+},
+[iconEl,labelEl]
+);
 return{
-text,
-title: t('settings.str.metricSizePillHint'),
-ariaLabel: `${text} · ${t('settings.str.metricSizePillHint')}`,
-active: eff !== 'sm',
-tone: eff,
+el: btn,
+setState({visible = false,ariaLabel = '',label = '',emptyState = false} ={}){
+patchAttr(btn,'hidden',!visible);
+patchAttr(btn,'aria-label',ariaLabel || label || null);
+patchAttr(btn,'title',ariaLabel || label || null);
+patchText(labelEl,label || '');
+patchAttr(labelEl,'hidden',!label);
+patchClasses(btn,{
+'has-label': Boolean(label),
+'is-empty-state': Boolean(emptyState),
+});
+},
 };
 }
-function cycleDraftMetricCardSize(baseSizes,metricKey,rows){
-const curRaw = normalizeClientMetricCardSize(baseSizes?.[metricKey]);
-const curEff =
-rows === 1 ?(curRaw === 'tall' ? 'wide' : curRaw === 'narrow' ? 'sm' : curRaw): curRaw;
-const nextSize =
-rows === 2
-? curEff === 'sm'
-? 'third'
-: curEff === 'third'
-? 'wide'
-: curEff === 'wide'
-? 'narrow'
-: curEff === 'narrow'
-? 'tall'
-: 'sm'
-: curEff === 'sm'
-? 'third'
-: curEff === 'third'
-? 'wide'
-: 'sm';
-const next ={...(baseSizes ||{})};
-if(nextSize === 'sm'){
-delete next[metricKey];
-} else{
-next[metricKey]= nextSize;
+function createMetricOverflowStrip({dataTarget = '',onClickChip}){
+const tagEl = h('span',{
+className: 'canvas-overflow-tag',
+text: t('settings.str.metricOverflowTag'),
+});
+const chipsWrapEl = h('div',{className: 'canvas-overflow-chips'});
+const stripEl = h(
+'div',
+{
+className: 'canvas-overflow-strip',
+'data-overflow-strip': dataTarget,
+hidden: true,
+},
+[tagEl,chipsWrapEl]
+);
+function update({visible = false,overflowKeys =[],options =[]} ={}){
+const keys = visible && Array.isArray(overflowKeys)? overflowKeys :[];
+patchAttr(stripEl,'hidden',keys.length === 0);
+if(keys.length === 0)return;
+patchText(tagEl,t('settings.str.metricOverflowTag'));
+const labelByKey = new Map((options ||[]).map((opt)=>[opt.value,opt.label]));
+const chipHint = t('settings.str.canvasOverflowChipHint');
+patchKeyedList(chipsWrapEl,keys,{
+keyFn:(k)=> k,
+sigFn:(k)=> `${k}:${labelByKey.get(k)|| k}:${chipHint}`,
+createRow:(k)=>{
+const textSpan = h('span',{text: labelByKey.get(k)|| k});
+const chipBtn = h(
+'button',
+{
+type: 'button',
+className: 'canvas-overflow-chip',
+'data-metric-key': k,
+onClick:(e)=>{
+e?.stopPropagation?.();
+const curKey = chipBtn.getAttribute('data-metric-key')|| k;
+onClickChip?.(curKey,chipBtn);
+},
+},
+[textSpan]
+);
+return{el: chipBtn,refs:{chipBtn,textSpan}};
+},
+updateRow:(refs,k)=>{
+patchAttr(refs.chipBtn,'data-metric-key',k);
+patchAttr(refs.chipBtn,'title',chipHint);
+patchText(refs.textSpan,labelByKey.get(k)|| k);
+},
+});
 }
-return next;
+return{el: stripEl,update};
 }
 function formatCliPreviewSlot(slotKey,slotCtx){
 const safeCtx = slotCtx ||{};
@@ -45112,6 +47349,7 @@ let draftShowStepTurnRail = false;
 let draftShowStepAgentBadge = true;
 let draftShowStepSpeedColor = false;
 let draftShowStepFilterToolbar = false;
+let draftShowStepSafetyReview = false;
 let draftStepTokenComboFormat = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 let rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 let draftStepColumns =[...DEFAULT_CLIENT_STEP_COLUMNS];
@@ -45120,6 +47358,11 @@ let latestWindowBridge = null;
 let latestCliStatusLine = null;
 let latestHostPlatform = 'win32';
 let latestQuotas = null;
+let rootEl = null;
+const canvasMenu = CanvasSlotMenu({
+getHostEl:()=> rootEl,
+});
+const closeCanvasMenu =()=> canvasMenu.close();
 function getEffectiveDraftCliSlots(){
 return resolveEffectiveClientCliStatusLineSlots({
 cliStatusLineSlots: draftCliStatusLineSlots,
@@ -45181,6 +47424,7 @@ showStepTurnRail: draftShowStepTurnRail,
 showStepAgentBadge: draftShowStepAgentBadge,
 showStepSpeedColor: draftShowStepSpeedColor,
 showStepFilterToolbar: draftShowStepFilterToolbar,
+showStepSafetyReview: draftShowStepSafetyReview,
 stepTokenComboFormat: draftStepTokenComboFormat,
 stepTableColumns: draftStepColumns,
 },
@@ -45265,27 +47509,70 @@ STRUCTURE_THIRD_TABS.findIndex((it)=> it.key === activeThirdTab)
 )
 );
 
-const syncTopbarList =()=>
-topbarSlotsList.refs.setProps({
-items: draftTopbarSlots,
-options: getCapsuleMetricOptions({quotas: latestQuotas,selectedSlots: draftTopbarSlots}),
-addBtnTextFn:(count,max)=> t('settings.str.addCapsuleSlot',{count,max}),
-});
-const capsulePreviewWidget = CapsuleBarWidget({
-onPreviewSlots:(previewKeys)=>{
-draftTopbarSlots = normalizeClientTopbarSlots(previewKeys);
-syncTopbarList();
-refreshCliPreview();
-},
-onReorderSlots:(nextKeys)=>{
-draftTopbarSlots = normalizeClientTopbarSlots(nextKeys);
+function commitTopbarSlots(nextSlots){
+draftTopbarSlots = normalizeClientTopbarSlots(nextSlots);
 syncMountSectionMeta();
 props.onLayoutChange?.();
 void persistStructurePatch(mountSection,{topbarCapsuleSlots: draftTopbarSlots});
+}
+function openTopbarSlotMenu(slotIdx,slotKey,anchorEl){
+const options = getCapsuleMetricOptions({
+quotas: latestQuotas,
+selectedSlots: draftTopbarSlots,
+});
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+title: t('settings.str.canvasSwitchMetricTitle'),
+currentValue: slotKey,
+items: draftTopbarSlots,
+options,
+canRemove: draftTopbarSlots.length > 1,
+minRemoveHint: t('settings.slot.minReached',{min: 1}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(draftTopbarSlots,slotIdx,nextVal);
+if(next)commitTopbarSlots(next);
+},
+onRemove:()=>{
+if(draftTopbarSlots.length <= 1)return;
+commitTopbarSlots(draftTopbarSlots.filter((_,idx)=> idx !== slotIdx));
+},
+});
+}
+const capsulePreviewWidget = CapsuleBarWidget({
+onDragStart: closeCanvasMenu,
+onClickSlot:(slotIdx,slotKey,slotEl)=> openTopbarSlotMenu(slotIdx,slotKey,slotEl),
+onPreviewSlots:(previewKeys)=>{
+draftTopbarSlots = normalizeClientTopbarSlots(previewKeys);
+refreshCliPreview();
+},
+onReorderSlots: commitTopbarSlots,
+});
+const mountAddSlot = createCanvasAddSlot({
+dataTarget: 'topbar-slot',
+onClick:(btnEl)=>{
+if(draftTopbarSlots.length >= 5)return;
+const options = getCapsuleMetricOptions({
+quotas: latestQuotas,
+selectedSlots: draftTopbarSlots,
+});
+canvasMenu.open({
+anchorEl: btnEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddCapsuleTitle'),
+items: draftTopbarSlots,
+options,
+onSelect:(nextVal)=>{
+if(draftTopbarSlots.length >= 5 || draftTopbarSlots.includes(nextVal))return;
+commitTopbarSlots([...draftTopbarSlots,nextVal]);
+},
+});
 },
 });
 const mountPreviewCanvas = h('div',{className: 'structure-preview-canvas'},[
 capsulePreviewWidget.el,
+mountAddSlot.el,
 ]);
 const mountModeLabelEl = h('span',{
 className: 'form-label',
@@ -45442,11 +47729,46 @@ contextAgentMode: nextMode,
 });
 },
 });
+
+function commitCliSlots(nextSlots){
+draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(nextSlots);
+syncCliSectionMeta();
+props.onLayoutChange?.();
+void persistStructurePatch(cliSection,{
+cliStatusLineSlots: draftCliStatusLineSlots,
+});
+}
+function openCliSlotMenu(slotIdx,slotKey,anchorEl){
+const effectiveSlots = getEffectiveDraftCliSlots();
+const options = getCapsuleMetricOptions({
+quotas: latestQuotas,
+selectedSlots: effectiveSlots,
+});
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+title: t('settings.str.canvasSwitchMetricTitle'),
+currentValue: slotKey,
+items: effectiveSlots,
+options,
+canRemove: effectiveSlots.length > 1,
+minRemoveHint: t('settings.slot.minReached',{min: 1}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(effectiveSlots,slotIdx,nextVal);
+if(next)commitCliSlots(next);
+},
+onRemove:()=>{
+if(effectiveSlots.length <= 1)return;
+commitCliSlots(effectiveSlots.filter((_,idx)=> idx !== slotIdx));
+},
+});
+}
 const cliCapsuleToggle = ToggleSwitch({
 ariaLabelKey: 'settings.str.cliCapsuleToggle',
 preset: 'enable',
 modelValue: 'on',
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 draftEnableCliStatusLine = val !== 'off';
 syncCliSectionMeta();
 props.onLayoutChange?.();
@@ -45465,6 +47787,95 @@ cliPreviewMultiTextEl,
 const cliPreviewSlotParts =[];
 const cliPreviewSepEls =[];
 const cliPreviewChildren =[cliPreviewMultiEl];
+let activeCliDrag = null;
+const cliSettleAnimator = createDropSettleAnimator('is-settling',' scale(1.04)');
+const cliClickSuppressor = createClickSuppressor();
+function resetCliDragVisuals(){
+patchClasses(cliPreviewEl,{'is-dragging-cli': false});
+for(const parts of cliPreviewSlotParts){
+patchClasses(parts.slotEl,{'is-dragging': false,'is-drag-sibling': false});
+if(parts.slotEl?.style){
+parts.slotEl.style.transition = '';
+parts.slotEl.style.transform = '';
+}
+}
+for(const sep of cliPreviewSepEls){
+patchClasses(sep,{'is-drag-sep': false});
+if(sep?.style){
+sep.style.transition = '';
+sep.style.transform = '';
+}
+}
+}
+function teardownActiveCliDrag({revert = false} ={}){
+if(!activeCliDrag)return;
+const{startSlots,getWorkingSlots,session} = activeCliDrag;
+const moved = session.isMoved();
+activeCliDrag = null;
+session.cancel(true);
+resetCliDragVisuals();
+if(revert && moved && !areSlotListsEqual(startSlots,getWorkingSlots())){
+draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(startSlots);
+refreshCliPreview();
+}
+}
+function startCliSlotDrag(e,startIdx){
+if(e && e.button != null && e.button !== 0)return;
+const effectiveSlots = getEffectiveDraftCliSlots();
+if(effectiveSlots.length <= 1 || startIdx < 0 || startIdx >= effectiveSlots.length)return;
+e?.preventDefault?.();
+e?.stopPropagation?.();
+if(activeCliDrag)teardownActiveCliDrag({revert: false});
+cliSettleAnimator.clear();
+const startSlots =[...effectiveSlots];
+const count = startSlots.length;
+const slotEls = cliPreviewSlotParts.slice(0,count).map((p)=> p.slotEl);
+const session = startLinearDragReorder(e,{
+axis: 'x',
+items: startSlots,
+startIdx,
+itemEls: slotEls,
+containerEl: cliPreviewEl,
+fallbackSize: 56,
+fallbackGap: 18,
+threshold: 3,
+rubberBandMax: 12,
+crossMax: 4,
+crossRatio: 0.14,
+dragScale: ' scale(1.04)',
+onStart:()=>{
+closeCanvasMenu();
+patchClasses(cliPreviewEl,{'is-dragging-cli': true});
+for(let k = 0;k < count;k += 1){
+patchClasses(slotEls[k],{
+'is-dragging': k === startIdx,
+'is-drag-sibling': k !== startIdx,
+});
+}
+for(let s = 0;s < count - 1;s += 1){
+patchClasses(cliPreviewSepEls[s],{'is-drag-sep': true});
+}
+},
+onPreview:(working)=>{
+draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(working);
+},
+onCancel:()=> teardownActiveCliDrag({revert: true}),
+onFinish:({moved,changed,targetIdx,finalItems,residualX,residualY})=>{
+const shouldEmitClick = !moved;
+cliClickSuppressor.arm();
+teardownActiveCliDrag({revert: false});
+if(changed){
+commitCliSlots(finalItems);
+} else if(shouldEmitClick){
+openCliSlotMenu(startIdx,startSlots[startIdx],cliPreviewSlotParts[startIdx].slotEl);
+}
+if(moved && cliPreviewSlotParts[targetIdx]?.slotEl){
+cliSettleAnimator.trigger(cliPreviewSlotParts[targetIdx].slotEl,residualX,residualY);
+}
+},
+});
+activeCliDrag ={startSlots,getWorkingSlots: session.getWorkingItems,session};
+}
 for(let i = 0;i < 6;i += 1){
 if(i > 0){
 const sepEl = h('span',{
@@ -45477,30 +47888,46 @@ cliPreviewChildren.push(sepEl);
 }
 const prefixEl = h('span',{className: 'cli-preview-prefix'});
 const valueEl = h('span',{className: 'cli-preview-val'});
-const slotEl = h('span',{className: 'cli-preview-slot'},[
-prefixEl,
-valueEl,
-]);
+const slotEl = h(
+'span',
+{
+className: 'cli-preview-slot',
+'data-cli-slot-idx': String(i),
+onPointerdown:(e)=> startCliSlotDrag(e,i),
+onClick:(e)=>{
+if(cliClickSuppressor.consume())return;
+const effectiveSlots = getEffectiveDraftCliSlots();
+if(i < 0 || i >= effectiveSlots.length)return;
+e?.stopPropagation?.();
+openCliSlotMenu(i,effectiveSlots[i],slotEl);
+},
+},
+[prefixEl,valueEl]
+);
 cliPreviewSlotParts.push({slotEl,prefixEl,valueEl});
 cliPreviewChildren.push(slotEl);
 }
 const cliPreviewEl = h('div',{className: 'cli-status-preview'},cliPreviewChildren);
-const cliSlotsList = EditableSlotList({
-items: getEffectiveDraftCliSlots(),
-options: getCapsuleMetricOptions(),
-minItems: 1,
-maxItems: 6,
-addBtnTextFn:(count,max)=> t('settings.str.addCliSlot',{count,max}),
-onPreview:(previewItems)=>{
-draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(previewItems);
-refreshCliPreview();
+const cliAddSlot = createCanvasAddSlot({
+dataTarget: 'cli-slot',
+onClick:(btnEl)=>{
+const effectiveSlots = getEffectiveDraftCliSlots();
+if(effectiveSlots.length >= 6)return;
+const options = getCapsuleMetricOptions({
+quotas: latestQuotas,
+selectedSlots: effectiveSlots,
+});
+canvasMenu.open({
+anchorEl: btnEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddCliTitle'),
+items: effectiveSlots,
+options,
+onSelect:(nextVal)=>{
+if(effectiveSlots.length >= 6 || effectiveSlots.includes(nextVal))return;
+commitCliSlots([...effectiveSlots,nextVal]);
 },
-onChange:(nextItems)=>{
-draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(nextItems);
-syncCliSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(cliSection,{
-cliStatusLineSlots: draftCliStatusLineSlots,
 });
 },
 });
@@ -45510,8 +47937,7 @@ cliStatusActionBtn,
 ]);
 const cliStatusDetailEl = h('div',{className: 'cli-statusline-detail'},[
 cliPreviewEl,
-h('div',{className: 'settings-divider'}),
-h('div',{className: 'form-row'},[cliSlotsList.el]),
+cliAddSlot.el,
 cliStatusFooterEl,
 ]);
 const cliSection = CollapsibleSection({
@@ -45520,6 +47946,7 @@ icon: 'terminal',
 title: t('settings.str.cliSection'),
 badgeText: t('settings.str.cliBadge',{count: getEffectiveDraftCliSlots().length}),
 onReset:()=>{
+closeCanvasMenu();
 draftEnableCliStatusLine = true;
 draftCliStatusLineSlots = null;
 syncCliSectionMeta();
@@ -45541,25 +47968,6 @@ cliStatusDetailEl,
 patchClasses(cliSection.el,{'cli-statusline-group': true});
 patchAttr(cliSection.el,'hidden',true);
 const cliStatusGroupEl = cliSection.el;
-const topbarSlotsList = EditableSlotList({
-items: draftTopbarSlots,
-options: getCapsuleMetricOptions(),
-minItems: 1,
-maxItems: 5,
-addBtnTextFn:(count,max)=> t('settings.str.addCapsuleSlot',{count,max}),
-onPreview:(previewItems)=>{
-draftTopbarSlots = normalizeClientTopbarSlots(previewItems);
-refreshMountPreview();
-},
-onChange:(nextItems)=>{
-draftTopbarSlots = normalizeClientTopbarSlots(nextItems);
-syncMountSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(mountSection,{
-topbarCapsuleSlots: draftTopbarSlots,
-});
-},
-});
 const mountBridgeNotice = BridgeStatusNotice({});
 const mountSection = CollapsibleSection({
 collapsible: false,
@@ -45567,6 +47975,7 @@ icon: 'dock',
 title: t('settings.str.mountSection'),
 badgeText: t('settings.str.mountBadge',{count: draftTopbarSlots.length}),
 onReset:()=>{
+closeCanvasMenu();
 const vsCodeHost = isVsCodeExtensionHost();
 const forceTopbar = vsCodeHost && isForceTopbarOverlay();
 draftWindowMountMode = vsCodeHost ?(forceTopbar ? 'dual' : 'composer'): 'dual';
@@ -45617,7 +48026,6 @@ h('div',{className: 'settings-inline-row'},[
 contextAgentModeLabelEl,
 contextAgentModeToggle.el,
 ]),
-h('div',{className: 'form-row'},[topbarSlotsList.el]),
 ],
 });
 function refreshCliPreview(previewData = null){
@@ -45640,6 +48048,14 @@ cliPreviewMultiEl,
 !isClientTopbarMultiSessionVisible(draftTopbarMultiSessionMode,runningCount)
 );
 patchText(cliPreviewMultiTextEl,t('settings.str.cliPreviewRunning',{count: runningCount}));
+const canReorderCli = effectiveSlots.length > 1;
+patchClasses(cliPreviewEl,{
+'is-cli-reorderable': canReorderCli,
+'is-cli-clickable': effectiveSlots.length >= 1,
+});
+const cliSlotHint = canReorderCli
+? t('settings.str.capsuleEditHint')
+: t('settings.str.canvasClickSwitchHint');
 for(let i = 0;i < cliPreviewSlotParts.length;i += 1){
 const parts = cliPreviewSlotParts[i];
 const sepEl = i > 0 ? cliPreviewSepEls[i - 1]: null;
@@ -45651,6 +48067,7 @@ if(visible){
 const item = formatCliPreviewSlot(key,slotCtx,isEn);
 const isPill = Number.isFinite(item.pillPct);
 patchAttr(parts.slotEl,'data-metric',key);
+patchAttr(parts.slotEl,'title',cliSlotHint);
 patchText(parts.prefixEl,item.prefix || '');
 patchText(parts.valueEl,item.text || '');
 patchStyleVar(parts.slotEl,'--cli-pill-pct',isPill ? `${item.pillPct}%` : '');
@@ -45682,13 +48099,16 @@ modelValue: draftEnableCliStatusLine ? 'on' : 'off',
 });
 patchAttr(cliStatusDetailEl,'hidden',!draftEnableCliStatusLine);
 const effectiveCliSlots = getEffectiveDraftCliSlots();
-cliSlotsList.refs.setProps({
-items: effectiveCliSlots,
-options: getCapsuleMetricOptions({
+const cliOptions = getCapsuleMetricOptions({
 quotas: latestQuotas,
 selectedSlots: effectiveCliSlots,
-}),
-addBtnTextFn:(count,max)=> t('settings.str.addCliSlot',{count,max}),
+});
+cliAddSlot.setState({
+visible:
+draftEnableCliStatusLine &&
+effectiveCliSlots.length < 6 &&
+hasUnusedOption(effectiveCliSlots,cliOptions),
+ariaLabel: t('settings.str.addCliSlot',{count: effectiveCliSlots.length,max: 6}),
 });
 cliSection.refs.setBadge(
 draftEnableCliStatusLine
@@ -45703,7 +48123,8 @@ const isConfigured = Boolean(latestCliStatusLine?.configured);
 const hasInlineSlotFlags = /(?:^|\s)--(?:slots|preset)(?:=|\s|$)/i.test(
 String(latestCliStatusLine?.managedFlags || '')
 );
-const isPausedInCli = cliInstalled && !preservedCustom && !isConfigured && draftEnableCliStatusLine;
+const isPausedInCli =
+cliInstalled && !preservedCustom && !isConfigured && draftEnableCliStatusLine;
 const cliHintText = preservedCustom
 ? t('settings.str.cliCustomCmdHint')
 : isPausedInCli
@@ -45714,7 +48135,8 @@ const cliHintText = preservedCustom
 patchAttr(cliStatusFooterEl,'hidden',!cliHintText);
 patchClasses(cliStatusHintEl,{'is-warn': preservedCustom || isPausedInCli});
 patchText(cliStatusHintEl,cliHintText);
-activeCliStatusAction = preservedCustom || isPausedInCli
+activeCliStatusAction =
+preservedCustom || isPausedInCli
 ? 'force_install'
 : hasInlineSlotFlags
 ? 'clear_flags'
@@ -45767,7 +48189,15 @@ modelValue: draftContextAgentMode,
 options: getContextAgentModeOptions(),
 ariaLabel: t('settings.str.contextAgentModeLabel'),
 });
-syncTopbarList();
+const capsuleOptions = getCapsuleMetricOptions({
+quotas: latestQuotas,
+selectedSlots: draftTopbarSlots,
+});
+mountAddSlot.setState({
+visible:
+draftTopbarSlots.length < 5 && hasUnusedOption(draftTopbarSlots,capsuleOptions),
+ariaLabel: t('settings.str.addCapsuleSlot',{count: draftTopbarSlots.length,max: 5}),
+});
 mountSection.refs.setBadge(
 t('settings.str.mountBadge',{count: draftTopbarSlots.length})
 );
@@ -45787,11 +48217,6 @@ const hoverWidgetsContainerEl = h('div',{className: 'wm-hover-widgets'});
 const hoverPreviewTipEl = h('div',{className: 'wm-hover-tip is-preview'},[
 hoverWidgetsContainerEl,
 ]);
-const hoverPreviewEmptyEl = h('div',{
-className: 'structure-preview-empty',
-hidden: true,
-text: t('settings.str.hoverEmptyHint'),
-});
 function getEffectiveHoverMetricRows(){
 return draftHoverSyncOverview ? draftOverviewMetricRows : draftHoverMetricRows;
 }
@@ -45864,44 +48289,6 @@ draftOverviewMetricSizes
 ),
 });
 };
-const syncHoverMetricListProps =()=>{
-const rows = getEffectiveHoverMetricRows();
-const metrics = getEffectiveHoverMetrics();
-const sizes = getEffectiveHoverMetricSizes();
-const layout = packClientMetricBentoLayout({rows,metrics,sizes});
-const maxSlots = rows === 2 ? MAX_CLIENT_OVERVIEW_METRICS : Math.max(4,metrics.length);
-hoverMetricsList.refs.setProps({
-items: metrics,
-options: getOverviewMetricOptions(),
-maxItems: maxSlots,
-dimmedValues: layout.overflowKeys,
-dimmedTagText: t('settings.str.metricOverflowTag'),
-getItemBadge:(key)=> formatMetricSizePillSpec(key,rows,sizes),
-onClickItemBadge:(key)=>
-commitHoverMetricSizes(cycleDraftMetricCardSize(getEffectiveHoverMetricSizes(),key,getEffectiveHoverMetricRows())),
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewMetric',{count,max}),
-});
-};
-const syncOverviewMetricListProps =()=>{
-const rows = draftOverviewMetricRows;
-const metrics = draftOverviewMetrics;
-const sizes = draftOverviewMetricSizes;
-const layout = packClientMetricBentoLayout({rows,metrics,sizes});
-const maxSlots = rows === 2 ? MAX_CLIENT_OVERVIEW_METRICS : Math.max(4,metrics.length);
-overviewMetricsList.refs.setProps({
-items: metrics,
-options: getOverviewMetricOptions(),
-maxItems: maxSlots,
-dimmedValues: layout.overflowKeys,
-dimmedTagText: t('settings.str.metricOverflowTag'),
-getItemBadge:(key)=> formatMetricSizePillSpec(key,rows,sizes),
-onClickItemBadge:(key)=>
-commitOverviewMetricSizes(
-cycleDraftMetricCardSize(draftOverviewMetricSizes,key,draftOverviewMetricRows)
-),
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewMetric',{count,max}),
-});
-};
 const commitHoverMetricsOrder =(nextMetrics)=>{
 const normalized = normalizeClientHoverMetrics(nextMetrics);
 if(draftHoverSyncOverview){
@@ -45951,6 +48338,70 @@ draftOverviewMetricSizes
 ),
 });
 };
+function commitHoverModules(nextModules){
+draftHoverModules = normalizeClientHoverModules(nextModules);
+syncHoverSectionMeta();
+props.onLayoutChange?.();
+void persistStructurePatch(hoverSection,{hoverModules: draftHoverModules});
+}
+function openHoverMetricMenu(metricKey,anchorEl){
+const metrics = getEffectiveHoverMetrics();
+const fullIdx = metrics.indexOf(metricKey);
+if(fullIdx < 0)return;
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+title: t('settings.str.canvasSwitchMetricTitle'),
+currentValue: metricKey,
+items: metrics,
+options: getOverviewMetricOptions(),
+canRemove: metrics.length > 1,
+minRemoveHint: t('settings.slot.minReached',{min: 1}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(metrics,fullIdx,nextVal);
+if(next)commitHoverMetricsOrder(next);
+},
+onRemove:()=>{
+if(metrics.length <= 1)return;
+commitHoverMetricsOrder(metrics.filter((_,idx)=> idx !== fullIdx));
+},
+});
+}
+function openHoverAddMetricMenu(anchorEl){
+const metrics = getEffectiveHoverMetrics();
+if(metrics.length >= MAX_CLIENT_OVERVIEW_METRICS)return;
+canvasMenu.open({
+anchorEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddMetricTitle'),
+items: metrics,
+options: getOverviewMetricOptions(),
+onSelect:(nextVal)=>{
+if(metrics.length >= MAX_CLIENT_OVERVIEW_METRICS || metrics.includes(nextVal))return;
+commitHoverMetricsOrder([...metrics,nextVal]);
+},
+});
+}
+function openHoverModuleMenu(moduleIdx,moduleKey,anchorEl){
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+align: 'right',
+title: t('settings.str.canvasSwitchModuleTitle'),
+currentValue: moduleKey,
+items: draftHoverModules,
+options: getOverviewModuleOptions(),
+canRemove: true,
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(draftHoverModules,moduleIdx,nextVal);
+if(next)commitHoverModules(next);
+},
+onRemove:()=>{
+commitHoverModules(draftHoverModules.filter((_,idx)=> idx !== moduleIdx));
+},
+});
+}
 const hoverPreviewHost = createDynamicWidgetHost({
 containerEl: hoverWidgetsContainerEl,
 mode: 'hover',
@@ -45962,50 +48413,65 @@ resolveOverlayCtxInspectorAgentId(
 {settings:{contextAgentMode: draftContextAgentMode}},
 'auto'
 ),
+onDragStart: closeCanvasMenu,
+onClickModule: openHoverModuleMenu,
+onClickMetric:(_,metricKey,cellEl)=> openHoverMetricMenu(metricKey,cellEl),
+onClickAddMetric: openHoverAddMetricMenu,
 onPreviewModules:(previewModules)=>{
 draftHoverModules = normalizeClientHoverModules(previewModules);
 patchAttr(hoverMetricsInactiveHintEl,'hidden',draftHoverModules.includes('metrics'));
-hoverModulesList.refs.setProps({items: draftHoverModules});
 },
-onReorderModules:(nextModules)=>{
-draftHoverModules = normalizeClientHoverModules(nextModules);
-syncHoverSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(hoverSection,{hoverModules: draftHoverModules});
-},
+onReorderModules: commitHoverModules,
 onPreviewMetrics:(previewMetrics)=>{
 const normalized = normalizeClientHoverMetrics(previewMetrics);
 if(draftHoverSyncOverview){
 draftOverviewMetrics = normalized;
-syncOverviewMetricListProps();
 refreshOverviewPreview();
 } else{
 draftHoverMetrics = normalized;
 }
-syncHoverMetricListProps();
+syncHoverOverflowStrip();
 },
 onReorderMetrics: commitHoverMetricsOrder,
 onPreviewMetricSizes:(previewSizes)=>{
 const normalized = normalizeClientHoverMetricSizes(previewSizes);
 if(draftHoverSyncOverview){
 draftOverviewMetricSizes = normalized;
-syncOverviewMetricListProps();
 refreshOverviewPreview();
 } else{
 draftHoverMetricSizes = normalized;
 }
-syncHoverMetricListProps();
+syncHoverOverflowStrip();
 },
 onResizeMetricSizes: commitHoverMetricSizes,
 });
+const hoverMetricOverflowStrip = createMetricOverflowStrip({
+dataTarget: 'hover',
+onClickChip:(metricKey,chipEl)=> openHoverMetricMenu(metricKey,chipEl),
+});
+const hoverModuleAddSlot = createCanvasAddSlot({
+dataTarget: 'hover-module',
+onClick:(btnEl)=>{
+if(draftHoverModules.length >= 4)return;
+canvasMenu.open({
+anchorEl: btnEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddModuleTitle'),
+items: draftHoverModules,
+options: getOverviewModuleOptions(),
+onSelect:(nextVal)=>{
+if(draftHoverModules.length >= 4 || draftHoverModules.includes(nextVal))return;
+commitHoverModules([...draftHoverModules,nextVal]);
+},
+});
+},
+});
 const hoverPreviewCanvas = h('div',{className: 'structure-preview-canvas'},[
 hoverPreviewTipEl,
-hoverPreviewEmptyEl,
+hoverMetricOverflowStrip.el,
+hoverModuleAddSlot.el,
 ]);
-const hoverModulesLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.hoverModulesLabel'),
-});
 const hoverMetricRowsLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.metricHeightLabel'),
@@ -46023,15 +48489,12 @@ className: 'settings-hint-text',
 hidden: true,
 text: t('settings.str.hoverMetricsInactiveHint'),
 });
-const hoverMetricsLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.hoverMetricsLabel'),
-});
 const hoverMetricRowsSwitch = SegmentedControl({
 ariaLabel: t('settings.str.metricHeightLabel'),
 modelValue: String(getEffectiveHoverMetricRows()),
 options: getMetricRowsOptions(),
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextRows = normalizeClientHoverMetricRows(val);
 if(nextRows === getEffectiveHoverMetricRows())return;
 if(draftHoverSyncOverview){
@@ -46069,6 +48532,7 @@ ariaLabel: t('settings.str.metricTextModeLabel'),
 modelValue: getEffectiveHoverMetricTextMode(),
 options: getMetricTextModeOptions(),
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextMode = normalizeClientHoverMetricTextMode(val);
 if(nextMode === getEffectiveHoverMetricTextMode())return;
 if(draftHoverSyncOverview){
@@ -46094,10 +48558,10 @@ ariaLabelKey: 'settings.str.hoverSyncOverviewLabel',
 preset: 'enable',
 modelValue: draftHoverSyncOverview ? 'on' : 'off',
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextSync = val !== 'off';
 if(nextSync === draftHoverSyncOverview)return;
 if(!nextSync){
-
 draftHoverMetricRows = draftOverviewMetricRows;
 draftHoverMetricSizes ={...draftOverviewMetricSizes};
 draftHoverMetricTextMode = draftOverviewMetricTextMode;
@@ -46127,67 +48591,13 @@ hoverSyncOverviewMetrics: true,
 }
 },
 });
-const hoverMetricsList = EditableSlotList({
-items: getEffectiveHoverMetrics(),
-options: getOverviewMetricOptions(),
-minItems: 1,
-maxItems: 4,
-dimmedValues: getEffectiveHoverLayout().overflowKeys,
-dimmedTagText: t('settings.str.metricOverflowTag'),
-getItemBadge:(key)=>
-formatMetricSizePillSpec(key,getEffectiveHoverMetricRows(),getEffectiveHoverMetricSizes()),
-onClickItemBadge:(key)=>
-commitHoverMetricSizes(
-cycleDraftMetricCardSize(
-getEffectiveHoverMetricSizes(),
-key,
-getEffectiveHoverMetricRows()
-)
-),
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewMetric',{count,max}),
-onPreview:(previewItems)=>{
-const normalized = normalizeClientHoverMetrics(previewItems);
-if(draftHoverSyncOverview){
-draftOverviewMetrics = normalized;
-syncOverviewMetricListProps();
-refreshOverviewPreview();
-} else{
-draftHoverMetrics = normalized;
-}
-hoverMetricsList.refs.setProps({
-dimmedValues: getEffectiveHoverLayout().overflowKeys,
-});
-refreshHoverPreview();
-},
-onChange: commitHoverMetricsOrder,
-});
-const hoverModulesList = EditableSlotList({
-items: draftHoverModules,
-options: getOverviewModuleOptions(),
-minItems: 0,
-maxItems: 4,
-emptyHintText: t('settings.str.hoverEmptyHint'),
-addBtnTextFn:(count,max)=> t('settings.str.addHoverModule',{count,max}),
-onPreview:(previewItems)=>{
-draftHoverModules = normalizeClientHoverModules(previewItems);
-patchAttr(hoverMetricsInactiveHintEl,'hidden',draftHoverModules.includes('metrics'));
-refreshHoverPreview();
-},
-onChange:(nextItems)=>{
-draftHoverModules = normalizeClientHoverModules(nextItems);
-syncHoverSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(hoverSection,{
-hoverModules: draftHoverModules,
-});
-},
-});
 const hoverSection = CollapsibleSection({
 collapsible: false,
 icon: 'layers',
 title: t('settings.str.hoverSection'),
 badgeText: t('settings.str.hoverBadgeCount',{count: draftHoverModules.length}),
 onReset:()=>{
+closeCanvasMenu();
 draftHoverModules =[...DEFAULT_CLIENT_HOVER_MODULES];
 draftHoverSyncOverview = DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS;
 draftHoverMetricRows = DEFAULT_CLIENT_HOVER_METRIC_ROWS;
@@ -46231,19 +48641,22 @@ hoverSyncOverviewLabelEl,
 hoverSyncOverviewToggle.el,
 ]),
 hoverMetricsInactiveHintEl,
-hoverMetricsLabelEl,
-hoverMetricsList.el,
 ]),
-h('div',{className: 'settings-divider'}),
-h('div',{className: 'form-row'},[hoverModulesLabelEl,hoverModulesList.el]),
 ],
 });
+function syncHoverOverflowStrip(){
+const metricsEnabled = draftHoverModules.includes('metrics');
+const layout = getEffectiveHoverLayout();
+hoverMetricOverflowStrip.update({
+visible: metricsEnabled,
+overflowKeys: layout.overflowKeys,
+options: getOverviewMetricOptions(),
+});
+}
 function refreshHoverPreview(){
 if(!isStructureVisible()|| activeThirdTab !== 'hover')return;
 const hasModules = draftHoverModules.length > 0;
 patchAttr(hoverPreviewTipEl,'hidden',!hasModules);
-patchAttr(hoverPreviewEmptyEl,'hidden',hasModules);
-patchText(hoverPreviewEmptyEl,t('settings.str.hoverEmptyHint'));
 hoverPreviewHost.update({
 moduleKeys: draftHoverModules,
 data: buildDraftTelemetry(),
@@ -46253,6 +48666,8 @@ function syncHoverSectionMeta(){
 const effectiveRows = getEffectiveHoverMetricRows();
 const effectiveTextMode = getEffectiveHoverMetricTextMode();
 const metricsEnabled = draftHoverModules.includes('metrics');
+const moduleOpts = getOverviewModuleOptions();
+const isEmptyHover = draftHoverModules.length === 0;
 hoverMetricRowsSwitch.setProps({
 modelValue: String(effectiveRows),
 options: getMetricRowsOptions(),
@@ -46268,15 +48683,19 @@ modelValue: draftHoverSyncOverview ? 'on' : 'off',
 });
 patchAttr(hoverMetricsInactiveHintEl,'hidden',metricsEnabled);
 patchText(hoverMetricsInactiveHintEl,t('settings.str.hoverMetricsInactiveHint'));
-syncHoverMetricListProps();
-hoverModulesList.refs.setProps({
-items: draftHoverModules,
-options: getOverviewModuleOptions(),
-emptyHintText: t('settings.str.hoverEmptyHint'),
-addBtnTextFn:(count,max)=> t('settings.str.addHoverModule',{count,max}),
+syncHoverOverflowStrip();
+hoverModuleAddSlot.setState({
+visible:
+draftHoverModules.length < 4 && hasUnusedOption(draftHoverModules,moduleOpts),
+ariaLabel: t('settings.str.addHoverModule',{
+count: draftHoverModules.length,
+max: 4,
+}),
+label: isEmptyHover ? t('settings.str.hoverEmptyHint'): '',
+emptyState: isEmptyHover,
 });
 hoverSection.refs.setBadge(
-draftHoverModules.length === 0
+isEmptyHover
 ? t('settings.str.hoverBadgeOff')
 : t('settings.str.hoverBadgeCount',{count: draftHoverModules.length})
 );
@@ -46292,44 +48711,135 @@ refreshHoverPreview();
 }
 
 const overviewPreviewContainerEl = h('div',{className: 'overview-modules-host is-preview'});
+function commitOverviewModules(nextModules){
+draftOverviewModules = normalizeClientOverviewModules(nextModules);
+syncOverviewSectionMeta();
+props.onLayoutChange?.();
+void persistStructurePatch(overviewSection,{overviewModules: draftOverviewModules});
+}
+function openOverviewMetricMenu(metricKey,anchorEl){
+const fullIdx = draftOverviewMetrics.indexOf(metricKey);
+if(fullIdx < 0)return;
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+title: t('settings.str.canvasSwitchMetricTitle'),
+currentValue: metricKey,
+items: draftOverviewMetrics,
+options: getOverviewMetricOptions(),
+canRemove: draftOverviewMetrics.length > 1,
+minRemoveHint: t('settings.slot.minReached',{min: 1}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(draftOverviewMetrics,fullIdx,nextVal);
+if(next)commitOverviewMetricsOrder(next);
+},
+onRemove:()=>{
+if(draftOverviewMetrics.length <= 1)return;
+commitOverviewMetricsOrder(draftOverviewMetrics.filter((_,idx)=> idx !== fullIdx));
+},
+});
+}
+function openOverviewAddMetricMenu(anchorEl){
+if(draftOverviewMetrics.length >= MAX_CLIENT_OVERVIEW_METRICS)return;
+canvasMenu.open({
+anchorEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddMetricTitle'),
+items: draftOverviewMetrics,
+options: getOverviewMetricOptions(),
+onSelect:(nextVal)=>{
+if(
+draftOverviewMetrics.length >= MAX_CLIENT_OVERVIEW_METRICS ||
+draftOverviewMetrics.includes(nextVal)
+){
+return;
+}
+commitOverviewMetricsOrder([...draftOverviewMetrics,nextVal]);
+},
+});
+}
+function openOverviewModuleMenu(moduleIdx,moduleKey,anchorEl){
+canvasMenu.open({
+anchorEl,
+mode: 'replace',
+align: 'right',
+title: t('settings.str.canvasSwitchModuleTitle'),
+currentValue: moduleKey,
+items: draftOverviewModules,
+options: getOverviewModuleOptions(),
+canRemove: draftOverviewModules.length > 1,
+minRemoveHint: t('settings.slot.minReached',{min: 1}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(draftOverviewModules,moduleIdx,nextVal);
+if(next)commitOverviewModules(next);
+},
+onRemove:()=>{
+if(draftOverviewModules.length <= 1)return;
+commitOverviewModules(draftOverviewModules.filter((_,idx)=> idx !== moduleIdx));
+},
+});
+}
 const overviewPreviewHost = createDynamicWidgetHost({
 containerEl: overviewPreviewContainerEl,
 mode: 'overview',
 preview: true,
 isVisibleFn:()=> isStructureVisible()&& activeThirdTab === 'overview',
 initialModuleKeys:[],
+onDragStart: closeCanvasMenu,
+onClickModule: openOverviewModuleMenu,
+onClickMetric:(_,metricKey,cellEl)=> openOverviewMetricMenu(metricKey,cellEl),
+onClickAddMetric: openOverviewAddMetricMenu,
 onPreviewModules:(previewModules)=>{
 draftOverviewModules = normalizeClientOverviewModules(previewModules);
 patchAttr(overviewMetricsHintEl,'hidden',draftOverviewModules.includes('metrics'));
-overviewModulesList.refs.setProps({items: draftOverviewModules});
 },
-onReorderModules:(nextModules)=>{
-draftOverviewModules = normalizeClientOverviewModules(nextModules);
-syncOverviewSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(overviewSection,{overviewModules: draftOverviewModules});
-},
+onReorderModules: commitOverviewModules,
 onPreviewMetrics:(previewMetrics)=>{
 draftOverviewMetrics = normalizeClientOverviewMetrics(previewMetrics);
-syncOverviewMetricListProps();
+syncOverviewOverflowStrip();
 if(draftHoverSyncOverview){
-syncHoverMetricListProps();
+syncHoverOverflowStrip();
 refreshHoverPreview();
 }
 },
 onReorderMetrics: commitOverviewMetricsOrder,
 onPreviewMetricSizes:(previewSizes)=>{
 draftOverviewMetricSizes = normalizeClientOverviewMetricSizes(previewSizes);
-syncOverviewMetricListProps();
+syncOverviewOverflowStrip();
 if(draftHoverSyncOverview){
-syncHoverMetricListProps();
+syncHoverOverflowStrip();
 refreshHoverPreview();
 }
 },
 onResizeMetricSizes: commitOverviewMetricSizes,
 });
+const overviewMetricOverflowStrip = createMetricOverflowStrip({
+dataTarget: 'overview',
+onClickChip:(metricKey,chipEl)=> openOverviewMetricMenu(metricKey,chipEl),
+});
+const overviewModuleAddSlot = createCanvasAddSlot({
+dataTarget: 'overview-module',
+onClick:(btnEl)=>{
+if(draftOverviewModules.length >= 4)return;
+canvasMenu.open({
+anchorEl: btnEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddModuleTitle'),
+items: draftOverviewModules,
+options: getOverviewModuleOptions(),
+onSelect:(nextVal)=>{
+if(draftOverviewModules.length >= 4 || draftOverviewModules.includes(nextVal))return;
+commitOverviewModules([...draftOverviewModules,nextVal]);
+},
+});
+},
+});
 const overviewPreviewCanvas = h('div',{className: 'structure-preview-canvas'},[
 overviewPreviewContainerEl,
+overviewMetricOverflowStrip.el,
+overviewModuleAddSlot.el,
 ]);
 const overviewMetricRowsLabelEl = h('span',{
 className: 'form-label',
@@ -46338,14 +48848,6 @@ text: t('settings.str.metricHeightLabel'),
 const overviewMetricTextModeLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.metricTextModeLabel'),
-});
-const overviewModulesLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.overviewModulesLabel'),
-});
-const overviewMetricsLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.overviewMetricsLabel'),
 });
 const overviewMetricsHintEl = h('span',{
 className: 'settings-hint-text',
@@ -46361,6 +48863,7 @@ ariaLabel: t('settings.str.metricHeightLabel'),
 modelValue: String(draftOverviewMetricRows),
 options: getMetricRowsOptions(),
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextRows = normalizeClientOverviewMetricRows(val);
 if(nextRows === draftOverviewMetricRows)return;
 draftOverviewMetricRows = nextRows;
@@ -46385,6 +48888,7 @@ ariaLabel: t('settings.str.metricTextModeLabel'),
 modelValue: draftOverviewMetricTextMode,
 options: getMetricTextModeOptions(),
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextMode = normalizeClientOverviewMetricTextMode(val);
 if(nextMode === draftOverviewMetricTextMode)return;
 draftOverviewMetricTextMode = nextMode;
@@ -46403,6 +48907,7 @@ ariaLabel: t('settings.str.quotaDisplayModeLabel'),
 modelValue: draftQuotaDisplayMode,
 options: getQuotaDisplayModeOptions(),
 onUpdateModelValue:(val)=>{
+closeCanvasMenu();
 const nextMode = normalizeClientQuotaDisplayMode(val);
 if(nextMode === draftQuotaDisplayMode)return;
 draftQuotaDisplayMode = nextMode;
@@ -46414,53 +48919,6 @@ quotaDisplayMode: draftQuotaDisplayMode,
 });
 },
 });
-const overviewModulesList = EditableSlotList({
-items: draftOverviewModules,
-options: getOverviewModuleOptions(),
-minItems: 1,
-maxItems: 4,
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewModule',{count,max}),
-onPreview:(previewItems)=>{
-draftOverviewModules = normalizeClientOverviewModules(previewItems);
-patchAttr(overviewMetricsHintEl,'hidden',draftOverviewModules.includes('metrics'));
-refreshOverviewPreview();
-},
-onChange:(nextItems)=>{
-draftOverviewModules = normalizeClientOverviewModules(nextItems);
-syncOverviewSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(overviewSection,{
-overviewModules: draftOverviewModules,
-});
-},
-});
-const overviewMetricsList = EditableSlotList({
-items: draftOverviewMetrics,
-options: getOverviewMetricOptions(),
-minItems: 1,
-maxItems: 4,
-dimmedValues: getEffectiveOverviewLayout().overflowKeys,
-dimmedTagText: t('settings.str.metricOverflowTag'),
-getItemBadge:(key)=>
-formatMetricSizePillSpec(key,draftOverviewMetricRows,draftOverviewMetricSizes),
-onClickItemBadge:(key)=>
-commitOverviewMetricSizes(
-cycleDraftMetricCardSize(draftOverviewMetricSizes,key,draftOverviewMetricRows)
-),
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewMetric',{count,max}),
-onPreview:(previewItems)=>{
-draftOverviewMetrics = normalizeClientOverviewMetrics(previewItems);
-overviewMetricsList.refs.setProps({
-dimmedValues: getEffectiveOverviewLayout().overflowKeys,
-});
-refreshOverviewPreview();
-if(draftHoverSyncOverview){
-syncHoverMetricListProps();
-refreshHoverPreview();
-}
-},
-onChange: commitOverviewMetricsOrder,
-});
 const overviewSection = CollapsibleSection({
 collapsible: false,
 icon: 'pulse',
@@ -46470,6 +48928,7 @@ modCount: draftOverviewModules.length,
 metCount: draftOverviewMetrics.length,
 }),
 onReset:()=>{
+closeCanvasMenu();
 draftOverviewModules =[...DEFAULT_CLIENT_OVERVIEW_MODULES];
 draftOverviewMetricRows = DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS;
 draftOverviewMetricSizes ={...DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES};
@@ -46518,13 +48977,18 @@ quotaDisplayModeLabelEl,
 quotaDisplayModeToggle.el,
 ]),
 overviewMetricsHintEl,
-overviewMetricsLabelEl,
-overviewMetricsList.el,
 ]),
-h('div',{className: 'settings-divider'}),
-h('div',{className: 'form-row'},[overviewModulesLabelEl,overviewModulesList.el]),
 ],
 });
+function syncOverviewOverflowStrip(){
+const metricsModuleActive = draftOverviewModules.includes('metrics');
+const layout = getEffectiveOverviewLayout();
+overviewMetricOverflowStrip.update({
+visible: metricsModuleActive,
+overflowKeys: layout.overflowKeys,
+options: getOverviewMetricOptions(),
+});
+}
 function refreshOverviewPreview(){
 if(!isStructureVisible()|| activeThirdTab !== 'overview')return;
 overviewPreviewHost.update({
@@ -46534,6 +48998,7 @@ data: buildDraftTelemetry(),
 }
 function syncOverviewSectionMeta(){
 const layout = getEffectiveOverviewLayout();
+const moduleOpts = getOverviewModuleOptions();
 overviewMetricRowsSwitch.setProps({
 modelValue: String(draftOverviewMetricRows),
 options: getMetricRowsOptions(),
@@ -46549,14 +49014,17 @@ modelValue: draftQuotaDisplayMode,
 options: getQuotaDisplayModeOptions(),
 ariaLabel: t('settings.str.quotaDisplayModeLabel'),
 });
-overviewModulesList.refs.setProps({
-items: draftOverviewModules,
-options: getOverviewModuleOptions(),
-addBtnTextFn:(count,max)=> t('settings.str.addOverviewModule',{count,max}),
-});
-syncOverviewMetricListProps();
 const metricsModuleActive = draftOverviewModules.includes('metrics');
 patchAttr(overviewMetricsHintEl,'hidden',metricsModuleActive);
+syncOverviewOverflowStrip();
+overviewModuleAddSlot.setState({
+visible:
+draftOverviewModules.length < 4 && hasUnusedOption(draftOverviewModules,moduleOpts),
+ariaLabel: t('settings.str.addOverviewModule',{
+count: draftOverviewModules.length,
+max: 4,
+}),
+});
 overviewSection.refs.setBadge(
 t('settings.str.overviewBadge',{
 modCount: draftOverviewModules.length,
@@ -46574,22 +49042,65 @@ overviewSection.refs.setResetDisabled(isDefault);
 refreshOverviewPreview();
 }
 
-const stepTablePreview = StepTableWidget({
-standalone: true,
-interactiveBadges: false,
-onPreviewColumns:(previewCols)=>{
-draftStepColumns = normalizeClientStepColumns(previewCols);
-stepColumnsList.refs.setProps({items: draftStepColumns});
-},
-onReorderColumns:(nextCols)=>{
+function commitStepColumns(nextCols){
 draftStepColumns = normalizeClientStepColumns(nextCols);
 syncStepsSectionMeta();
 props.onLayoutChange?.();
 void persistStructurePatch(stepsSection,{stepTableColumns: draftStepColumns});
+}
+function openStepColumnMenu(colIdx,colKey,thEl){
+const options = getStepColumnOptions(draftStepTokenComboFormat);
+canvasMenu.open({
+anchorEl: thEl,
+mode: 'replace',
+title: t('settings.str.canvasSwitchColTitle'),
+currentValue: colKey,
+items: draftStepColumns,
+options,
+canRemove: draftStepColumns.length > 2,
+minRemoveHint: t('settings.slot.minReached',{min: 2}),
+onSelect:(nextVal)=>{
+const next = applyCanvasSlotSelection(draftStepColumns,colIdx,nextVal);
+if(next)commitStepColumns(next);
+},
+onRemove:()=>{
+if(draftStepColumns.length <= 2)return;
+commitStepColumns(draftStepColumns.filter((_,idx)=> idx !== colIdx));
+},
+});
+}
+const stepTablePreview = StepTableWidget({
+standalone: true,
+interactiveBadges: false,
+onDragStart: closeCanvasMenu,
+onClickColumn: openStepColumnMenu,
+onPreviewColumns:(previewCols)=>{
+draftStepColumns = normalizeClientStepColumns(previewCols);
+},
+onReorderColumns: commitStepColumns,
+});
+const stepColAddSlot = createCanvasAddSlot({
+dataTarget: 'step-column',
+onClick:(btnEl)=>{
+if(draftStepColumns.length >= 14)return;
+const options = getStepColumnOptions(draftStepTokenComboFormat);
+canvasMenu.open({
+anchorEl: btnEl,
+mode: 'add',
+align: 'center',
+title: t('settings.str.canvasAddColTitle'),
+items: draftStepColumns,
+options,
+onSelect:(nextVal)=>{
+if(draftStepColumns.length >= 14 || draftStepColumns.includes(nextVal))return;
+commitStepColumns([...draftStepColumns,nextVal]);
+},
+});
 },
 });
 const stepsPreviewCanvas = h('div',{className: 'structure-preview-canvas'},[
 stepTablePreview.el,
+stepColAddSlot.el,
 ]);
 const stepTurnRailLabelEl = h('span',{
 className: 'form-label',
@@ -46607,6 +49118,14 @@ const stepFilterToolbarLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.stepFilterToolbarToggle'),
 });
+const stepSafetyReviewLabelEl = h('span',{
+className: 'form-label',
+text: t('settings.str.stepSafetyReviewToggle'),
+});
+const stepSafetyReviewHintEl = h('span',{
+className: 'settings-hint-text',
+text: t('settings.str.stepSafetyReviewHint'),
+});
 const stepTokenComboLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.stepTokenComboLabel'),
@@ -46614,10 +49133,6 @@ text: t('settings.str.stepTokenComboLabel'),
 const stepTokenComboHintEl = h('span',{
 className: 'settings-hint-text',
 text: t('settings.str.stepTokenComboHint'),
-});
-const stepColsLabelEl = h('span',{
-className: 'form-label',
-text: t('settings.str.stepsColsLabel'),
 });
 const stepTurnRailToggle = ToggleSwitch({
 ariaLabelKey: 'settings.str.stepTurnRailToggle',
@@ -46667,6 +49182,18 @@ showStepFilterToolbar: draftShowStepFilterToolbar,
 });
 },
 });
+const stepSafetyReviewToggle = ToggleSwitch({
+ariaLabelKey: 'settings.str.stepSafetyReviewToggle',
+preset: 'enable',
+modelValue: 'off',
+onUpdateModelValue:(val)=>{
+draftShowStepSafetyReview = val !== 'off';
+syncStepsSectionMeta();
+void persistStructurePatch(stepsSection,{
+showStepSafetyReview: draftShowStepSafetyReview,
+});
+},
+});
 function commitStepTokenComboInput(){
 const rawTrimmed = String(stepTokenComboInput.value || '').trim();
 const normFmt = normalizeClientStepTokenComboFormat(rawTrimmed);
@@ -46702,11 +49229,6 @@ placeholder: t('settings.str.stepTokenComboPlaceholder'),
 onInput:()=>{
 rawStepTokenComboText = stepTokenComboInput.value;
 draftStepTokenComboFormat = normalizeClientStepTokenComboFormat(rawStepTokenComboText);
-stepColumnsList.refs.setProps({
-items: draftStepColumns,
-options: getStepColumnOptions(draftStepTokenComboFormat),
-addBtnTextFn:(count,max)=> t('settings.str.addStepCol',{count,max}),
-});
 refreshStepsPreview();
 },
 onChange:()=>{
@@ -46719,35 +49241,18 @@ stepTokenComboInput.blur();
 }
 },
 });
-const stepColumnsList = EditableSlotList({
-items: draftStepColumns,
-options: getStepColumnOptions(draftStepTokenComboFormat),
-minItems: 2,
-maxItems: 14,
-addBtnTextFn:(count,max)=> t('settings.str.addStepCol',{count,max}),
-onPreview:(previewItems)=>{
-draftStepColumns = normalizeClientStepColumns(previewItems);
-refreshStepsPreview();
-},
-onChange:(nextItems)=>{
-draftStepColumns = normalizeClientStepColumns(nextItems);
-syncStepsSectionMeta();
-props.onLayoutChange?.();
-void persistStructurePatch(stepsSection,{
-stepTableColumns: draftStepColumns,
-});
-},
-});
 const stepsSection = CollapsibleSection({
 collapsible: false,
 icon: 'table',
 title: t('settings.str.stepsSection'),
 badgeText: t('settings.str.stepsBadge',{count: draftStepColumns.length}),
 onReset:()=>{
+closeCanvasMenu();
 draftShowStepTurnRail = false;
 draftShowStepAgentBadge = true;
 draftShowStepSpeedColor = false;
 draftShowStepFilterToolbar = false;
+draftShowStepSafetyReview = false;
 draftStepTokenComboFormat = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
 stepTokenComboInput.value = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
@@ -46761,6 +49266,7 @@ showStepTurnRail: false,
 showStepAgentBadge: true,
 showStepSpeedColor: false,
 showStepFilterToolbar: false,
+showStepSafetyReview: false,
 stepTokenComboFormat: DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT,
 stepTableColumns:[...DEFAULT_CLIENT_STEP_COLUMNS],
 },
@@ -46786,13 +49292,17 @@ h('div',{className: 'settings-inline-row'},[
 stepFilterToolbarLabelEl,
 stepFilterToolbarToggle.el,
 ]),
+h('div',{className: 'settings-inline-row'},[
+stepSafetyReviewLabelEl,
+stepSafetyReviewToggle.el,
+]),
+stepSafetyReviewHintEl,
 h('div',{className: 'settings-divider'}),
 h('div',{className: 'form-row'},[
 stepTokenComboLabelEl,
 stepTokenComboInput,
 stepTokenComboHintEl,
 ]),
-h('div',{className: 'form-row'},[stepColsLabelEl,stepColumnsList.el]),
 ],
 });
 function refreshStepsPreview(){
@@ -46823,6 +49333,7 @@ isMergedMultiAgents: true,
 showStepTurnRail: draftShowStepTurnRail,
 showStepAgentBadge: draftShowStepAgentBadge,
 showStepSpeedColor: draftShowStepSpeedColor,
+showStepSafetyReview: draftShowStepSafetyReview,
 stepTokenComboFormat: draftStepTokenComboFormat,
 displaySettings: mockData.settings,
 }
@@ -46841,13 +49352,17 @@ modelValue: draftShowStepSpeedColor ? 'on' : 'off',
 stepFilterToolbarToggle.setProps({
 modelValue: draftShowStepFilterToolbar ? 'on' : 'off',
 });
+stepSafetyReviewToggle.setProps({
+modelValue: draftShowStepSafetyReview ? 'on' : 'off',
+});
 if(document?.activeElement !== stepTokenComboInput){
 stepTokenComboInput.value = rawStepTokenComboText;
 }
-stepColumnsList.refs.setProps({
-items: draftStepColumns,
-options: getStepColumnOptions(draftStepTokenComboFormat),
-addBtnTextFn:(count,max)=> t('settings.str.addStepCol',{count,max}),
+const stepOptions = getStepColumnOptions(draftStepTokenComboFormat);
+stepColAddSlot.setState({
+visible:
+draftStepColumns.length < 14 && hasUnusedOption(draftStepColumns,stepOptions),
+ariaLabel: t('settings.str.addStepCol',{count: draftStepColumns.length,max: 14}),
 });
 stepsSection.refs.setBadge(t('settings.str.stepsBadge',{count: draftStepColumns.length}));
 const isDefault =
@@ -46855,6 +49370,7 @@ draftShowStepTurnRail === false &&
 draftShowStepAgentBadge === true &&
 draftShowStepSpeedColor === false &&
 draftShowStepFilterToolbar === false &&
+draftShowStepSafetyReview === false &&
 draftStepTokenComboFormat === DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT &&
 isSameList(draftStepColumns,DEFAULT_CLIENT_STEP_COLUMNS);
 stepsSection.refs.setResetDisabled(isDefault);
@@ -46884,6 +49400,7 @@ else if(activeThirdTab === 'overview')refreshOverviewPreview();
 else if(activeThirdTab === 'steps')refreshStepsPreview();
 }
 function applyActiveThirdTab(nextRawTab){
+closeCanvasMenu();
 const nextTab = normalizeStructureTabKey(nextRawTab);
 activeThirdTab = nextTab;
 const activeIdx = Math.max(
@@ -46905,12 +49422,13 @@ refreshActivePreview();
 syncPreviewTickers();
 props.onLayoutChange?.();
 }
-const rootEl = h('div',{className: 'settings-tab-stack'},[
+rootEl = h('div',{className: 'settings-tab-stack settings-structure-stack'},[
 mountSection.el,
 cliSection.el,
 hoverSection.el,
 overviewSection.el,
 stepsSection.el,
+canvasMenu.el,
 ]);
 function renderSettings(
 settings,
@@ -46981,6 +49499,7 @@ draftShowStepTurnRail = settings.showStepTurnRail === true;
 draftShowStepAgentBadge = settings.showStepAgentBadge !== false;
 draftShowStepSpeedColor = settings.showStepSpeedColor === true;
 draftShowStepFilterToolbar = settings.showStepFilterToolbar === true;
+draftShowStepSafetyReview = settings.showStepSafetyReview === true;
 draftStepTokenComboFormat = normalizeClientStepTokenComboFormat(
 settings.stepTokenComboFormat
 );
@@ -46993,6 +49512,7 @@ syncOverviewSectionMeta();
 syncStepsSectionMeta();
 }
 function refreshLabels(){
+closeCanvasMenu();
 patchAttr(thirdNavBar,'aria-label',t('settings.str.thirdTabAria'));
 for(const entry of thirdNavBtnMap.values()){
 patchText(entry.labelEl,t(entry.labelKey));
@@ -47009,17 +49529,13 @@ patchText(contextAgentModeLabelEl,t('settings.str.contextAgentModeLabel'));
 patchText(cliCapsuleLabelEl,t('settings.str.cliCapsuleToggle'));
 hoverSection.refs.setTitle(t('settings.str.hoverSection'));
 hoverSection.refs.setResetLabel(t('settings.resetBtn'));
-patchText(hoverModulesLabelEl,t('settings.str.hoverModulesLabel'));
 patchText(hoverMetricRowsLabelEl,t('settings.str.metricHeightLabel'));
 patchText(hoverMetricTextModeLabelEl,t('settings.str.metricTextModeLabel'));
 patchText(hoverSyncOverviewLabelEl,t('settings.str.hoverSyncOverviewLabel'));
-patchText(hoverMetricsLabelEl,t('settings.str.hoverMetricsLabel'));
 overviewSection.refs.setTitle(t('settings.str.overviewSection'));
 overviewSection.refs.setResetLabel(t('settings.resetBtn'));
 patchText(overviewMetricRowsLabelEl,t('settings.str.metricHeightLabel'));
 patchText(overviewMetricTextModeLabelEl,t('settings.str.metricTextModeLabel'));
-patchText(overviewModulesLabelEl,t('settings.str.overviewModulesLabel'));
-patchText(overviewMetricsLabelEl,t('settings.str.overviewMetricsLabel'));
 patchText(overviewMetricsHintEl,t('settings.str.overviewMetricsInactiveHint'));
 patchText(quotaDisplayModeLabelEl,t('settings.str.quotaDisplayModeLabel'));
 stepsSection.refs.setTitle(t('settings.str.stepsSection'));
@@ -47029,11 +49545,13 @@ patchText(stepAgentBadgeLabelEl,t('settings.str.stepAgentBadgeToggle'));
 patchText(stepSpeedColorLabelEl,t('settings.str.stepSpeedColorToggle'));
 patchText(stepFilterToolbarLabelEl,t('settings.str.stepFilterToolbarToggle'));
 stepFilterToolbarToggle.setProps({ariaLabel: t('settings.str.stepFilterToolbarToggle')});
+patchText(stepSafetyReviewLabelEl,t('settings.str.stepSafetyReviewToggle'));
+patchText(stepSafetyReviewHintEl,t('settings.str.stepSafetyReviewHint'));
+stepSafetyReviewToggle.setProps({ariaLabel: t('settings.str.stepSafetyReviewToggle')});
 patchText(stepTokenComboLabelEl,t('settings.str.stepTokenComboLabel'));
 patchText(stepTokenComboHintEl,t('settings.str.stepTokenComboHint'));
 patchAttr(stepTokenComboInput,'placeholder',t('settings.str.stepTokenComboPlaceholder'));
 patchAttr(stepTokenComboInput,'aria-label',t('settings.str.stepTokenComboLabel'));
-patchText(stepColsLabelEl,t('settings.str.stepsColsLabel'));
 syncMountSectionMeta();
 syncCliSectionMeta();
 syncHoverSectionMeta();
@@ -47051,6 +49569,9 @@ settingsStructureTab: st.settingsStructureTab,
 const nowVisible =
 slice.activeView === 'settings' && slice.settingsSubTab === 'structure';
 const enteredStructure = nowVisible && !wasStructureVisible;
+if(!nowVisible){
+closeCanvasMenu();
+}
 wasStructureVisible = nowVisible;
 if(normalizeStructureTabKey(slice.settingsStructureTab)!== activeThirdTab){
 applyActiveThirdTab(slice.settingsStructureTab);
@@ -47070,6 +49591,10 @@ syncStepsSectionMeta();
 applyActiveThirdTab(activeThirdTab);
 onCleanup(()=>{
 unsubUi();
+teardownActiveCliDrag({revert: false});
+cliSettleAnimator.clear();
+cliClickSuppressor.clear();
+canvasMenu.destroy();
 mountBridgeNotice.destroy();
 capsulePreviewWidget.destroy();
 hoverPreviewHost.destroy();
@@ -47081,23 +49606,17 @@ popoverWidthModeToggle.destroy();
 multiSessionToggle.destroy();
 contextAgentModeToggle.destroy();
 cliCapsuleToggle.destroy();
-cliSlotsList.destroy();
-topbarSlotsList.destroy();
-hoverModulesList.destroy();
 hoverMetricRowsSwitch.destroy();
 hoverMetricTextModeSwitch.destroy();
 hoverSyncOverviewToggle.destroy();
-hoverMetricsList.destroy();
 overviewMetricRowsSwitch.destroy();
 overviewMetricTextModeSwitch.destroy();
 quotaDisplayModeToggle.destroy();
-overviewModulesList.destroy();
-overviewMetricsList.destroy();
 stepTurnRailToggle.destroy();
 stepAgentBadgeToggle.destroy();
 stepSpeedColorToggle.destroy();
 stepFilterToolbarToggle.destroy();
-stepColumnsList.destroy();
+stepSafetyReviewToggle.destroy();
 mountSection.destroy();
 cliSection.destroy();
 hoverSection.destroy();
@@ -47108,11 +49627,18 @@ return{
 el: rootEl,
 refs:{
 thirdNavBar,
+canvasMenu,
 capsulePreviewWidget,
+mountAddSlot,
 mountBridgeNotice,
 hoverPreviewHost,
+hoverModuleAddSlot,
+hoverMetricOverflowStrip,
 overviewPreviewHost,
+overviewModuleAddSlot,
+overviewMetricOverflowStrip,
 stepTablePreview,
+stepColAddSlot,
 windowMountSelect,
 multiSessionToggle,
 contextAgentModeToggle,
@@ -47121,26 +49647,21 @@ cliSection,
 cliStatusGroupEl,
 cliStatusDetailEl,
 cliPreviewEl,
-cliSlotsList,
+cliAddSlot,
 cliStatusFooterEl,
 cliStatusHintEl,
 cliStatusActionBtn,
-topbarSlotsList,
-hoverModulesList,
 hoverMetricRowsSwitch,
 hoverMetricTextModeSwitch,
 hoverSyncOverviewToggle,
-hoverMetricsList,
 overviewMetricRowsSwitch,
 overviewMetricTextModeSwitch,
 quotaDisplayModeToggle,
-overviewModulesList,
-overviewMetricsList,
 stepTurnRailToggle,
 stepAgentBadgeToggle,
 stepSpeedColorToggle,
 stepFilterToolbarToggle,
-stepColumnsList,
+stepSafetyReviewToggle,
 mountSection,
 hoverSection,
 overviewSection,
@@ -48953,7 +51474,7 @@ setup({onCleanup,getProps}){
 let draftModelDisplayMode = 'short';
 let draftAutoConfigureLaunch = true;
 let draftEnableRemoteSshTelemetry = true;
-let draftEnableSafetyMonitor = false;
+let draftDetectExternalQuotaUsage = false;
 let draftExperimentalQuotaReservation = true;
 let draftDeveloperModeEnabled = false;
 let draftRiskyFeaturesEnabled = false;
@@ -49164,25 +51685,25 @@ showHostFeedback(t('settings.saveFailed'),2500);
 }
 },
 });
-const safetyMonitorLabelEl = h('span',{
+const detectExternalQuotaLabelEl = h('span',{
 className: 'settings-action-title',
-text: t('settings.oth.safetyMonitorLabel'),
+text: t('settings.oth.detectExternalQuotaLabel'),
 });
-const safetyMonitorDescEl = h('span',{
+const detectExternalQuotaDescEl = h('span',{
 className: 'settings-action-desc',
-text: t('settings.oth.safetyMonitorDesc'),
+text: t('settings.oth.detectExternalQuotaDesc'),
 });
-const safetyMonitorToggle = ToggleSwitch({
+const detectExternalQuotaToggle = ToggleSwitch({
 modelValue: 'off',
-ariaLabelKey: 'settings.oth.safetyMonitorLabel',
+ariaLabelKey: 'settings.oth.detectExternalQuotaLabel',
 preset: 'enable',
 onUpdateModelValue: async(val)=>{
 const nextEnabled = val === 'on';
-draftEnableSafetyMonitor = nextEnabled;
-safetyMonitorToggle.setProps({modelValue: nextEnabled ? 'on' : 'off'});
+draftDetectExternalQuotaUsage = nextEnabled;
+detectExternalQuotaToggle.setProps({modelValue: nextEnabled ? 'on' : 'off'});
 showHostFeedback(t('settings.saving'),0);
 try{
-await saveSettingsPatch({enableSafetyMonitor: nextEnabled});
+await saveSettingsPatch({detectExternalQuotaUsage: nextEnabled});
 showHostFeedback(t('settings.saved'),1500);
 } catch{
 if(latestSettings)renderSettings(latestSettings);
@@ -49254,7 +51775,7 @@ patchAttr(macWrapperCleanRow,'hidden',!showMacClean);
 const hostIntegrationPanel = h('section',{className: 'panel'},[
 h('div',{className: 'panel-header settings-panel-header'},[
 h('span',{className: 'panel-title'},[
-createSvgIcon('terminal',{size: 13}),
+createSvgIcon('bolt',{size: 13}),
 hostPanelTitleEl,
 ]),
 hostStatusText,
@@ -49268,8 +51789,11 @@ h('div',{className: 'settings-action-info'},[remoteSshLabelEl,remoteSshDescEl]),
 remoteSshToggle.el,
 ]),
 h('div',{className: 'settings-action-block'},[
-h('div',{className: 'settings-action-info'},[safetyMonitorLabelEl,safetyMonitorDescEl]),
-safetyMonitorToggle.el,
+h('div',{className: 'settings-action-info'},[
+detectExternalQuotaLabelEl,
+detectExternalQuotaDescEl,
+]),
+detectExternalQuotaToggle.el,
 ]),
 macWrapperCleanRow,
 ]);
@@ -50114,7 +52638,7 @@ draftAutoConfigureLaunch = normalizeClientAutoConfigureLaunch(settings.autoConfi
 draftEnableRemoteSshTelemetry = normalizeClientEnableRemoteSshTelemetry(
 settings.enableRemoteSshTelemetry
 );
-draftEnableSafetyMonitor = normalizeClientEnableSafetyMonitor(settings.enableSafetyMonitor);
+draftDetectExternalQuotaUsage = settings.detectExternalQuotaUsage === true;
 draftExperimentalQuotaReservation = normalizeClientExperimentalQuotaReservation(
 settings.experimentalQuotaReservation
 );
@@ -50147,8 +52671,8 @@ modelValue: draftAutoConfigureLaunch ? 'on' : 'off',
 remoteSshToggle.setProps({
 modelValue: draftEnableRemoteSshTelemetry ? 'on' : 'off',
 });
-safetyMonitorToggle.setProps({
-modelValue: draftEnableSafetyMonitor ? 'on' : 'off',
+detectExternalQuotaToggle.setProps({
+modelValue: draftDetectExternalQuotaUsage ? 'on' : 'off',
 });
 syncHostIntegrationRows();
 quotaReserveToggle.setProps({
@@ -50164,8 +52688,8 @@ patchText(autoLaunchLabelEl,t('settings.oth.autoLaunchLabel'));
 patchText(autoLaunchDescEl,t('settings.oth.autoLaunchDesc'));
 patchText(remoteSshLabelEl,t('settings.oth.remoteSshLabel'));
 patchText(remoteSshDescEl,t('settings.oth.remoteSshDesc'));
-patchText(safetyMonitorLabelEl,t('settings.oth.safetyMonitorLabel'));
-patchText(safetyMonitorDescEl,t('settings.oth.safetyMonitorDesc'));
+patchText(detectExternalQuotaLabelEl,t('settings.oth.detectExternalQuotaLabel'));
+patchText(detectExternalQuotaDescEl,t('settings.oth.detectExternalQuotaDesc'));
 patchText(macWrapperLabelEl,t('settings.oth.macWrapperLabel'));
 patchText(macWrapperDescEl,t('settings.oth.macWrapperDesc'));
 patchText(macWrapperRemoveBtnText,t('settings.oth.macRemoveWrapperBtn'));
@@ -50175,8 +52699,8 @@ modelValue: draftAutoConfigureLaunch ? 'on' : 'off',
 remoteSshToggle.setProps({
 modelValue: draftEnableRemoteSshTelemetry ? 'on' : 'off',
 });
-safetyMonitorToggle.setProps({
-modelValue: draftEnableSafetyMonitor ? 'on' : 'off',
+detectExternalQuotaToggle.setProps({
+modelValue: draftDetectExternalQuotaUsage ? 'on' : 'off',
 });
 syncHostIntegrationRows();
 patchText(expTitleEl,t('settings.oth.expTitle'));
@@ -50228,7 +52752,7 @@ if(resetConfirmTimer)clearTimeout(resetConfirmTimer);
 stepModelSelect.destroy();
 autoLaunchToggle.destroy();
 remoteSshToggle.destroy();
-safetyMonitorToggle.destroy();
+detectExternalQuotaToggle.destroy();
 quotaReserveToggle.destroy();
 developerModeToggle.destroy();
 riskyFeaturesToggle.destroy();
@@ -50244,7 +52768,7 @@ refs:{
 stepModelSelect,
 autoLaunchToggle,
 remoteSshToggle,
-safetyMonitorToggle,
+detectExternalQuotaToggle,
 macWrapperRemoveBtn,
 quotaReserveToggle,
 exportReserveLogBtn,
@@ -51689,12 +54213,15 @@ return true;
 
 function renderConsumptionData(slice){
 if(!slice)return;
-safetyMonitorCard.refs.update({
-enabled: slice.enableSafetyMonitor === true,
-safetyMonitor: slice.safetyMonitor || null,
-});
 const cons = slice.consumption ||{};
 const rangeInfo = cons.selectedRange ||{};
+if(slice.isRemote === true){
+safetyMonitorCard.refs.update({
+enabled: false,
+safetyMonitor: null,
+safetyRange: null,
+});
+}
 
 timeFilterSwitch.setValue(slice.range);
 patchAttr(customRangeBar,'hidden',slice.range !== 'custom');
@@ -51730,6 +54257,17 @@ if(
 ){
 return;
 }
+const dateSpan = formatDateSpanBadge(rangeInfo.startMs,rangeInfo.endMs);
+if(slice.isRemote !== true){
+safetyMonitorCard.refs.update({
+enabled: true,
+safetyMonitor: slice.safetyMonitor || null,
+safetyRange: cons.safetyRange || null,
+rangeKey: rangeInfo.key || slice.range || '',
+rangeLabel: rangeInfo.label || '',
+dateSpan,
+});
+}
 const preset =
 slice.range !== 'custom' &&
 !(slice.range === 'cycle' && activePoolFilter !== 'all')&&
@@ -51737,7 +54275,6 @@ cons.presets?.[slice.range]
 ? cons.presets[slice.range]
 : null;
 const acct = cons.account || preset?.account ||{};
-const dateSpan = formatDateSpanBadge(rangeInfo.startMs,rangeInfo.endMs);
 const cycleOptionsSig = showCyclePoolSelect
 ? cyclePoolOptions.map((o)=> `${o.value}:${o.label}:${o.meta || ''}`).join('|')
 : '';
@@ -52297,7 +54834,7 @@ st.telemetry?.settings?.showUpstreamModel
 showUpstreamModel: Boolean(st.telemetry?.settings?.showUpstreamModel),
 displayCurrency: normalizeDisplayCurrency(st.telemetry?.settings?.displayCurrency),
 fxStatus: st.telemetry?.fxStatus || null,
-enableSafetyMonitor: st.telemetry?.settings?.enableSafetyMonitor === true,
+isRemote: Boolean(st.telemetry?.endpoint?.isRemote),
 safetyMonitor: st.telemetry?.safetyMonitor || null,
 }),
 (slice)=>{
@@ -53478,6 +56015,7 @@ isMergedMultiAgents,
 showStepTurnRail: slice.showStepTurnRail === true,
 showStepAgentBadge: slice.showStepAgentBadge !== false,
 showStepSpeedColor: slice.showStepSpeedColor === true,
+showStepSafetyReview: slice.showStepSafetyReview === true,
 stepTokenComboFormat: slice.stepTokenComboFormat,
 displaySettings,
 allConversationSteps,
@@ -54058,6 +56596,7 @@ showStepTurnRail: st.telemetry?.settings?.showStepTurnRail === true,
 showStepAgentBadge: st.telemetry?.settings?.showStepAgentBadge !== false,
 showStepSpeedColor: st.telemetry?.settings?.showStepSpeedColor === true,
 showStepFilterToolbar: st.telemetry?.settings?.showStepFilterToolbar === true,
+showStepSafetyReview: st.telemetry?.settings?.showStepSafetyReview === true,
 stepTokenComboFormat: normalizeClientStepTokenComboFormat(
 st.telemetry?.settings?.stepTokenComboFormat
 ),
@@ -54418,7 +56957,7 @@ viewScrollbar,
 
 windowMountSelect: structureTab.refs.windowMountSelect,
 multiSessionToggle: structureTab.refs.multiSessionToggle,
-topbarSlotsList: structureTab.refs.topbarSlotsList,
+canvasMenu: structureTab.refs.canvasMenu,
 sessionMigrationCard: sessionsTab.refs.sessionMigrationCard,
 stepModelSelect: otherTab.refs.stepModelSelect,
 autoUpdateSelect: generalTab.refs.autoUpdateSelect,

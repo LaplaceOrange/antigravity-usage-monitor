@@ -902,12 +902,12 @@ export function applyHostI18nInPage(
             state.enqueue(m.target);
           } else if (m.type === 'childList') {
             const added = m.addedNodes || [];
+            let shouldCheckParent = m.removedNodes?.length > 0;
+            for (let j = 0; !shouldCheckParent && j < added.length; j += 1) {
+              shouldCheckParent = added[j]?.nodeType === 3;
+            }
             let enqueuedParent = false;
-            if (
-              m.target &&
-              (added.some((n) => n?.nodeType === 3) ||
-                (m.removedNodes && m.removedNodes.length > 0))
-            ) {
+            if (m.target && shouldCheckParent) {
               const kids = m.target.childNodes || [];
               for (let c = 0; c < kids.length - 1; c += 1) {
                 if (kids[c]?.nodeType === 3 && kids[c + 1]?.nodeType === 3) {

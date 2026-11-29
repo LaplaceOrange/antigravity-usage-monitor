@@ -652,7 +652,12 @@ export const SettingsGeneralTab = defineComponent({
         );
         patchClasses(updatePluginBtn, { 'btn-primary': false, 'btn-secondary': true });
       } else {
-        patchText(versionSub, t('settings.gen.latestSub', { mode: modeTag }));
+        patchText(
+          versionSub,
+          cs.lastSyncError
+            ? t('settings.gen.checkFailedMsg', { err: cs.lastSyncError })
+            : t('settings.gen.latestSub', { mode: modeTag })
+        );
         patchClasses(versionSub, { 'accent-ok': false });
         patchText(updatePluginBtnText, t('settings.gen.checkUpdateBtn'));
         patchClasses(updatePluginBtn, { 'btn-primary': false, 'btn-secondary': true });

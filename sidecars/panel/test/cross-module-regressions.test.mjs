@@ -1134,7 +1134,8 @@ test('P0 audit fixes: main/bridge-daemon import isolation, standalone lsAddr, du
     new URL('../src/views/settings/SettingsStructureTab.js', import.meta.url),
     'utf8'
   );
-  assert.match(structureTabSrc, /options:\s*getStepColumnOptions[\s\S]{0,120}?maxItems:\s*14\b/);
+  assert.match(structureTabSrc, /draftStepColumns\.length\s*<\s*14\b/);
+  assert.match(structureTabSrc, /getStepColumnOptions\(/);
 
   const cliStatusSrc = fs.readFileSync(new URL('../cli-statusline.mjs', import.meta.url), 'utf8');
   assert.match(cliStatusSrc, /\bwithReadOnlySqliteDb\b/);
@@ -1253,6 +1254,23 @@ test('P2 audit fixes: standalone sqlite/proto-wire primitives, structured liveAc
   assert.equal(protoWire.unescapePbtxtString('\\344\\275\\240\\345\\245\\275'), '你好');
   const varState = { off: 0 };
   assert.equal(protoWire.readProtoVarint(new Uint8Array([0xac, 0x02]), varState), 300n);
+  for (const [bytes, end] of [
+    [[0xac, 0x02, 0x01], 3],
+    [[0xff, 0xff, 0xff, 0xff, 0x0f], 5],
+    [[0x81, 0x80, 0x80, 0x80, 0xf0, 0xff, 0xff, 0xff, 0xff, 0x01], 10],
+    [[...Array(13).fill(0x81), 0, 0x01], 15],
+    [[0x81, 0x82, 0x83, 0x04], 3],
+  ]) {
+    const buf = Uint8Array.from(bytes);
+    const wide = { off: 0 };
+    const narrow = { off: 0 };
+    assert.equal(protoWire.readProtoUint32(buf, narrow, end), Number(BigInt.asUintN(32, protoWire.readProtoVarint(buf, wide, end))));
+    assert.equal(narrow.off, wide.off);
+  }
+  const firstTimestamp = protoWire.encodeProtoTimestamp(Date.parse('2026-11-29T08:00:00.125Z'));
+  const secondTimestamp = protoWire.encodeProtoTimestamp(Date.parse('2026-11-29T08:00:00.500Z'));
+  assert.equal(protoWire.decodeProtoTimestampSlice(firstTimestamp, { off: 0 }, firstTimestamp.length), '2026-11-29T08:00:00.125Z');
+  assert.equal(protoWire.decodeProtoTimestampSlice(secondTimestamp, { off: 0 }, secondTimestamp.length), '2026-11-29T08:00:00.5Z');
 
   // 2. Bilingual dictionary 100% key parity
   const { I18N_MESSAGES_ZH_CN } = await import('../src/i18n/zh-CN.js');
@@ -1665,6 +1683,8 @@ test('i18n static t(...) key completeness guard across all supported locales, ba
   assert.equal(formatShortMonthName(0, 'fr-FR', { stripTrailingDot: true }), 'janv');
   assert.equal(formatShortMonthName(0, 'vi-VN'), 'Th1');
   assert.equal(formatShortWeekdayName(1, 'vi-VN'), 'T2');
+  assert.equal(formatShortMonthName(0, 'ru-RU'), 'янв');
+  assert.equal(formatShortWeekdayName(1, 'ru-RU'), 'Пн');
   assert.ok(formatShortMonthName(0, 'es-ES').length > 0);
   assert.ok(formatShortWeekdayName(1, 'es-ES').length > 0);
 
@@ -1677,6 +1697,7 @@ test('i18n static t(...) key completeness guard across all supported locales, ba
   assert.equal(resolveLocaleFromLanguageTag('de-AT'), 'de-DE');
   assert.equal(resolveLocaleFromLanguageTag('fr-CA'), 'fr-FR');
   assert.equal(resolveLocaleFromLanguageTag('vi'), 'vi-VN');
+  assert.equal(resolveLocaleFromLanguageTag('ru'), 'ru-RU');
 
   const missingKeys = [];
   for (const filePath of walkJs(srcRoot)) {

@@ -856,7 +856,12 @@ function qrDetectStaleFiveHRateDeadlock(
   return observedNet5hRate >= r5 * 2.2;
 }
 
-function qrBuildPoolRateEstimate(st5h, stWk, nowMs = Date.now(), { out5h = null, outWk = null } = {}) {
+function qrBuildPoolRateEstimate(
+  st5h,
+  stWk,
+  nowMs = Date.now(),
+  { out5h = null, outWk = null, detectExternalUsage = true } = {}
+) {
   const resolved5h = qrResolveBucketDisplayRate(st5h, '5h');
   const resolvedWk = qrResolveBucketDisplayRate(stWk, 'weekly');
   let raw5hPool = resolved5h ? resolved5h.rate : null;
@@ -943,7 +948,9 @@ function qrBuildPoolRateEstimate(st5h, stWk, nowMs = Date.now(), { out5h = null,
     delete m._rawRw;
   }
 
-  const extDetected = Boolean(st5h?.hasExternalUsage || stWk?.hasExternalUsage);
+  const extDetected = Boolean(
+    detectExternalUsage && (st5h?.hasExternalUsage || stWk?.hasExternalUsage)
+  );
   const lastExtAtMs = Math.max(
     Number(st5h?.lastExternalUsageAtMs) || 0,
     Number(stWk?.lastExternalUsageAtMs) || 0
@@ -1392,6 +1399,40 @@ function qrComputeModelUncertainty(st, safeCost, safeModelCosts) {
   return { uncalibratedCostShare, modelUncertPct };
 }
 
+function qrClearBucketExternalUsage(st) {
+  if (!st || typeof st !== 'object') return false;
+  let mutated = false;
+  if (st.hasExternalUsage) {
+    st.hasExternalUsage = false;
+    mutated = true;
+  }
+  if ((Number(st.externalUsedPct) || 0) !== 0) {
+    st.externalUsedPct = 0;
+    mutated = true;
+  }
+  if ((Number(st.lastExternalUsageAtMs) || 0) !== 0) {
+    st.lastExternalUsageAtMs = 0;
+    mutated = true;
+  }
+  if ((Number(st.externalEvents) || 0) !== 0) {
+    st.externalEvents = 0;
+    mutated = true;
+  }
+  if ((Number(st.idleUnexplainedAccumPct) || 0) !== 0) {
+    st.idleUnexplainedAccumPct = 0;
+    mutated = true;
+  }
+  if (Array.isArray(st.activeLeases)) {
+    for (let i = 0; i < st.activeLeases.length; i += 1) {
+      if (st.activeLeases[i]?.tentative) {
+        st.activeLeases[i].tentative = false;
+        mutated = true;
+      }
+    }
+  }
+  return mutated;
+}
+
 function qrReconcileExternalUsageBound(
   st,
   safeUsed,
@@ -1405,6 +1446,7 @@ function qrReconcileExternalUsageBound(
     peerHasExternalUsage = false,
     observedCycleSafetyPct = 0,
     observedSafetyLatestMs = 0,
+    detectExternalUsage = true,
   } = {}
 ) {
   if (!st) return false;
@@ -1461,6 +1503,13 @@ function qrReconcileExternalUsageBound(
       }
       mutated = true;
     }
+  }
+
+  if (!detectExternalUsage) {
+    if (qrClearBucketExternalUsage(st)) {
+      mutated = true;
+    }
+    return mutated;
   }
 
   const curExtPct = Number(st.externalUsedPct) || 0;
@@ -1930,6 +1979,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
     localScanIncomplete = false,
     suppressIdleExternal = false,
     forceExternalJump = false,
+    detectExternalUsage = true,
     peerLastExternalUsageAtMs = 0,
     peerHasExternalUsage = false,
     unmatchedHeavySafety = null,
@@ -1947,6 +1997,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
       };
     }
     ensureHydrated();
+    const allowExternal = detectExternalUsage !== false;
     const safeUsed = qrClamp(Number(officialUsedPct), 0, 100);
     const safeCost = Math.max(0, Number(cycleCostUsd) || 0);
     const safeCalls = Math.max(0, Math.floor(Number(cycleCalls) || 0));
@@ -1962,6 +2013,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
     const logPool = poolKey || parsedParts[2] || '';
     const logWin = win || parsedParts[3] || '';
     const st = getOrCreateBucket(bucketKey);
+    const clearedDisabledExternal = !allowExternal && qrClearBucketExternalUsage(st);
 
     const recordLog = (event, fields = {}) => {
       appendEventLog(
@@ -2011,6 +2063,9 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
       st.lastUnpricedCalls = safeUnpriced;
       if (isIdleZeroDrift) {
         qrRefreshBucketDensities(st, safeCost, safePricedTokens, safeModelCosts, safeModelTokens);
+        if (clearedDisabledExternal) {
+          persistIfNeeded('normal', nowMs);
+        }
         return qrFormatOutput(st, safeUsed);
       }
       if (st.usdPerMTok !== null && Number.isFinite(st.usdPerMTok)) {
@@ -2035,6 +2090,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
       st.lastSafetyReviewAtMs = 0;
       st.lastAttributedSafetyEventMs = 0;
       const isResetBaselineExternal =
+        allowExternal &&
         !localScanIncomplete &&
         !hasRunningLocalSession &&
         safeCalls === 0 &&
@@ -2055,6 +2111,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         peerHasExternalUsage,
         observedCycleSafetyPct,
         observedSafetyLatestMs,
+        detectExternalUsage: allowExternal,
       });
       qrRefreshBucketDensities(st, safeCost, safePricedTokens, safeModelCosts, safeModelTokens);
       qrUpdateSlopeSamples(
@@ -2081,6 +2138,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
       st.lastUnpricedCalls = safeUnpriced;
       st.idleUnexplainedAccumPct = 0;
       if (
+        allowExternal &&
         !localScanIncomplete &&
         !hasRunningLocalSession &&
         safeCalls === 0 &&
@@ -2099,6 +2157,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         qrReconcileExternalUsageBound(st, safeUsed, safeCost, safeModelCosts, nowMs, {
           observedCycleSafetyPct,
           observedSafetyLatestMs,
+          detectExternalUsage: allowExternal,
         });
       } else if (
         !st.hasExternalUsage &&
@@ -2144,7 +2203,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
       qrRefreshBucketDensities(st, safeCost, safePricedTokens, safeModelCosts, safeModelTokens);
       const cachePrune = qrPruneExpiredLeases(st, nowMs);
       const cacheTentativeExtPct =
-        cachePrune.expiredTentativePct > 0
+        allowExternal && cachePrune.expiredTentativePct > 0
           ? qrReconcileExpiredTentativeLeases(st, {
               expiredTentativePct: cachePrune.expiredTentativePct,
               latestTentativeCreatedAtMs: cachePrune.latestTentativeCreatedAtMs,
@@ -2169,6 +2228,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
           peerHasExternalUsage,
           observedCycleSafetyPct,
           observedSafetyLatestMs,
+          detectExternalUsage: allowExternal,
         }
       );
       const out = qrFormatOutput(st, safeUsed);
@@ -2190,6 +2250,15 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
           st.lastUnpricedCalls
         );
         persistIfNeeded('external_usage', nowMs);
+      } else if (clearedDisabledExternal) {
+        qrResetSlopeAnchor(
+          st,
+          qrComputeNetLocalUsedPct(st, safeUsed),
+          st.lastCycleCostUsd,
+          st.lastCycleCalls,
+          st.lastUnpricedCalls
+        );
+        persistIfNeeded('normal', nowMs);
       } else if (prevDensity === null && st.usdPerMTok !== null) {
         persistIfNeeded('normal', nowMs);
       }
@@ -2258,6 +2327,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
     const peerExternalTs = Number(peerLastExternalUsageAtMs) || 0;
     const latestExternalTs = Math.max(Number(st.lastExternalUsageAtMs) || 0, peerExternalTs);
     const externalActiveRecently =
+      allowExternal &&
       latestExternalTs > 0 &&
       nowMs >= latestExternalTs &&
       nowMs - latestExternalTs <= QR_EXTERNAL_ACTIVE_WINDOW_MS;
@@ -2265,6 +2335,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
     let skipSlopeUpdate = false;
 
     const recordExternalDelta = (pct) => {
+      if (!allowExternal) return;
       st.hasExternalUsage = true;
       st.lastExternalUsageAtMs = nowMs;
       st.externalUsedPct = Math.min(
@@ -2390,8 +2461,8 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
               safeCost > 0 &&
               reboundCycleInfo.unexplainedPct <= reboundCycleInfo.localCoverTolerance
           );
-          if (!hasLocalPoolActivity || forceExternalJump) {
-            if (!localScanIncomplete && !reboundExplainedByLocal) {
+          if (!hasLocalPoolActivity || (allowExternal && forceExternalJump)) {
+            if (allowExternal && !localScanIncomplete && !reboundExplainedByLocal) {
               recordExternalDelta(excessAboveHighWater);
               eventKind = 'external_usage';
             } else {
@@ -2465,7 +2536,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         cycleInfo.isCalibrated && safeCost > 0 && cycleInfo.unexplainedPct <= cycleInfo.localCoverTolerance
       );
       const isPostRefundReplicaBounce =
-        !forceExternalJump &&
+        !(allowExternal && forceExternalJump) &&
         !hasLocalPoolActivity &&
         st.lastRefundAtMs > 0 &&
         nowMs >= st.lastRefundAtMs &&
@@ -2480,6 +2551,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
       let idleExternalAmt = deltaOfficial;
       let isBufferedIdleNoise = false;
       if (
+        allowExternal &&
         !localScanIncomplete &&
         !suppressIdleExternal &&
         !isPostRefundReplicaBounce &&
@@ -2505,9 +2577,11 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         }
       }
       const allowForceExternal = Boolean(
-        forceExternalJump && !localScanIncomplete && !isExplainedByLocalCycle
+        allowExternal && forceExternalJump && !localScanIncomplete && !isExplainedByLocalCycle
       );
       let safetyReviewMatchedFully = false;
+      // 后续外部用量与冷启动预留须扣除本次安全审查已认领涨幅，避免重复记账
+      let safetyAttributedThisTickPct = 0;
       const unmatchedSafetyCount = Number(unmatchedHeavySafety?.count) || 0;
       if (
         !isPostRefundReplicaBounce &&
@@ -2551,6 +2625,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
             st.idleUnexplainedAccumPct = 0;
             skipSlopeUpdate = true;
             excessPct -= attributedSafetyPct;
+            safetyAttributedThisTickPct = attributedSafetyPct;
             const remExcess = rawSafetyExcess - attributedSafetyPct;
             safetyReviewMatchedFully =
               rate !== null
@@ -2560,9 +2635,10 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         }
       }
       const detectedWithRate = rate !== null && excessPct >= QR_MIN_JUMP_EXCESS_PCT;
+      const coldStartDeltaPct = Math.max(0, deltaOfficial - safetyAttributedThisTickPct);
       const detectedColdStart =
         rate === null &&
-        deltaOfficial >= QR_COLD_START_JUMP_PCT &&
+        coldStartDeltaPct >= QR_COLD_START_JUMP_PCT &&
         effectiveDeltaCost <= QR_COLD_START_MAX_COST_USD;
       const shortfall = expectedDeltaPct - deltaOfficial;
       const isSignificantShortfall =
@@ -2577,16 +2653,22 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         eventKind = 'safety_review';
       } else if (allowForceExternal || isIdleExternalUsage) {
         const extAmt =
-          allowForceExternal && excessPct > 0 ? excessPct : idleExternalAmt;
+          allowForceExternal && excessPct > 0
+            ? excessPct
+            : Math.max(0, idleExternalAmt - safetyAttributedThisTickPct);
         recordExternalDelta(extAmt);
         eventKind = 'external_usage';
       } else if (
         !hasLocalPoolActivity &&
-        (isBufferedIdleNoise || isExplainedByLocalCycle || localScanIncomplete || suppressIdleExternal)
+        (!allowExternal ||
+          isBufferedIdleNoise ||
+          isExplainedByLocalCycle ||
+          localScanIncomplete ||
+          suppressIdleExternal)
       ) {
         eventKind = 'idle';
       } else if (detectedWithRate || detectedColdStart) {
-        const leaseRemaining = detectedWithRate ? excessPct : deltaOfficial;
+        const leaseRemaining = detectedWithRate ? excessPct : coldStartDeltaPct;
         const isTentative = externalActiveRecently || (st.hasExternalUsage && rate === null);
         st.activeLeases.push({
           amountPct: leaseRemaining,
@@ -2650,6 +2732,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
                 Math.max(0, Number(effectiveLocalExp) || 0) * QR_LEASE_REJECT_SURPLUS_RATIO
               );
               const hasRealUnexplainedSurplus =
+                allowExternal &&
                 !localScanIncomplete &&
                 safeUnpriced === 0 &&
                 st.ratePctPerUsd !== null &&
@@ -2842,7 +2925,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
     const pruneRes = qrPruneExpiredLeases(st, nowMs);
     const prunedExpiredLeases = pruneRes.prunedCount > 0;
     const tentativeAttributedPct =
-      pruneRes.expiredTentativePct > 0
+      allowExternal && pruneRes.expiredTentativePct > 0
         ? qrReconcileExpiredTentativeLeases(st, {
             expiredTentativePct: pruneRes.expiredTentativePct,
             latestTentativeCreatedAtMs: pruneRes.latestTentativeCreatedAtMs,
@@ -2875,6 +2958,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         peerHasExternalUsage,
         observedCycleSafetyPct,
         observedSafetyLatestMs,
+        detectExternalUsage: allowExternal,
       }
     );
     const netLocalUsed = qrComputeNetLocalUsedPct(st, safeUsed);
@@ -2895,6 +2979,8 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
       });
     } else if (extReconciled) {
       persistIfNeeded('external_usage', nowMs);
+    } else if (clearedDisabledExternal) {
+      persistIfNeeded('normal', nowMs);
     } else if (prevDensity === null && st.usdPerMTok !== null) {
       persistIfNeeded('normal', nowMs);
     }
@@ -2911,11 +2997,13 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
     hasUnknownRunningPool = false,
     localScanIncomplete = false,
     safetyMonitor = null,
+    detectExternalUsage = true,
     quotaFetchedAtMs = 0,
     nowMs = Date.now(),
   } = {}) {
     if (!(quotaPoolsMap instanceof Map) || quotaPoolsMap.size === 0) return;
     ensureHydrated();
+    const allowExternal = detectExternalUsage !== false;
     const normalizedAccountScope = String(accountScope || '').trim().toLowerCase();
     const normalizedPlanTier = qrNormalizePlanTier(planTier);
     const scopePrefix = `${String(endpointId || 'local')}::${normalizedAccountScope}`;
@@ -3072,10 +3160,11 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
           );
         }
 
-        const peerExtTs5h = Number(prevWkSt?.lastExternalUsageAtMs) || 0;
-        const peerExtTsWk = Number(prev5hSt?.lastExternalUsageAtMs) || 0;
+        const peerExtTs5h = allowExternal ? Number(prevWkSt?.lastExternalUsageAtMs) || 0 : 0;
+        const peerExtTsWk = allowExternal ? Number(prev5hSt?.lastExternalUsageAtMs) || 0 : 0;
         const latestPoolExtTs = Math.max(peerExtTs5h, peerExtTsWk);
         const poolExternalActiveRecently =
+          allowExternal &&
           latestPoolExtTs > 0 &&
           nowMs >= latestPoolExtTs &&
           nowMs - latestPoolExtTs <= QR_EXTERNAL_ACTIVE_WINDOW_MS;
@@ -3085,7 +3174,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         const suppressProportionalForSafety =
           isSafetyPool && (unmatchedHeavy5h.count > 0 || unmatchedHeavyWk.count > 0);
         const isProportionalExternal =
-          !suppressProportionalForSafety && used5hExact !== null && usedWkExact !== null
+          allowExternal && !suppressProportionalForSafety && used5hExact !== null && usedWkExact !== null
             ? qrDetectProportionalExternalJump(
                 prev5hSt,
                 prevWkSt,
@@ -3158,8 +3247,9 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
                 localScanIncomplete,
                 suppressIdleExternal: isFiveHOnlyServerLease,
                 forceExternalJump: isProportionalExternal,
+                detectExternalUsage: allowExternal,
                 peerLastExternalUsageAtMs: peerExtTs5h,
-                peerHasExternalUsage: Boolean(prevWkSt?.hasExternalUsage),
+                peerHasExternalUsage: Boolean(allowExternal && prevWkSt?.hasExternalUsage),
                 unmatchedHeavySafety: unmatchedHeavy5h,
                 observedCycleSafetyPct: obsSafety5h.estPct,
                 observedSafetyLatestMs: obsSafety5h.latestEventMs,
@@ -3174,10 +3264,9 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
               };
 
         const updated5hSt = used5hExact !== null ? buckets.get(key5h) || null : null;
-        const updated5hExtTs = Math.max(
-          peerExtTsWk,
-          Number(updated5hSt?.lastExternalUsageAtMs) || 0
-        );
+        const updated5hExtTs = allowExternal
+          ? Math.max(peerExtTsWk, Number(updated5hSt?.lastExternalUsageAtMs) || 0)
+          : 0;
 
         const resWk =
           usedWkExact !== null
@@ -3200,8 +3289,9 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
                 hasRunningLocalSession,
                 localScanIncomplete,
                 forceExternalJump: isProportionalExternal,
+                detectExternalUsage: allowExternal,
                 peerLastExternalUsageAtMs: updated5hExtTs,
-                peerHasExternalUsage: Boolean(updated5hSt?.hasExternalUsage),
+                peerHasExternalUsage: Boolean(allowExternal && updated5hSt?.hasExternalUsage),
                 unmatchedHeavySafety: unmatchedHeavyWk,
                 observedCycleSafetyPct: obsSafetyWk.estPct,
                 observedSafetyLatestMs: obsSafetyWk.latestEventMs,
@@ -3223,6 +3313,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
           if (stWkNow) stWkNow.planTier = qrMergeCompatiblePlanTier(stWkNow.planTier, normalizedPlanTier);
         }
         if (
+          allowExternal &&
           st5hNow &&
           stWkNow &&
           !localScanIncomplete &&
@@ -3252,6 +3343,7 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
               peerHasExternalUsage: Boolean(stWkNow?.hasExternalUsage),
               observedCycleSafetyPct: obsSafety5h.estPct,
               observedSafetyLatestMs: obsSafety5h.latestEventMs,
+              detectExternalUsage: allowExternal,
             }
           );
           res5h = qrFormatOutput(st5hNow, used5hExact);
@@ -3261,16 +3353,17 @@ export function createQuotaReservationTracker({ loadState = null, saveState = nu
         poolObj.reservedPct = res5h.reservedPct;
         poolObj.reservedLeaseCount = res5h.reservedLeaseCount;
         poolObj.reservedExpiresAtMs = res5h.reservedExpiresAtMs;
-        poolObj.externalUsedPct = res5h.externalUsedPct;
+        poolObj.externalUsedPct = allowExternal ? res5h.externalUsedPct : 0;
         poolObj.safetyReviewUsedPct = res5h.safetyReviewUsedPct;
         poolObj.weeklyReservedPct = resWk.reservedPct;
         poolObj.weeklyReservedLeaseCount = resWk.reservedLeaseCount;
         poolObj.weeklyReservedExpiresAtMs = resWk.reservedExpiresAtMs;
-        poolObj.weeklyExternalUsedPct = resWk.externalUsedPct;
+        poolObj.weeklyExternalUsedPct = allowExternal ? resWk.externalUsedPct : 0;
         poolObj.weeklySafetyReviewUsedPct = resWk.safetyReviewUsedPct;
         poolObj.rateEstimate = qrBuildPoolRateEstimate(st5hNow, stWkNow, nowMs, {
           out5h: res5h,
           outWk: resWk,
+          detectExternalUsage: allowExternal,
         });
       }
     } finally {

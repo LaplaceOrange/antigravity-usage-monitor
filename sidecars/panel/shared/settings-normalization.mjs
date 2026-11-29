@@ -44,6 +44,11 @@ export const SUPPORTED_LOCALE_ENTRIES = Object.freeze([
     nativeName: 'Tiếng Việt',
     prefixes: Object.freeze(['vi']),
   }),
+  Object.freeze({
+    locale: 'ru-RU',
+    nativeName: 'Русский',
+    prefixes: Object.freeze(['ru']),
+  }),
 ]);
 
 export const SUPPORTED_LOCALES = Object.freeze(
@@ -1359,25 +1364,6 @@ export function normalizeEnableRemoteSshTelemetry(val) {
     if (lower === 'false' || lower === '0' || lower === 'off') return false;
     if (lower === 'true' || lower === '1' || lower === 'on') return true;
     return true;
-  }
-  return Boolean(val);
-}
-
-export const DEFAULT_ENABLE_SAFETY_MONITOR = false;
-
-/**
- * 归一化后台安全审查日志监测开关（默认 `false`，开启后只读增量扫描本机 Desktop / CLI 日志并辅助配额归因）。
- *
- * @param {unknown} val
- * @returns {boolean}
- */
-export function normalizeEnableSafetyMonitor(val) {
-  if (val === undefined || val === null || val === '') return DEFAULT_ENABLE_SAFETY_MONITOR;
-  if (typeof val === 'string') {
-    const lower = val.trim().toLowerCase();
-    if (lower === 'false' || lower === '0' || lower === 'off') return false;
-    if (lower === 'true' || lower === '1' || lower === 'on') return true;
-    return DEFAULT_ENABLE_SAFETY_MONITOR;
   }
   return Boolean(val);
 }
