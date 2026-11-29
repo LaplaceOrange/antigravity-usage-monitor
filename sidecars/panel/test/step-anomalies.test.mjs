@@ -4,8 +4,9 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { readLocalSqliteTrajectory } from '../backend/cli-sqlite-reader.mjs';
-import { classifyStepAnomalyError, extractModelSteps } from '../trajectory-metrics.mjs';
+import { classifyStepAnomalyError, extractModelSteps, extractTrajectoryMetrics } from '../trajectory-metrics.mjs';
 import { buildScopedModelBreakdown } from '../backend/usage-aggregator.mjs';
+import { backendHarness } from './backend-harness.mjs';
 import { createMockDom } from './mock-dom.mjs';
 import { i18nStore, setI18nLanguage } from '../src/i18n/index.js';
 import {
@@ -28,6 +29,50 @@ import {
 import { StepsDetailView } from '../src/views/StepsDetailView.js';
 import { telemetryStore } from '../src/store/telemetryStore.js';
 import { uiStore } from '../src/store/uiStore.js';
+
+test('turns that fail before the first model step retain errors without adding a call', () => {
+  const user = (text) => ({ type: 'USER_INPUT', userInput: { userResponse: text } });
+  const model = { type: 'PLANNER_RESPONSE', metadata: { modelUsage: { inputTokens: 15 } } };
+  const error = { type: 'ERROR_MESSAGE', errorMessage: { error: { shortError: 'unexpected EOF' }, shouldShowUser: true } };
+  const trajectory = [user('first'), model, user('second'), error];
+  const failed = extractTrajectoryMetrics(trajectory);
+  assert.equal(failed.steps.length, 1);
+  assert.equal(failed.steps[0].anomaly, undefined);
+  assert.deepEqual(failed.turnAnomalies, [{
+    turnIndex: 2, count: 1, kinds: { disconnect: 1 }, primaryKind: 'disconnect', severity: 'danger',
+  }]);
+  assert.deepEqual(extractTrajectoryMetrics([user('first'), error]).steps, []);
+
+  const sameTurnRetry = extractTrajectoryMetrics([...trajectory, model]);
+  assert.equal(sameTurnRetry.steps[1].anomaly.count, 1);
+  assert.deepEqual(sameTurnRetry.turnAnomalies, []);
+
+  const newTurn = extractTrajectoryMetrics([...trajectory, user('third'), model]);
+  assert.deepEqual(newTurn.turnAnomalies, failed.turnAnomalies);
+  assert.deepEqual(newTurn.steps.map((s) => [s.turnIndex, s.anomaly]), [[1, undefined], [3, undefined]]);
+});
+
+test('scanner, ledger and CLI snapshot expose an error-only turn with zero model calls', async () => {
+  const rawSteps = [
+    { type: 'USER_INPUT', userInput: { userResponse: 'hello' } },
+    { type: 'ERROR_MESSAGE', errorMessage: { error: { shortError: 'HTTP 429' }, shouldShowUser: true } },
+  ];
+  const h = backendHarness({
+    summaries: { test: { stepCount: 2 } },
+    trajectories: { test: { trajectory: { steps: rawSteps } } },
+  });
+  const payload = await h.buildTelemetryPayloadInternal('test');
+  assert.equal(payload.activeConversation.stepCount, 0);
+  assert.equal(payload.activeConversation.recentSteps.length, 0);
+  assert.equal(payload.activeConversation.modelBreakdown.length, 0);
+  const turns = payload.activeConversation.agents.find((a) => a.isMain).turnAnomalies;
+  assert.equal(turns[0].turnIndex, 1);
+  assert.equal(turns[0].kinds.rate_limit, 1);
+  assert.equal(h.getCachedTrajectory('test').turnAnomalies[0].count, 1);
+  const snapshot = h.buildCliStatusSnapshot(payload).activeConversation;
+  assert.equal(snapshot.sessionAnomalyCount, 1);
+  assert.equal(snapshot.latestAnomaly.primaryKind, 'rate_limit');
+});
 
 function encodeVarint(val) {
   let v = BigInt(val);
@@ -785,12 +830,17 @@ test('StepsDetailView total summary cards, session anomaly strip, click-to-filte
         },
         activeConversation: {
           cascadeId: 'cid-summary-test',
+          agents: [{ agentId: 'main', isMain: true, turnAnomalies: [{ turnIndex: 3, count: 1, kinds: { disconnect: 1 } }] }],
           recentSteps,
           modelBreakdown,
         },
       },
     });
     await Promise.resolve();
+
+    const turnErrors = view.el.querySelector('.turn-errors');
+    assert.equal(turnErrors.hasAttribute('hidden'), false);
+    assert.match(turnErrors.textContent, /模型步骤开始前的异常（1 次）.*第 3 轮.*连接中断/s);
 
     // Session-level anomaly strip is visible with timeout tag
     const stripEl = view.refs.modelsAnomalyStripEl;

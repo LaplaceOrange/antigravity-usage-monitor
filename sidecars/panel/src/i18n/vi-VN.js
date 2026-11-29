@@ -475,6 +475,8 @@ export const I18N_MESSAGES_VI_VN = Object.freeze({
   'steps.anomalyModelSub': '{steps} bước bị ảnh hưởng',
   'steps.anomalyModelKindRow': '{kind}: {count}',
   'steps.anomalyModelClickHint': 'Bấm để lọc các bước bất thường',
+  'steps.beforeModelErrors': 'Lỗi trước bước mô hình đầu tiên ({count})',
+  'steps.errorTurn': 'Lượt {turn}',
   'steps.anomalySummaryMeta': '{count} lần thử lại/lỗi ({steps} bước)',
   'steps.anomalyFilterLabel': 'Chỉ bất thường ({count})',
   'steps.anomalyFilterAll': 'Hiện tất cả bước',

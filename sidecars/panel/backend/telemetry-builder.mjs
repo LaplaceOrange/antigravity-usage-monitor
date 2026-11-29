@@ -17,6 +17,7 @@ import {
   parseIsoMs,
   parseSwarmWorkerRole,
   speedMetric,
+  summarizeSessionAnomalies,
   summarizeSpeed,
   summarizeTtft,
 } from '../trajectory-metrics.mjs';
@@ -1185,6 +1186,7 @@ function buildActiveConversationAssembly({
     activeConvSummary?.liveActivity?.startedAtMs || 0,
     taskStepsMetaSig(activeConvSummary?.liveActivity?.taskSteps),
     activeEntry?.lastKnownStaticContext || null,
+    activeEntry?.turnAnomalies,
     subagentSummaries.map((subSum, idx) => {
       const subEntry = subEntries[idx];
       const subSpec = subSum.subagentSpec || subEntry?.subagentSpec || null;
@@ -1203,6 +1205,7 @@ function buildActiveConversationAssembly({
         subSum.liveActivity?.startedAtMs || 0,
         taskStepsMetaSig(subSum.liveActivity?.taskSteps),
         subEntry?.lastKnownStaticContext || null,
+        subEntry?.turnAnomalies,
         subSpec?.role || '',
         subSpec?.typeName || '',
       ];
@@ -1274,6 +1277,7 @@ function buildActiveConversationAssembly({
   } = mainUnit.enrichedRes;
   const { latestCacheHitPct, sessionCacheHitPct, context } = mainUnit.ctxRes;
   const mainAgentTelemetry = mainUnit.telemetryUnit;
+  if (activeEntry?.turnAnomalies?.length) mainAgentTelemetry.turnAnomalies = activeEntry.turnAnomalies;
   const mainModelBreakdown = mainAgentTelemetry.modelBreakdown;
 
   const activeFamilyCascadeIds = new Set(activeCascadeId ? [activeCascadeId.toLowerCase()] : []);
@@ -1350,6 +1354,7 @@ function buildActiveConversationAssembly({
     totalFamilyOutputTokens += subUnit.enrichedRes.sessionOutputTokens;
     subAgentTelemetries.push({
       ...subUnit.telemetryUnit,
+      ...(subEntry?.turnAnomalies?.length ? { turnAnomalies: subEntry.turnAnomalies } : {}),
       recentSteps: clonedSubSteps.slice().reverse(),
     });
   }
@@ -2743,15 +2748,16 @@ function resolveValidFastSnapshot(endpoint = null) {
 }
 
 function entryNeedsLazyTelemetryUpgrade(entry) {
-  if (!entry || entry.archived || !Array.isArray(entry.steps) || entry.steps.length === 0) {
-    return false;
+  if (!entry || entry.archived || !Array.isArray(entry.steps)) return false;
+  if (entry.steps.length === 0) {
+    return Number(entry.rawStepCount) > 0 && Number(entry.anomalyTelemetry || 0) < 2;
   }
   const grpVer = Number(entry.contextGroupsTelemetry || 0);
   const needsUndoCtxUpgrade =
     grpVer < 2 || (grpVer === 2 && !entry.steps.some((st) => Boolean(st?.contextBreakdown)));
   return (
     !entry.turnRailTelemetry ||
-    !entry.anomalyTelemetry ||
+    Number(entry.anomalyTelemetry || 0) < 2 ||
     needsUndoCtxUpgrade
   );
 }
@@ -3135,23 +3141,10 @@ export function buildCliStatusSnapshot(finalPayload, updatedAtMs = Date.now()) {
     ? finalPayload.runningConversations
     : [];
   const activeSteps = Array.isArray(ac.recentSteps) ? ac.recentSteps : [];
-  let sessionAnomalyCount = 0;
-  let latestAnomaly = null;
-  for (let i = 0; i < activeSteps.length; i += 1) {
-    const a = activeSteps[i]?.anomaly;
-    if (a && Number(a.count) > 0) {
-      sessionAnomalyCount += Number(a.count);
-    }
-  }
-  const lastStepAnomaly = activeSteps.length > 0 ? activeSteps[activeSteps.length - 1]?.anomaly : null;
-  if (lastStepAnomaly && Number(lastStepAnomaly.count) > 0) {
-    latestAnomaly = {
-      primaryKind: String(lastStepAnomaly.primaryKind || 'error'),
-      count: Number(lastStepAnomaly.count),
-      severity: lastStepAnomaly.severity === 'danger' ? 'danger' : 'warn',
-      totalDelaySec: Number(lastStepAnomaly.totalDelaySec || 0),
-    };
-  }
+  const turnAnomalies = ac.agents?.find((agent) => agent.isMain)?.turnAnomalies || [];
+  const { latestAnomaly, sessionAnomalyCount } = summarizeSessionAnomalies(
+    activeSteps, turnAnomalies, activeSteps[0]
+  );
 
   const waitingCascadeIds = runningList
     .filter(

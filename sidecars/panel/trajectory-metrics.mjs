@@ -643,17 +643,19 @@ export function classifyStepAnomalyError(
   ) {
     return 'timeout';
   }
+  const isTransportDisconnect =
+    /wsarecv|wsasend|forcibly closed|connection reset|broken pipe|ECONNRESET|unexpected EOF|:\s*EOF\b|The stream was interrupted|no such host|dial tcp|tls:|bad record MAC/i.test(
+      s
+    );
+  // gRPC/Connect 的传输层失败同样带 `unavailable:` 前缀：仅当不含断连特征时才把 UNAVAILABLE 视为容量不足
   if (
     errorCode === 503 ||
-    /\b503\b|UNAVAILABLE|No capacity available|overloaded|high demand/i.test(s)
+    /\b503\b|No capacity available|overloaded|high demand/i.test(s) ||
+    (/UNAVAILABLE/i.test(s) && !isTransportDisconnect)
   ) {
     return 'capacity';
   }
-  if (
-    /wsarecv|wsasend|forcibly closed|connection reset|broken pipe|ECONNRESET|unexpected EOF|:\s*EOF\b|The stream was interrupted|no such host|dial tcp|tls:|bad record MAC/i.test(
-      s
-    )
-  ) {
+  if (isTransportDisconnect) {
     return 'disconnect';
   }
   if (/safety filter|content safety|sensitive words/i.test(s)) {
@@ -989,6 +991,11 @@ export function estimateImageGenStepUsage(step, hasGeneratedResult = true) {
 }
 
 export function extractModelSteps(rawSteps = [], generatorMetadata = [], initialState = null) {
+  return extractTrajectoryMetrics(rawSteps, generatorMetadata, initialState).steps;
+}
+
+export function extractTrajectoryMetrics(rawSteps = [], generatorMetadata = [], initialState = null) {
+  const turnAnomalies = [];
   const genByStep = new Map();
   const orchestratorExecModels = new Set(
     Array.isArray(initialState?.orchestratorExecModels) ? initialState.orchestratorExecModels : []
@@ -1246,17 +1253,28 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
     targetStep.anomalySig = `${primaryKind}:${mergedCount}:${mergedSeverity}:${mergedDelay}:${kindSig}`;
   };
 
+  function finishPendingErrors() {
+    if (!pendingErrorSteps.length) return;
+    if (hasUnconsumedTurn) {
+      const record = buildStepAnomalyRecord(null, null, null, pendingErrorSteps);
+      if (record) {
+        turnCounter += 1;
+        const { count, kinds, primaryKind, severity } = record.anomaly;
+        turnAnomalies.push({ turnIndex: turnCounter, count, kinds, primaryKind, severity });
+        hasUnconsumedTurn = false;
+      }
+    } else {
+      const last = result.at(-1);
+      if (last && last.turnIndex === activeTurnIndex) mergeTrailingErrorsIntoStep(last, pendingErrorSteps);
+    }
+    pendingErrorSteps = [];
+  }
+
   rawSteps.forEach((s, index) => {
     const isHumanBoundary = isUserTurnBoundary(s);
     const isWakeupBoundary = !isHumanBoundary && isSystemWakeupBoundary(s);
     if (isHumanBoundary || isWakeupBoundary) {
-      if (pendingErrorSteps.length > 0 && result.length > 0) {
-        const lastPrev = result[result.length - 1];
-        if (lastPrev.turnIndex === activeTurnIndex) {
-          mergeTrailingErrorsIntoStep(lastPrev, pendingErrorSteps);
-        }
-      }
-      pendingErrorSteps = [];
+      finishPendingErrors();
       const { cleanText, legacyPrompt, hasMedia, isDoorbellOnly = false } = isHumanBoundary
         ? extractUserTurnInfo(s)
         : extractSystemWakeupInfo(s);
@@ -1606,12 +1624,7 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
     });
   });
 
-  if (pendingErrorSteps.length > 0 && result.length > 0) {
-    const lastStep = result[result.length - 1];
-    if (lastStep.turnIndex === activeTurnIndex) {
-      mergeTrailingErrorsIntoStep(lastStep, pendingErrorSteps);
-    }
-  }
+  finishPendingErrors();
 
   // 末尾步骤上下文回填：
   // 1. 末尾为普通步骤且缺少 contextBreakdown 时，只要最近有效 generatorMetadata 未跨过压缩边界即可补齐
@@ -1671,10 +1684,27 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
     }
   }
 
-  if (initialState?.lastExplicitDonorStep && result.length > 0) {
-    return inferCompactionStepModels([initialState.lastExplicitDonorStep, ...result]).slice(1);
-  }
-  return inferCompactionStepModels(result);
+  const steps = initialState?.lastExplicitDonorStep && result.length > 0
+    ? inferCompactionStepModels([initialState.lastExplicitDonorStep, ...result]).slice(1)
+    : inferCompactionStepModels(result);
+  return { steps, turnAnomalies };
+}
+
+/** 汇总步骤级与轮次级异常计数，并选取最新一次异常摘要。 */
+export function summarizeSessionAnomalies(steps, turnAnomalies, latestStep) {
+  const sessionAnomalyCount = steps.reduce((sum, step) => sum + (Number(step?.anomaly?.count) || 0), 0) +
+    turnAnomalies.reduce((sum, turn) => sum + (Number(turn.count) || 0), 0);
+  const lastTurnError = turnAnomalies.at(-1);
+  const recent = lastTurnError && lastTurnError.turnIndex > (latestStep?.turnIndex || 0)
+    ? lastTurnError
+    : latestStep?.anomaly;
+  const latestAnomaly = recent?.count > 0 ? {
+    primaryKind: recent.primaryKind || 'error',
+    severity: recent.severity === 'danger' ? 'danger' : 'warn',
+    count: recent.count,
+    totalDelaySec: recent.totalDelaySec || 0,
+  } : null;
+  return { sessionAnomalyCount, latestAnomaly };
 }
 
 /**
@@ -2049,11 +2079,15 @@ const LIVE_TERMINAL_STATUSES = new Set([
   'CORTEX_STEP_STATUS_ERROR',
   'CORTEX_STEP_STATUS_CANCELED',
   'CORTEX_STEP_STATUS_CANCELLED',
+  'CORTEX_STEP_STATUS_INTERRUPTED',
+  'CORTEX_STEP_STATUS_INVALID',
   'DONE',
   'CLEARED',
   'ERROR',
   'CANCELED',
   'CANCELLED',
+  'INTERRUPTED',
+  'INVALID',
 ]);
 
 /**
@@ -2210,6 +2244,23 @@ function cleanSingleLineSnippet(rawText, maxLen = 52, takeLastLine = false) {
   if (lines.length === 0) return '';
   const target = takeLastLine ? lines[lines.length - 1] : lines[0];
   return target.length > maxLen ? `${target.slice(0, maxLen - 1)}…` : target;
+}
+
+/**
+ * 提取字面量参数（命令行、搜索词、URL）的首行摘要：仅折叠空白并截断，不做 Markdown 清洗。
+ *
+ * @param {unknown} rawText
+ * @param {number} [maxLen=52]
+ * @returns {string}
+ */
+function cleanLiteralSnippet(rawText, maxLen = 52) {
+  if (typeof rawText !== 'string' || !rawText.trim()) return '';
+  const first = rawText
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .find(Boolean);
+  if (!first) return '';
+  return first.length > maxLen ? `${first.slice(0, maxLen - 1)}…` : first;
 }
 
 /**
@@ -2587,7 +2638,7 @@ export function summarizeToolCall(rawToolCall, fallbackStep = null) {
   ) {
     const summary = pickField(['toolSummary', 'Description', 'Summary']);
     const cmd = pickField(['CommandLine', 'Command', 'command']);
-    const cmdSnippet = cleanSingleLineSnippet(cmd, 48);
+    const cmdSnippet = cleanLiteralSnippet(cmd, 48);
     const detail =
       summary && cmdSnippet && summary !== cmdSnippet
         ? `${summary} (${cmdSnippet})`
@@ -2664,8 +2715,8 @@ export function summarizeToolCall(rawToolCall, fallbackStep = null) {
     const searchPath = shortBasename(pickField(['SearchPath', 'DirectoryPath', 'Path']));
     const detail =
       query && searchPath
-        ? `${cleanSingleLineSnippet(query, 32)} (${searchPath})`
-        : cleanSingleLineSnippet(query, 48) || searchPath || '';
+        ? `${cleanLiteralSnippet(query, 32)} (${searchPath})`
+        : cleanLiteralSnippet(query, 48) || searchPath || '';
     return {
       toolName: nameLower,
       actionKey: 'grep_search',
@@ -2695,7 +2746,7 @@ export function summarizeToolCall(rawToolCall, fallbackStep = null) {
       actionKey: isUrl ? 'read_url' : 'search_web',
       isAskUser: false,
       label: isUrl ? '读取网页' : '网页搜索',
-      detail: cleanSingleLineSnippet(target, 52) || '',
+      detail: cleanLiteralSnippet(target, 52) || '',
     };
   }
 
@@ -3436,8 +3487,8 @@ export function extractLiveActivity(rawSteps = [], isRunning = false, fallbackSt
       const detailsList = infos.map((x) => x.detail).filter(Boolean);
       const combinedDetail =
         infos.length > 1 && allSameLabel
-          ? cleanSingleLineSnippet(detailsList.join(', '), 64)
-          : lastToolInfo.detail || cleanSingleLineSnippet(detailsList.join(', '), 64);
+          ? cleanLiteralSnippet(detailsList.join(', '), 64)
+          : lastToolInfo.detail || cleanLiteralSnippet(detailsList.join(', '), 64);
       const stepProgress =
         pTools.length > 1 && !hasBracketPrefix(combinedDetail)
           ? `${pTools.length}/${pTools.length}`
@@ -3692,7 +3743,13 @@ function isSwarmStepCompletedSuccess(step) {
     if (!LIVE_TERMINAL_STATUSES.has(st)) {
       return false;
     }
-    if (st.includes('ERROR') || st.includes('CANCEL') || st.includes('FAIL')) {
+    if (
+      st.includes('ERROR') ||
+      st.includes('CANCEL') ||
+      st.includes('FAIL') ||
+      st.includes('INTERRUPT') ||
+      st.includes('INVALID')
+    ) {
       return false;
     }
   }

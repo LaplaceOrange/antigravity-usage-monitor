@@ -2566,6 +2566,8 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'steps.anomalyModelSub': '涉及 {steps} 步',
 'steps.anomalyModelKindRow': '{kind}：{count} 次',
 'steps.anomalyModelClickHint': '点击前往「按步查看」筛选异常步',
+'steps.beforeModelErrors': '模型步骤开始前的异常（{count} 次）',
+'steps.errorTurn': '第 {turn} 轮',
 'steps.anomalySummaryMeta': '异常 {count} 次（{steps} 步）',
 'steps.anomalyFilterLabel': '仅看异常 ({count})',
 'steps.anomalyFilterAll': '返回全部步骤',
@@ -3875,6 +3877,8 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "steps.anomalyModelSub": "涉及 {steps} 步",
 "steps.anomalyModelKindRow": "{kind}：{count} 次",
 "steps.anomalyModelClickHint": "點擊前往「按步檢視」篩選異常步",
+"steps.beforeModelErrors": "模型步驟開始前的異常（{count} 次）",
+"steps.errorTurn": "第 {turn} 輪",
 "steps.anomalySummaryMeta": "異常 {count} 次（{steps} 步）",
 "steps.anomalyFilterLabel": "僅看異常 ({count})",
 "steps.anomalyFilterAll": "返回全部步驟",
@@ -5185,6 +5189,8 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'steps.anomalyModelSub': '{steps} steps affected',
 'steps.anomalyModelKindRow': '{kind}: {count}',
 'steps.anomalyModelClickHint': 'Click to filter anomalous steps',
+'steps.beforeModelErrors': 'Errors before the first model step ({count})',
+'steps.errorTurn': 'Turn {turn}',
 'steps.anomalySummaryMeta': '{count} retries/errors ({steps} steps)',
 'steps.anomalyFilterLabel': 'Anomalies Only ({count})',
 'steps.anomalyFilterAll': 'Show All Steps',
@@ -6494,6 +6500,8 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "steps.anomalyModelSub": "{steps} ステップに影響",
 "steps.anomalyModelKindRow": "{kind}：{count} 回",
 "steps.anomalyModelClickHint": "クリックして異常ステップを絞り込み",
+"steps.beforeModelErrors": "モデルステップ開始前のエラー（{count} 件）",
+"steps.errorTurn": "ターン {turn}",
 "steps.anomalySummaryMeta": "異常 {count} 回（{steps} 歩）",
 "steps.anomalyFilterLabel": "異常のみ ({count})",
 "steps.anomalyFilterAll": "全ステップを表示",
@@ -7791,6 +7799,8 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "steps.anomalyModelSub": "{steps}개 단계 영향",
 "steps.anomalyModelKindRow": "{kind}: {count}회",
 "steps.anomalyModelClickHint": "클릭하여 이상 단계만 필터링",
+"steps.beforeModelErrors": "모델 단계 시작 전 오류 ({count}건)",
+"steps.errorTurn": "{turn}번째 턴",
 "steps.anomalySummaryMeta": "재시도/오류 {count}회 ({steps}개 단계)",
 "steps.anomalyFilterLabel": "이상 항목만 ({count})",
 "steps.anomalyFilterAll": "모든 단계 표시",
@@ -9088,6 +9098,8 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "steps.anomalyModelSub": "{steps} Schritte betroffen",
 "steps.anomalyModelKindRow": "{kind}: {count}",
 "steps.anomalyModelClickHint": "Klicken, um fehlerhafte Schritte zu filtern",
+"steps.beforeModelErrors": "Fehler vor dem ersten Modellschritt ({count})",
+"steps.errorTurn": "Runde {turn}",
 "steps.anomalySummaryMeta": "{count} Wiederholungen/Fehler ({steps} Schritte)",
 "steps.anomalyFilterLabel": "Nur Anomalien ({count})",
 "steps.anomalyFilterAll": "Alle Schritte zeigen",
@@ -10385,6 +10397,8 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "steps.anomalyModelSub": "{steps} étapes affectées",
 "steps.anomalyModelKindRow": "{kind} : {count}",
 "steps.anomalyModelClickHint": "Cliquer pour filtrer les étapes en anomalie",
+"steps.beforeModelErrors": "Erreurs avant la première étape du modèle ({count})",
+"steps.errorTurn": "Tour {turn}",
 "steps.anomalySummaryMeta": "{count} tentatives/erreurs ({steps} étapes)",
 "steps.anomalyFilterLabel": "Anomalies seules ({count})",
 "steps.anomalyFilterAll": "Afficher toutes les étapes",
@@ -11695,6 +11709,8 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'steps.anomalyModelSub': '{steps} bước bị ảnh hưởng',
 'steps.anomalyModelKindRow': '{kind}: {count}',
 'steps.anomalyModelClickHint': 'Bấm để lọc các bước bất thường',
+'steps.beforeModelErrors': 'Lỗi trước bước mô hình đầu tiên ({count})',
+'steps.errorTurn': 'Lượt {turn}',
 'steps.anomalySummaryMeta': '{count} lần thử lại/lỗi ({steps} bước)',
 'steps.anomalyFilterLabel': 'Chỉ bất thường ({count})',
 'steps.anomalyFilterAll': 'Hiện tất cả bước',
@@ -19966,6 +19982,7 @@ pa?.agentOrdinal !== na?.agentOrdinal ||
 (pa?.swarmState || '')!==(na?.swarmState || '')||
 pa?.role !== na?.role ||
 pa?.stepCount !== na?.stepCount ||
+JSON.stringify(pa?.turnAnomalies)!== JSON.stringify(na?.turnAnomalies)||
 pa?.isRunning !== na?.isRunning ||
 pa?.liveActivity?.signature !== na?.liveActivity?.signature ||
 getTaskStepsSignature(pa?.liveActivity?.taskSteps)!==
@@ -52774,6 +52791,11 @@ stepsScroll = CustomScrollbar({
 contentEl: stepsTablePane,
 className: 'table-scroll-host',
 });
+const turnErrorSummary = h('summary');
+const turnErrorList = h('div',{className: 'turn-error-list'});
+const turnErrorsEl = h('details',{className: 'turn-errors',hidden: true},[
+turnErrorSummary,turnErrorList,
+]);
 const anomalyFilterLabelEl = h('span',{className: 'steps-anomaly-filter-label text-mono'});
 const anomalyFilterClearBtn = h('button',{
 type: 'button',
@@ -53066,6 +53088,7 @@ subTabSwitch.el,
 headerRightEl,
 ]),
 ]),
+turnErrorsEl,
 stepsFilterToolbarEl,
 anomalyFilterBarEl,
 stepsScroll.el,
@@ -53270,6 +53293,24 @@ selectedUnits.find((a)=> a.isRunning)|| selectedUnits[0]|| aggregated;
 inlineScopeSelect.close();
 steps = slice.recentSteps ||[];
 models = slice.sessionModelBreakdown ||[];
+}
+let turnErrorCount = 0;
+const turnErrorLines =[];
+for(const agent of agents){
+if(!effectiveScopes.includes('all')&& !effectiveScopes.includes(agent.agentId))continue;
+for(const{turnIndex,count,kinds} of agent.turnAnomalies ||[]){
+turnErrorCount += count;
+const label = t('steps.errorTurn',{turn: turnIndex});
+const categories = Object.entries(kinds).map(([kind,n])=>
+t('steps.anomalyModelKindRow',{kind: formatAnomalyKindLabel(kind),count: n})
+);
+turnErrorLines.push(`${hasSubagents ? formatAgentLabel(agent)+ ' · ' : ''}${label} · ${categories.join(', ')}`);
+}
+}
+patchAttr(turnErrorsEl,'hidden',turnErrorCount === 0);
+if(turnErrorCount > 0){
+patchText(turnErrorSummary,t('steps.beforeModelErrors',{count: turnErrorCount}));
+patchText(turnErrorList,turnErrorLines.join('\n'));
 }
 const displaySettings ={
 modelDisplayMode: normalizeModelDisplayMode(

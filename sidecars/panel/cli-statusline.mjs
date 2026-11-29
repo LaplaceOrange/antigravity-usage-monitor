@@ -25,7 +25,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   extractLiveActivity,
-  extractModelSteps,
+  extractTrajectoryMetrics,
+  summarizeSessionAnomalies,
   speedMetric,
   summarizeSpeed,
   summarizeTtft,
@@ -415,7 +416,7 @@ export function resolveCliLocalSessionMetrics({
     }
   }
 
-  const targetMemoKey = combinedSig ? `v1::${targetCid}::${combinedSig}` : '';
+  const targetMemoKey = combinedSig ? `v2::${targetCid}::${combinedSig}` : '';
   if (
     targetMemoKey &&
     prevMemo?.targetKey === targetMemoKey &&
@@ -545,8 +546,8 @@ export function resolveCliLocalSessionMetrics({
       nowMs - dbMtimeMs <= CLI_RUNNING_STALE_MS
   );
 
-  const steps = extractModelSteps(traj.steps, traj.generatorMetadata || []);
-  if (steps.length === 0) {
+  const { steps, turnAnomalies } = extractTrajectoryMetrics(traj.steps, traj.generatorMetadata || []);
+  if (steps.length === 0 && turnAnomalies.length === 0) {
     if (targetMemoKey) {
       saveJson(cliTrajMemoFile, {
         targetKey: targetMemoKey,
@@ -581,8 +582,6 @@ export function resolveCliLocalSessionMetrics({
   let hasReportedLimit = false;
   let latestTps = null;
   let latestTtft = null;
-  let sessionAnomalyCount = 0;
-  let latestAnomaly = null;
   let latestModelHint = '';
 
   for (const step of steps) {
@@ -594,10 +593,6 @@ export function resolveCliLocalSessionMetrics({
     totalInputTokens += inTok;
     totalCacheReadTokens += cacheTok;
     totalOutputTokens += outTok;
-
-    if (step.anomaly && Number(step.anomaly.count) > 0) {
-      sessionAnomalyCount += Number(step.anomaly.count);
-    }
 
     const modelInfo = resolveStepModel(step);
     if (modelInfo?.label || step.modelDisplayName || step.responseModel) {
@@ -645,16 +640,9 @@ export function resolveCliLocalSessionMetrics({
     }
   }
 
-  const lastStep = steps[steps.length - 1];
-  if (lastStep?.anomaly && Number(lastStep.anomaly.count) > 0) {
-    latestAnomaly = {
-      primaryKind: String(lastStep.anomaly.primaryKind || 'error'),
-      count: Number(lastStep.anomaly.count),
-      severity: lastStep.anomaly.severity === 'danger' ? 'danger' : 'warn',
-      totalDelaySec: Number(lastStep.anomaly.totalDelaySec || 0),
-    };
-  }
-
+  const { latestAnomaly, sessionAnomalyCount } = summarizeSessionAnomalies(
+    steps, turnAnomalies, steps.at(-1)
+  );
   const speedSum = summarizeSpeed(steps);
   const ttftSum = summarizeTtft(steps);
   const totalPromptAll = totalInputTokens + totalCacheReadTokens;

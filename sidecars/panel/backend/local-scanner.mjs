@@ -18,6 +18,7 @@ import {
   extractLatestTaskSteps,
   extractLiveActivity,
   extractModelSteps,
+  extractTrajectoryMetrics,
   extractSwarmMetaFromSteps,
   getMaxMeaningfulStepIndex,
   isParkedOnSwarmWait,
@@ -2287,6 +2288,7 @@ function loadOfflineTranscriptConversation(
   }
 
   let steps = [];
+  let turnAnomalies = [];
   let fromSqlite = false;
 
   if (sqliteTraj && (sqliteTraj.steps.length > 0 || sqliteTraj.hasForeignOriginSteps)) {
@@ -2424,7 +2426,7 @@ function loadOfflineTranscriptConversation(
       }
     }
 
-    steps = extractModelSteps(sqliteRawSteps, sqliteTraj.generatorMetadata || []);
+    ({ steps, turnAnomalies } = extractTrajectoryMetrics(sqliteRawSteps, sqliteTraj.generatorMetadata || []));
   }
 
   if (!fromSqlite && steps.length === 0 && transcriptLines.length > 0) {
@@ -2467,7 +2469,7 @@ function loadOfflineTranscriptConversation(
       );
     }
 
-    steps = syntheticSteps.length > 0 ? extractModelSteps(syntheticSteps, []) : [];
+    ({ steps, turnAnomalies } = extractTrajectoryMetrics(syntheticSteps));
   }
 
   if (steps.length === 0 && Array.isArray(extMatch?.steps) && extMatch.steps.length > 0) {
@@ -2542,6 +2544,7 @@ function loadOfflineTranscriptConversation(
   );
   return {
     steps,
+    turnAnomalies,
     fromSqlite,
     title: resolvedTitle,
     accountName: extMatch?.accountName || '',
@@ -3599,7 +3602,7 @@ export async function enumerateAndSyncConversations({
             let trajRes = null;
             let loadedViaSqlite = false;
             let usedIncrementalSqlite = false;
-            let incrementalTailModelSteps = null;
+            let incrementalTailMetrics = null;
             let prevCursorForInc = null;
             let transcriptFirstTitle = '';
             if (!isRemote && conv.dbPath && sqliteAvailable) {
@@ -3639,7 +3642,7 @@ export async function enumerateAndSyncConversations({
                     );
                     const tailSwarm = extractSwarmMetaFromSteps(incRes.trajectory.steps);
                     if (!tailSwarm) {
-                      const tailModelSteps = extractModelSteps(
+                      const tailMetrics = extractTrajectoryMetrics(
                         incRes.trajectory.steps,
                         incRes.trajectory.generatorMetadata || [],
                         {
@@ -3652,12 +3655,12 @@ export async function enumerateAndSyncConversations({
                           lastExplicitDonorStep: candCursor.lastExplicitDonorStep,
                         }
                       );
-                      if (tailModelSteps.length > 0) {
+                      if (tailMetrics.steps.length > 0) {
                         trajRes = incRes;
                         loadedViaSqlite = true;
                         usedIncrementalSqlite = true;
                         prevCursorForInc = candCursor;
-                        incrementalTailModelSteps = tailModelSteps;
+                        incrementalTailMetrics = tailMetrics;
                         transcriptFirstTitle = tailEnriched.firstUserTitle || '';
                       }
                     }
@@ -3750,11 +3753,14 @@ export async function enumerateAndSyncConversations({
                 }
               }
             }
+            const metrics = incrementalTailMetrics || extractTrajectoryMetrics(rawSteps, generatorMeta);
             const steps = usedIncrementalSqlite
-              ? prev.steps
-                  .slice(0, prevCursorForInc.stableModelStepsCount)
-                  .concat(incrementalTailModelSteps)
-              : extractModelSteps(rawSteps, generatorMeta);
+              ? prev.steps.slice(0, prevCursorForInc.stableModelStepsCount).concat(metrics.steps)
+              : metrics.steps;
+            const turnAnomalies = usedIncrementalSqlite
+              ? (prev.turnAnomalies || []).filter((a) => a.turnIndex <= prevCursorForInc.turnCounter)
+                  .concat(metrics.turnAnomalies)
+              : metrics.turnAnomalies;
             if (
               steps.length === 0 &&
               (prev?.steps?.length || 0) > 0 &&
@@ -3959,7 +3965,8 @@ export async function enumerateAndSyncConversations({
               turnRailTelemetry: true,
               wakeupTurnTelemetry: true,
               contextGroupsTelemetry: 3,
-              anomalyTelemetry: 1,
+              anomalyTelemetry: 2,
+              ...(turnAnomalies.length ? { turnAnomalies } : {}),
               imageGenTelemetry: 1,
               steps: mergedSteps,
               ...(contextPreserved.lastKnownStaticContext
@@ -3987,6 +3994,7 @@ export async function enumerateAndSyncConversations({
             }
 
             const metaChanged =
+              !isDeepStrictEqual(prev?.turnAnomalies, cacheEntry.turnAnomalies) ||
               !Array.isArray(prev?.subagentRefs) ||
               JSON.stringify(prev?.subagentRefs) !== JSON.stringify(subagentRefs) ||
               !isDeepStrictEqual(prev?.swarmMeta || null, cacheEntry.swarmMeta || null) ||
@@ -4008,7 +4016,7 @@ export async function enumerateAndSyncConversations({
               !prev.speedClearedTelemetry ||
               !prev.turnRailTelemetry ||
               Number(prev.contextGroupsTelemetry || 0) < 3 ||
-              !prev.anomalyTelemetry ||
+              Number(prev.anomalyTelemetry || 0) < 2 ||
               !prev.imageGenTelemetry ||
               metaChanged;
 
@@ -4142,7 +4150,8 @@ export async function enumerateAndSyncConversations({
                   turnRailTelemetry: true,
                   wakeupTurnTelemetry: true,
                   contextGroupsTelemetry: 3,
-                  anomalyTelemetry: 1,
+                  anomalyTelemetry: 2,
+                  ...(offlineFallback.turnAnomalies.length ? { turnAnomalies: offlineFallback.turnAnomalies } : {}),
                   steps: offlineStepsWithOwners,
                   ...(offlinePreserved.lastKnownStaticContext
                     ? { lastKnownStaticContext: offlinePreserved.lastKnownStaticContext }
@@ -4164,6 +4173,8 @@ export async function enumerateAndSyncConversations({
                   Boolean(prev.wasRunning) !== isRunning ||
                   Boolean(prev.offlineSqliteTelemetry) !== Boolean(offlineEntry.offlineSqliteTelemetry) ||
                   JSON.stringify(prev.subagentRefs || []) !== JSON.stringify(offlineEntry.subagentRefs || []) ||
+                  prev.anomalyTelemetry !== offlineEntry.anomalyTelemetry ||
+                  !isDeepStrictEqual(prev.turnAnomalies, offlineEntry.turnAnomalies) ||
                   !isDeepStrictEqual(prev.steps, offlineEntry.steps);
                 if (!changed) offlineEntry.steps = prev.steps;
                 setEntry(conv.cascadeId, offlineEntry);
@@ -4386,9 +4397,12 @@ export async function enumerateAndSyncConversations({
     if (!cached.imageGenTelemetry && isImgGenAgent) {
       return true;
     }
+    // 缺少 rawStepCount 的早期仅磁盘缓存仅在选中或源变更时迁移，避免后台轮询击穿缓存
+    const upgradeTurnAnomalies = Number(cached.anomalyTelemetry) === 1 &&
+      (Boolean(reqLower) || cached.rawStepCount != null || conv.inSummaries);
     if (
       (!cached.turnRailTelemetry ||
-        !cached.anomalyTelemetry ||
+        !cached.anomalyTelemetry || upgradeTurnAnomalies ||
         hasMissingTurnRailFields(cached) ||
         needsWakeupTurnRefresh(conv, cached) ||
         hasDroppedContextGroups(cached)) &&
@@ -4758,7 +4772,7 @@ export async function enumerateAndSyncConversations({
             (!isImgGenSub || Boolean(existingSubCache.imageGenTelemetry)) &&
             (!isSelectedSubFamily ||
               (Boolean(existingSubCache.turnRailTelemetry) &&
-                Boolean(existingSubCache.anomalyTelemetry) &&
+                Number(existingSubCache.anomalyTelemetry || 0) >= 2 &&
                 !hasMissingTurnRailFields(existingSubCache) &&
                 !needsWakeupTurnRefresh(subConv, existingSubCache) &&
                 !hasDroppedContextGroups(existingSubCache)));

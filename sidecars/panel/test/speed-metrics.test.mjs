@@ -253,6 +253,15 @@ test('extractLiveActivity covers thinking, partial streaming tool args, multi-to
   assert.equal(actPostTools.label, '修改文件');
   assert.equal(actPostTools.detail, 'main.mjs');
 
+  const searchBatch = {
+    ...completedPlannerWith3Tools,
+    plannerResponse: {
+      toolCalls: ['file_name', '2_part'].map((query) => ({ name: 'grep_search', args: { query } })),
+    },
+  };
+  const searchesDone = extractLiveActivity([searchBatch, toolResult1Done, toolResult2Done], true);
+  assert.equal(searchesDone.detail, 'file_name, 2_part');
+
   // 5. Waiting for user confirmation on command step
   const waitingStep = {
     type: 'CORTEX_STEP_TYPE_RUN_COMMAND',

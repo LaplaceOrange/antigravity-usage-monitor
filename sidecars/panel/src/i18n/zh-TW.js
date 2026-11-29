@@ -450,6 +450,8 @@ export const I18N_MESSAGES_ZH_TW = Object.freeze({
   "steps.anomalyModelSub": "涉及 {steps} 步",
   "steps.anomalyModelKindRow": "{kind}：{count} 次",
   "steps.anomalyModelClickHint": "點擊前往「按步檢視」篩選異常步",
+  "steps.beforeModelErrors": "模型步驟開始前的異常（{count} 次）",
+  "steps.errorTurn": "第 {turn} 輪",
   "steps.anomalySummaryMeta": "異常 {count} 次（{steps} 步）",
   "steps.anomalyFilterLabel": "僅看異常 ({count})",
   "steps.anomalyFilterAll": "返回全部步驟",

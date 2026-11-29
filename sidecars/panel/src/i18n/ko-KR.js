@@ -450,6 +450,8 @@ export const I18N_MESSAGES_KO_KR = Object.freeze({
   "steps.anomalyModelSub": "{steps}개 단계 영향",
   "steps.anomalyModelKindRow": "{kind}: {count}회",
   "steps.anomalyModelClickHint": "클릭하여 이상 단계만 필터링",
+  "steps.beforeModelErrors": "모델 단계 시작 전 오류 ({count}건)",
+  "steps.errorTurn": "{turn}번째 턴",
   "steps.anomalySummaryMeta": "재시도/오류 {count}회 ({steps}개 단계)",
   "steps.anomalyFilterLabel": "이상 항목만 ({count})",
   "steps.anomalyFilterAll": "모든 단계 표시",

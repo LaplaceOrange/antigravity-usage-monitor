@@ -450,6 +450,8 @@ export const I18N_MESSAGES_JA_JP = Object.freeze({
   "steps.anomalyModelSub": "{steps} ステップに影響",
   "steps.anomalyModelKindRow": "{kind}：{count} 回",
   "steps.anomalyModelClickHint": "クリックして異常ステップを絞り込み",
+  "steps.beforeModelErrors": "モデルステップ開始前のエラー（{count} 件）",
+  "steps.errorTurn": "ターン {turn}",
   "steps.anomalySummaryMeta": "異常 {count} 回（{steps} 歩）",
   "steps.anomalyFilterLabel": "異常のみ ({count})",
   "steps.anomalyFilterAll": "全ステップを表示",

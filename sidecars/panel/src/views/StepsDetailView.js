@@ -424,6 +424,11 @@ export const StepsDetailView = defineComponent({
       className: 'table-scroll-host',
     });
 
+    const turnErrorSummary = h('summary');
+    const turnErrorList = h('div', { className: 'turn-error-list' });
+    const turnErrorsEl = h('details', { className: 'turn-errors', hidden: true }, [
+      turnErrorSummary, turnErrorList,
+    ]);
     const anomalyFilterLabelEl = h('span', { className: 'steps-anomaly-filter-label text-mono' });
     const anomalyFilterClearBtn = h('button', {
       type: 'button',
@@ -728,6 +733,7 @@ export const StepsDetailView = defineComponent({
             headerRightEl,
           ]),
         ]),
+        turnErrorsEl,
         stepsFilterToolbarEl,
         anomalyFilterBarEl,
         stepsScroll.el,
@@ -945,6 +951,25 @@ export const StepsDetailView = defineComponent({
         inlineScopeSelect.close();
         steps = slice.recentSteps || [];
         models = slice.sessionModelBreakdown || [];
+      }
+
+      let turnErrorCount = 0;
+      const turnErrorLines = [];
+      for (const agent of agents) {
+        if (!effectiveScopes.includes('all') && !effectiveScopes.includes(agent.agentId)) continue;
+        for (const { turnIndex, count, kinds } of agent.turnAnomalies || []) {
+          turnErrorCount += count;
+          const label = t('steps.errorTurn', { turn: turnIndex });
+          const categories = Object.entries(kinds).map(([kind, n]) =>
+            t('steps.anomalyModelKindRow', { kind: formatAnomalyKindLabel(kind), count: n })
+          );
+          turnErrorLines.push(`${hasSubagents ? formatAgentLabel(agent) + ' · ' : ''}${label} · ${categories.join(', ')}`);
+        }
+      }
+      patchAttr(turnErrorsEl, 'hidden', turnErrorCount === 0);
+      if (turnErrorCount > 0) {
+        patchText(turnErrorSummary, t('steps.beforeModelErrors', { count: turnErrorCount }));
+        patchText(turnErrorList, turnErrorLines.join('\n'));
       }
 
       const displaySettings = {

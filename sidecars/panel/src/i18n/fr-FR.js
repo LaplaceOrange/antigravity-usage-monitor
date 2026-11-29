@@ -450,6 +450,8 @@ export const I18N_MESSAGES_FR_FR = Object.freeze({
   "steps.anomalyModelSub": "{steps} étapes affectées",
   "steps.anomalyModelKindRow": "{kind} : {count}",
   "steps.anomalyModelClickHint": "Cliquer pour filtrer les étapes en anomalie",
+  "steps.beforeModelErrors": "Erreurs avant la première étape du modèle ({count})",
+  "steps.errorTurn": "Tour {turn}",
   "steps.anomalySummaryMeta": "{count} tentatives/erreurs ({steps} étapes)",
   "steps.anomalyFilterLabel": "Anomalies seules ({count})",
   "steps.anomalyFilterAll": "Afficher toutes les étapes",

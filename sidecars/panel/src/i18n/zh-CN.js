@@ -475,6 +475,8 @@ export const I18N_MESSAGES_ZH_CN = Object.freeze({
   'steps.anomalyModelSub': '涉及 {steps} 步',
   'steps.anomalyModelKindRow': '{kind}：{count} 次',
   'steps.anomalyModelClickHint': '点击前往「按步查看」筛选异常步',
+  'steps.beforeModelErrors': '模型步骤开始前的异常（{count} 次）',
+  'steps.errorTurn': '第 {turn} 轮',
   'steps.anomalySummaryMeta': '异常 {count} 次（{steps} 步）',
   'steps.anomalyFilterLabel': '仅看异常 ({count})',
   'steps.anomalyFilterAll': '返回全部步骤',

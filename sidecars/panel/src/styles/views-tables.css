@@ -645,6 +645,15 @@
   border-top: 1px solid var(--border-hairline);
 }
 
+.turn-errors {
+  padding: 4px 12px;
+  font-size: var(--fs-xs);
+  max-height: 30%;
+  overflow: auto;
+}
+.turn-errors summary { cursor: pointer; }
+.turn-error-list { white-space: pre-line; }
+
 .steps-anomaly-filterbar {
   display: flex;
   align-items: center;

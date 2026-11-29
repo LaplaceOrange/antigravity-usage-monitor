@@ -1099,6 +1099,7 @@ export function isEquivalentTelemetry(prev, next) {
       (pa?.swarmState || '') !== (na?.swarmState || '') ||
       pa?.role !== na?.role ||
       pa?.stepCount !== na?.stepCount ||
+      JSON.stringify(pa?.turnAnomalies) !== JSON.stringify(na?.turnAnomalies) ||
       pa?.isRunning !== na?.isRunning ||
       pa?.liveActivity?.signature !== na?.liveActivity?.signature ||
       getTaskStepsSignature(pa?.liveActivity?.taskSteps) !==
