@@ -1027,12 +1027,15 @@ export const ConsumptionView = defineComponent({
      */
     function renderConsumptionData(slice) {
       if (!slice) return;
-      safetyMonitorCard.refs.update({
-        enabled: slice.enableSafetyMonitor === true,
-        safetyMonitor: slice.safetyMonitor || null,
-      });
       const cons = slice.consumption || {};
       const rangeInfo = cons.selectedRange || {};
+      if (slice.isRemote === true) {
+        safetyMonitorCard.refs.update({
+          enabled: false,
+          safetyMonitor: null,
+          safetyRange: null,
+        });
+      }
 
       // 始终在 0ms 同步顶部时间段滑块、周期池选择器及自定义日期条显隐，给予即刻交互反馈
       timeFilterSwitch.setValue(slice.range);
@@ -1072,6 +1075,18 @@ export const ConsumptionView = defineComponent({
         return;
       }
 
+      const dateSpan = formatDateSpanBadge(rangeInfo.startMs, rangeInfo.endMs);
+      if (slice.isRemote !== true) {
+        safetyMonitorCard.refs.update({
+          enabled: true,
+          safetyMonitor: slice.safetyMonitor || null,
+          safetyRange: cons.safetyRange || null,
+          rangeKey: rangeInfo.key || slice.range || '',
+          rangeLabel: rangeInfo.label || '',
+          dateSpan,
+        });
+      }
+
       const preset =
         slice.range !== 'custom' &&
         !(slice.range === 'cycle' && activePoolFilter !== 'all') &&
@@ -1079,7 +1094,6 @@ export const ConsumptionView = defineComponent({
           ? cons.presets[slice.range]
           : null;
       const acct = cons.account || preset?.account || {};
-      const dateSpan = formatDateSpanBadge(rangeInfo.startMs, rangeInfo.endMs);
       const cycleOptionsSig = showCyclePoolSelect
         ? cyclePoolOptions.map((o) => `${o.value}:${o.label}:${o.meta || ''}`).join('|')
         : '';
@@ -1675,7 +1689,7 @@ export const ConsumptionView = defineComponent({
         showUpstreamModel: Boolean(st.telemetry?.settings?.showUpstreamModel),
         displayCurrency: normalizeDisplayCurrency(st.telemetry?.settings?.displayCurrency),
         fxStatus: st.telemetry?.fxStatus || null,
-        enableSafetyMonitor: st.telemetry?.settings?.enableSafetyMonitor === true,
+        isRemote: Boolean(st.telemetry?.endpoint?.isRemote),
         safetyMonitor: st.telemetry?.safetyMonitor || null,
       }),
       (slice) => {

@@ -1,13 +1,27 @@
 /**
  * @fileoverview Preferences Tab 2: `SettingsStructureTab.js` ("结构").
  * Organizes the 4 structure settings panes under a dedicated 3rd-level menu bar,
- * renders live previews powered by the decoupled real UI components (`CapsuleBarWidget`,
- * `createDynamicWidgetHost` in `hover` / `overview` modes, and `StepTableWidget`)
- * with simulated telemetry, and supports smooth mouse drag-and-drop reordering.
+ * renders live 1:1 previews powered by the decoupled real UI components
+ * (`CapsuleBarWidget`, `createDynamicWidgetHost` in `hover` / `overview` modes,
+ * `StepTableWidget`, and CLI statusline preview) with pure-canvas direct editing:
+ * drag to reorder, corner-drag to resize Bento cards, light-click any item to
+ * open the shared `CanvasSlotMenu` (replace, swap, or remove), and dashed `+`
+ * add slots whenever more items can be added.
  */
 
 import { defineComponent } from '../../core/component.js';
-import { h, patchAttr, patchClasses, patchStyleVar, patchText } from '../../core/domPatch.js';
+import {
+  areSlotListsEqual,
+  createClickSuppressor,
+  createDropSettleAnimator,
+  h,
+  patchAttr,
+  patchClasses,
+  patchKeyedList,
+  patchStyleVar,
+  patchText,
+  startLinearDragReorder,
+} from '../../core/domPatch.js';
 import { formatMetric, formatTokens, formatUsd } from '../../core/formatters.js';
 import { getEffectiveLocale, t } from '../../i18n/index.js';
 import { createSvgIcon } from '../../icons/SvgIcon.js';
@@ -54,7 +68,6 @@ import {
   normalizeClientHoverMetrics,
   normalizeClientHoverModules,
   normalizeClientHoverSyncOverviewMetrics,
-  normalizeClientMetricCardSize,
   normalizeClientOverviewMetricRows,
   normalizeClientOverviewMetricSizes,
   normalizeClientOverviewMetricTextMode,
@@ -82,8 +95,11 @@ import {
   isVsCodeExtensionHost,
 } from '../../../shared/window-bridge-protocol.mjs';
 import { BridgeStatusNotice } from '../../components/settings/BridgeStatusNotice.js';
+import {
+  CanvasSlotMenu,
+  applyCanvasSlotSelection,
+} from '../../components/settings/CanvasSlotMenu.js';
 import { CollapsibleSection } from '../../components/settings/CollapsibleSection.js';
-import { EditableSlotList } from '../../components/settings/EditableSlotList.js';
 import { buildStructurePreviewTelemetry } from '../../components/settings/structurePreviewMock.js';
 import { CustomNumberInput } from '../../components/ui/CustomNumberInput.js';
 import { CustomSelect } from '../../components/ui/CustomSelect.js';
@@ -190,55 +206,97 @@ function isSameSizeMap(a, b) {
   return true;
 }
 
-function formatMetricSizePillSpec(metricKey, rows, sizesMap) {
-  const raw = normalizeClientMetricCardSize(sizesMap?.[metricKey]);
-  const eff = rows === 1 ? (raw === 'tall' ? 'wide' : raw === 'narrow' ? 'sm' : raw) : raw;
-  const text =
-    eff === 'tall'
-      ? t('settings.str.metricSizeTall')
-      : eff === 'narrow'
-        ? t('settings.str.metricSizeNarrow')
-        : eff === 'wide'
-          ? t('settings.str.metricSizeWide')
-          : eff === 'third'
-            ? t('settings.str.metricSizeThird')
-            : t('settings.str.metricSizeSm');
+function hasUnusedOption(items, options) {
+  const used = new Set(Array.isArray(items) ? items : []);
+  return (Array.isArray(options) ? options : []).some((opt) => !opt.disabled && !used.has(opt.value));
+}
+
+function createCanvasAddSlot({ dataTarget = '', className = '', onClick }) {
+  const iconEl = createSvgIcon('plus', { size: 13, className: 'canvas-add-plus' });
+  const labelEl = h('span', { className: 'canvas-add-label', hidden: true, text: '' });
+  const btn = h(
+    'button',
+    {
+      type: 'button',
+      className: `canvas-add-slot${className ? ` ${className}` : ''}`,
+      'data-canvas-add': dataTarget,
+      hidden: true,
+      onClick: (e) => {
+        e?.stopPropagation?.();
+        onClick?.(btn);
+      },
+    },
+    [iconEl, labelEl]
+  );
   return {
-    text,
-    title: t('settings.str.metricSizePillHint'),
-    ariaLabel: `${text} · ${t('settings.str.metricSizePillHint')}`,
-    active: eff !== 'sm',
-    tone: eff,
+    el: btn,
+    setState({ visible = false, ariaLabel = '', label = '', emptyState = false } = {}) {
+      patchAttr(btn, 'hidden', !visible);
+      patchAttr(btn, 'aria-label', ariaLabel || label || null);
+      patchAttr(btn, 'title', ariaLabel || label || null);
+      patchText(labelEl, label || '');
+      patchAttr(labelEl, 'hidden', !label);
+      patchClasses(btn, {
+        'has-label': Boolean(label),
+        'is-empty-state': Boolean(emptyState),
+      });
+    },
   };
 }
 
-function cycleDraftMetricCardSize(baseSizes, metricKey, rows) {
-  const curRaw = normalizeClientMetricCardSize(baseSizes?.[metricKey]);
-  const curEff =
-    rows === 1 ? (curRaw === 'tall' ? 'wide' : curRaw === 'narrow' ? 'sm' : curRaw) : curRaw;
-  const nextSize =
-    rows === 2
-      ? curEff === 'sm'
-        ? 'third'
-        : curEff === 'third'
-          ? 'wide'
-          : curEff === 'wide'
-            ? 'narrow'
-            : curEff === 'narrow'
-              ? 'tall'
-              : 'sm'
-      : curEff === 'sm'
-        ? 'third'
-        : curEff === 'third'
-          ? 'wide'
-          : 'sm';
-  const next = { ...(baseSizes || {}) };
-  if (nextSize === 'sm') {
-    delete next[metricKey];
-  } else {
-    next[metricKey] = nextSize;
+function createMetricOverflowStrip({ dataTarget = '', onClickChip }) {
+  const tagEl = h('span', {
+    className: 'canvas-overflow-tag',
+    text: t('settings.str.metricOverflowTag'),
+  });
+  const chipsWrapEl = h('div', { className: 'canvas-overflow-chips' });
+  const stripEl = h(
+    'div',
+    {
+      className: 'canvas-overflow-strip',
+      'data-overflow-strip': dataTarget,
+      hidden: true,
+    },
+    [tagEl, chipsWrapEl]
+  );
+
+  function update({ visible = false, overflowKeys = [], options = [] } = {}) {
+    const keys = visible && Array.isArray(overflowKeys) ? overflowKeys : [];
+    patchAttr(stripEl, 'hidden', keys.length === 0);
+    if (keys.length === 0) return;
+    patchText(tagEl, t('settings.str.metricOverflowTag'));
+    const labelByKey = new Map((options || []).map((opt) => [opt.value, opt.label]));
+    const chipHint = t('settings.str.canvasOverflowChipHint');
+    patchKeyedList(chipsWrapEl, keys, {
+      keyFn: (k) => k,
+      sigFn: (k) => `${k}:${labelByKey.get(k) || k}:${chipHint}`,
+      createRow: (k) => {
+        const textSpan = h('span', { text: labelByKey.get(k) || k });
+        const chipBtn = h(
+          'button',
+          {
+            type: 'button',
+            className: 'canvas-overflow-chip',
+            'data-metric-key': k,
+            onClick: (e) => {
+              e?.stopPropagation?.();
+              const curKey = chipBtn.getAttribute('data-metric-key') || k;
+              onClickChip?.(curKey, chipBtn);
+            },
+          },
+          [textSpan]
+        );
+        return { el: chipBtn, refs: { chipBtn, textSpan } };
+      },
+      updateRow: (refs, k) => {
+        patchAttr(refs.chipBtn, 'data-metric-key', k);
+        patchAttr(refs.chipBtn, 'title', chipHint);
+        patchText(refs.textSpan, labelByKey.get(k) || k);
+      },
+    });
   }
-  return next;
+
+  return { el: stripEl, update };
 }
 
 function formatCliPreviewSlot(slotKey, slotCtx) {
@@ -393,6 +451,7 @@ export const SettingsStructureTab = defineComponent({
     let draftShowStepAgentBadge = true;
     let draftShowStepSpeedColor = false;
     let draftShowStepFilterToolbar = false;
+    let draftShowStepSafetyReview = false;
     let draftStepTokenComboFormat = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
     let rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
     let draftStepColumns = [...DEFAULT_CLIENT_STEP_COLUMNS];
@@ -401,6 +460,12 @@ export const SettingsStructureTab = defineComponent({
     let latestCliStatusLine = null;
     let latestHostPlatform = 'win32';
     let latestQuotas = null;
+
+    let rootEl = null;
+    const canvasMenu = CanvasSlotMenu({
+      getHostEl: () => rootEl,
+    });
+    const closeCanvasMenu = () => canvasMenu.close();
 
     function getEffectiveDraftCliSlots() {
       return resolveEffectiveClientCliStatusLineSlots({
@@ -465,6 +530,7 @@ export const SettingsStructureTab = defineComponent({
           showStepAgentBadge: draftShowStepAgentBadge,
           showStepSpeedColor: draftShowStepSpeedColor,
           showStepFilterToolbar: draftShowStepFilterToolbar,
+          showStepSafetyReview: draftShowStepSafetyReview,
           stepTokenComboFormat: draftStepTokenComboFormat,
           stepTableColumns: draftStepColumns,
         },
@@ -553,27 +619,74 @@ export const SettingsStructureTab = defineComponent({
     );
 
     // --- Pane 1: 挂载与胶囊栏 (`mount`) ---
-    const syncTopbarList = () =>
-      topbarSlotsList.refs.setProps({
-        items: draftTopbarSlots,
-        options: getCapsuleMetricOptions({ quotas: latestQuotas, selectedSlots: draftTopbarSlots }),
-        addBtnTextFn: (count, max) => t('settings.str.addCapsuleSlot', { count, max }),
+    function commitTopbarSlots(nextSlots) {
+      draftTopbarSlots = normalizeClientTopbarSlots(nextSlots);
+      syncMountSectionMeta();
+      props.onLayoutChange?.();
+      void persistStructurePatch(mountSection, { topbarCapsuleSlots: draftTopbarSlots });
+    }
+
+    function openTopbarSlotMenu(slotIdx, slotKey, anchorEl) {
+      const options = getCapsuleMetricOptions({
+        quotas: latestQuotas,
+        selectedSlots: draftTopbarSlots,
       });
+      canvasMenu.open({
+        anchorEl,
+        mode: 'replace',
+        title: t('settings.str.canvasSwitchMetricTitle'),
+        currentValue: slotKey,
+        items: draftTopbarSlots,
+        options,
+        canRemove: draftTopbarSlots.length > 1,
+        minRemoveHint: t('settings.slot.minReached', { min: 1 }),
+        onSelect: (nextVal) => {
+          const next = applyCanvasSlotSelection(draftTopbarSlots, slotIdx, nextVal);
+          if (next) commitTopbarSlots(next);
+        },
+        onRemove: () => {
+          if (draftTopbarSlots.length <= 1) return;
+          commitTopbarSlots(draftTopbarSlots.filter((_, idx) => idx !== slotIdx));
+        },
+      });
+    }
+
     const capsulePreviewWidget = CapsuleBarWidget({
+      onDragStart: closeCanvasMenu,
+      onClickSlot: (slotIdx, slotKey, slotEl) => openTopbarSlotMenu(slotIdx, slotKey, slotEl),
       onPreviewSlots: (previewKeys) => {
         draftTopbarSlots = normalizeClientTopbarSlots(previewKeys);
-        syncTopbarList();
         refreshCliPreview();
       },
-      onReorderSlots: (nextKeys) => {
-        draftTopbarSlots = normalizeClientTopbarSlots(nextKeys);
-        syncMountSectionMeta();
-        props.onLayoutChange?.();
-        void persistStructurePatch(mountSection, { topbarCapsuleSlots: draftTopbarSlots });
+      onReorderSlots: commitTopbarSlots,
+    });
+
+    const mountAddSlot = createCanvasAddSlot({
+      dataTarget: 'topbar-slot',
+      onClick: (btnEl) => {
+        if (draftTopbarSlots.length >= 5) return;
+        const options = getCapsuleMetricOptions({
+          quotas: latestQuotas,
+          selectedSlots: draftTopbarSlots,
+        });
+        canvasMenu.open({
+          anchorEl: btnEl,
+          mode: 'add',
+          align: 'center',
+          title: t('settings.str.canvasAddCapsuleTitle'),
+          items: draftTopbarSlots,
+          options,
+          onSelect: (nextVal) => {
+            if (draftTopbarSlots.length >= 5 || draftTopbarSlots.includes(nextVal)) return;
+            commitTopbarSlots([...draftTopbarSlots, nextVal]);
+          },
+        });
       },
     });
+
     const mountPreviewCanvas = h('div', { className: 'structure-preview-canvas' }, [
       capsulePreviewWidget.el,
+      mountAddSlot.el,
     ]);
 
     const mountModeLabelEl = h('span', {
@@ -636,6 +749,7 @@ export const SettingsStructureTab = defineComponent({
         }
       },
     });
+
     const windowMountSelect = CustomSelect({
       modelValue: draftWindowMountMode,
       icon: 'dock',
@@ -737,11 +851,48 @@ export const SettingsStructureTab = defineComponent({
       },
     });
 
+    // --- CLI Statusline interactive preview (drag-reorder + click-to-switch + dashed add) ---
+    function commitCliSlots(nextSlots) {
+      draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(nextSlots);
+      syncCliSectionMeta();
+      props.onLayoutChange?.();
+      void persistStructurePatch(cliSection, {
+        cliStatusLineSlots: draftCliStatusLineSlots,
+      });
+    }
+
+    function openCliSlotMenu(slotIdx, slotKey, anchorEl) {
+      const effectiveSlots = getEffectiveDraftCliSlots();
+      const options = getCapsuleMetricOptions({
+        quotas: latestQuotas,
+        selectedSlots: effectiveSlots,
+      });
+      canvasMenu.open({
+        anchorEl,
+        mode: 'replace',
+        title: t('settings.str.canvasSwitchMetricTitle'),
+        currentValue: slotKey,
+        items: effectiveSlots,
+        options,
+        canRemove: effectiveSlots.length > 1,
+        minRemoveHint: t('settings.slot.minReached', { min: 1 }),
+        onSelect: (nextVal) => {
+          const next = applyCanvasSlotSelection(effectiveSlots, slotIdx, nextVal);
+          if (next) commitCliSlots(next);
+        },
+        onRemove: () => {
+          if (effectiveSlots.length <= 1) return;
+          commitCliSlots(effectiveSlots.filter((_, idx) => idx !== slotIdx));
+        },
+      });
+    }
+
     const cliCapsuleToggle = ToggleSwitch({
       ariaLabelKey: 'settings.str.cliCapsuleToggle',
       preset: 'enable',
       modelValue: 'on',
       onUpdateModelValue: (val) => {
+        closeCanvasMenu();
         draftEnableCliStatusLine = val !== 'off';
         syncCliSectionMeta();
         props.onLayoutChange?.();
@@ -761,6 +912,102 @@ export const SettingsStructureTab = defineComponent({
     const cliPreviewSlotParts = [];
     const cliPreviewSepEls = [];
     const cliPreviewChildren = [cliPreviewMultiEl];
+    let activeCliDrag = null;
+    const cliSettleAnimator = createDropSettleAnimator('is-settling', ' scale(1.04)');
+    const cliClickSuppressor = createClickSuppressor();
+
+    function resetCliDragVisuals() {
+      patchClasses(cliPreviewEl, { 'is-dragging-cli': false });
+      for (const parts of cliPreviewSlotParts) {
+        patchClasses(parts.slotEl, { 'is-dragging': false, 'is-drag-sibling': false });
+        if (parts.slotEl?.style) {
+          parts.slotEl.style.transition = '';
+          parts.slotEl.style.transform = '';
+        }
+      }
+      for (const sep of cliPreviewSepEls) {
+        patchClasses(sep, { 'is-drag-sep': false });
+        if (sep?.style) {
+          sep.style.transition = '';
+          sep.style.transform = '';
+        }
+      }
+    }
+
+    function teardownActiveCliDrag({ revert = false } = {}) {
+      if (!activeCliDrag) return;
+      const { startSlots, getWorkingSlots, session } = activeCliDrag;
+      const moved = session.isMoved();
+      activeCliDrag = null;
+      session.cancel(true);
+      resetCliDragVisuals();
+      if (revert && moved && !areSlotListsEqual(startSlots, getWorkingSlots())) {
+        draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(startSlots);
+        refreshCliPreview();
+      }
+    }
+
+    function startCliSlotDrag(e, startIdx) {
+      if (e && e.button != null && e.button !== 0) return;
+      const effectiveSlots = getEffectiveDraftCliSlots();
+      if (effectiveSlots.length <= 1 || startIdx < 0 || startIdx >= effectiveSlots.length) return;
+      e?.preventDefault?.();
+      e?.stopPropagation?.();
+      if (activeCliDrag) teardownActiveCliDrag({ revert: false });
+      cliSettleAnimator.clear();
+
+      const startSlots = [...effectiveSlots];
+      const count = startSlots.length;
+      const slotEls = cliPreviewSlotParts.slice(0, count).map((p) => p.slotEl);
+
+      const session = startLinearDragReorder(e, {
+        axis: 'x',
+        items: startSlots,
+        startIdx,
+        itemEls: slotEls,
+        containerEl: cliPreviewEl,
+        fallbackSize: 56,
+        fallbackGap: 18,
+        threshold: 3,
+        rubberBandMax: 12,
+        crossMax: 4,
+        crossRatio: 0.14,
+        dragScale: ' scale(1.04)',
+        onStart: () => {
+          closeCanvasMenu();
+          patchClasses(cliPreviewEl, { 'is-dragging-cli': true });
+          for (let k = 0; k < count; k += 1) {
+            patchClasses(slotEls[k], {
+              'is-dragging': k === startIdx,
+              'is-drag-sibling': k !== startIdx,
+            });
+          }
+          for (let s = 0; s < count - 1; s += 1) {
+            patchClasses(cliPreviewSepEls[s], { 'is-drag-sep': true });
+          }
+        },
+        onPreview: (working) => {
+          draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(working);
+        },
+        onCancel: () => teardownActiveCliDrag({ revert: true }),
+        onFinish: ({ moved, changed, targetIdx, finalItems, residualX, residualY }) => {
+          const shouldEmitClick = !moved;
+          cliClickSuppressor.arm();
+          teardownActiveCliDrag({ revert: false });
+          if (changed) {
+            commitCliSlots(finalItems);
+          } else if (shouldEmitClick) {
+            openCliSlotMenu(startIdx, startSlots[startIdx], cliPreviewSlotParts[startIdx].slotEl);
+          }
+          if (moved && cliPreviewSlotParts[targetIdx]?.slotEl) {
+            cliSettleAnimator.trigger(cliPreviewSlotParts[targetIdx].slotEl, residualX, residualY);
+          }
+        },
+      });
+
+      activeCliDrag = { startSlots, getWorkingSlots: session.getWorkingItems, session };
+    }
+
     for (let i = 0; i < 6; i += 1) {
       if (i > 0) {
         const sepEl = h('span', {
@@ -773,31 +1020,47 @@ export const SettingsStructureTab = defineComponent({
       }
       const prefixEl = h('span', { className: 'cli-preview-prefix' });
       const valueEl = h('span', { className: 'cli-preview-val' });
-      const slotEl = h('span', { className: 'cli-preview-slot' }, [
-        prefixEl,
-        valueEl,
-      ]);
+      const slotEl = h(
+        'span',
+        {
+          className: 'cli-preview-slot',
+          'data-cli-slot-idx': String(i),
+          onPointerdown: (e) => startCliSlotDrag(e, i),
+          onClick: (e) => {
+            if (cliClickSuppressor.consume()) return;
+            const effectiveSlots = getEffectiveDraftCliSlots();
+            if (i < 0 || i >= effectiveSlots.length) return;
+            e?.stopPropagation?.();
+            openCliSlotMenu(i, effectiveSlots[i], slotEl);
+          },
+        },
+        [prefixEl, valueEl]
+      );
       cliPreviewSlotParts.push({ slotEl, prefixEl, valueEl });
       cliPreviewChildren.push(slotEl);
     }
     const cliPreviewEl = h('div', { className: 'cli-status-preview' }, cliPreviewChildren);
 
-    const cliSlotsList = EditableSlotList({
-      items: getEffectiveDraftCliSlots(),
-      options: getCapsuleMetricOptions(),
-      minItems: 1,
-      maxItems: 6,
-      addBtnTextFn: (count, max) => t('settings.str.addCliSlot', { count, max }),
-      onPreview: (previewItems) => {
-        draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(previewItems);
-        refreshCliPreview();
-      },
-      onChange: (nextItems) => {
-        draftCliStatusLineSlots = normalizeClientCliStatusLineSlots(nextItems);
-        syncCliSectionMeta();
-        props.onLayoutChange?.();
-        void persistStructurePatch(cliSection, {
-          cliStatusLineSlots: draftCliStatusLineSlots,
+    const cliAddSlot = createCanvasAddSlot({
+      dataTarget: 'cli-slot',
+      onClick: (btnEl) => {
+        const effectiveSlots = getEffectiveDraftCliSlots();
+        if (effectiveSlots.length >= 6) return;
+        const options = getCapsuleMetricOptions({
+          quotas: latestQuotas,
+          selectedSlots: effectiveSlots,
+        });
+        canvasMenu.open({
+          anchorEl: btnEl,
+          mode: 'add',
+          align: 'center',
+          title: t('settings.str.canvasAddCliTitle'),
+          items: effectiveSlots,
+          options,
+          onSelect: (nextVal) => {
+            if (effectiveSlots.length >= 6 || effectiveSlots.includes(nextVal)) return;
+            commitCliSlots([...effectiveSlots, nextVal]);
+          },
         });
       },
     });
@@ -809,8 +1072,7 @@ export const SettingsStructureTab = defineComponent({
 
     const cliStatusDetailEl = h('div', { className: 'cli-statusline-detail' }, [
       cliPreviewEl,
-      h('div', { className: 'settings-divider' }),
-      h('div', { className: 'form-row' }, [cliSlotsList.el]),
+      cliAddSlot.el,
       cliStatusFooterEl,
     ]);
 
@@ -820,6 +1082,7 @@ export const SettingsStructureTab = defineComponent({
       title: t('settings.str.cliSection'),
       badgeText: t('settings.str.cliBadge', { count: getEffectiveDraftCliSlots().length }),
       onReset: () => {
+        closeCanvasMenu();
         draftEnableCliStatusLine = true;
         draftCliStatusLineSlots = null;
         syncCliSectionMeta();
@@ -842,26 +1105,6 @@ export const SettingsStructureTab = defineComponent({
     patchAttr(cliSection.el, 'hidden', true);
     const cliStatusGroupEl = cliSection.el;
 
-    const topbarSlotsList = EditableSlotList({
-      items: draftTopbarSlots,
-      options: getCapsuleMetricOptions(),
-      minItems: 1,
-      maxItems: 5,
-      addBtnTextFn: (count, max) => t('settings.str.addCapsuleSlot', { count, max }),
-      onPreview: (previewItems) => {
-        draftTopbarSlots = normalizeClientTopbarSlots(previewItems);
-        refreshMountPreview();
-      },
-      onChange: (nextItems) => {
-        draftTopbarSlots = normalizeClientTopbarSlots(nextItems);
-        syncMountSectionMeta();
-        props.onLayoutChange?.();
-        void persistStructurePatch(mountSection, {
-          topbarCapsuleSlots: draftTopbarSlots,
-        });
-      },
-    });
-
     const mountBridgeNotice = BridgeStatusNotice({});
 
     const mountSection = CollapsibleSection({
@@ -870,6 +1113,7 @@ export const SettingsStructureTab = defineComponent({
       title: t('settings.str.mountSection'),
       badgeText: t('settings.str.mountBadge', { count: draftTopbarSlots.length }),
       onReset: () => {
+        closeCanvasMenu();
         const vsCodeHost = isVsCodeExtensionHost();
         const forceTopbar = vsCodeHost && isForceTopbarOverlay();
         draftWindowMountMode = vsCodeHost ? (forceTopbar ? 'dual' : 'composer') : 'dual';
@@ -920,7 +1164,6 @@ export const SettingsStructureTab = defineComponent({
           contextAgentModeLabelEl,
           contextAgentModeToggle.el,
         ]),
-        h('div', { className: 'form-row' }, [topbarSlotsList.el]),
       ],
     });
 
@@ -944,6 +1187,14 @@ export const SettingsStructureTab = defineComponent({
         !isClientTopbarMultiSessionVisible(draftTopbarMultiSessionMode, runningCount)
       );
       patchText(cliPreviewMultiTextEl, t('settings.str.cliPreviewRunning', { count: runningCount }));
+      const canReorderCli = effectiveSlots.length > 1;
+      patchClasses(cliPreviewEl, {
+        'is-cli-reorderable': canReorderCli,
+        'is-cli-clickable': effectiveSlots.length >= 1,
+      });
+      const cliSlotHint = canReorderCli
+        ? t('settings.str.capsuleEditHint')
+        : t('settings.str.canvasClickSwitchHint');
       for (let i = 0; i < cliPreviewSlotParts.length; i += 1) {
         const parts = cliPreviewSlotParts[i];
         const sepEl = i > 0 ? cliPreviewSepEls[i - 1] : null;
@@ -955,6 +1206,7 @@ export const SettingsStructureTab = defineComponent({
           const item = formatCliPreviewSlot(key, slotCtx, isEn);
           const isPill = Number.isFinite(item.pillPct);
           patchAttr(parts.slotEl, 'data-metric', key);
+          patchAttr(parts.slotEl, 'title', cliSlotHint);
           patchText(parts.prefixEl, item.prefix || '');
           patchText(parts.valueEl, item.text || '');
           patchStyleVar(parts.slotEl, '--cli-pill-pct', isPill ? `${item.pillPct}%` : '');
@@ -989,13 +1241,16 @@ export const SettingsStructureTab = defineComponent({
       });
       patchAttr(cliStatusDetailEl, 'hidden', !draftEnableCliStatusLine);
       const effectiveCliSlots = getEffectiveDraftCliSlots();
-      cliSlotsList.refs.setProps({
-        items: effectiveCliSlots,
-        options: getCapsuleMetricOptions({
-          quotas: latestQuotas,
-          selectedSlots: effectiveCliSlots,
-        }),
-        addBtnTextFn: (count, max) => t('settings.str.addCliSlot', { count, max }),
+      const cliOptions = getCapsuleMetricOptions({
+        quotas: latestQuotas,
+        selectedSlots: effectiveCliSlots,
+      });
+      cliAddSlot.setState({
+        visible:
+          draftEnableCliStatusLine &&
+          effectiveCliSlots.length < 6 &&
+          hasUnusedOption(effectiveCliSlots, cliOptions),
+        ariaLabel: t('settings.str.addCliSlot', { count: effectiveCliSlots.length, max: 6 }),
       });
       cliSection.refs.setBadge(
         draftEnableCliStatusLine
@@ -1010,7 +1265,8 @@ export const SettingsStructureTab = defineComponent({
       const hasInlineSlotFlags = /(?:^|\s)--(?:slots|preset)(?:=|\s|$)/i.test(
         String(latestCliStatusLine?.managedFlags || '')
       );
-      const isPausedInCli = cliInstalled && !preservedCustom && !isConfigured && draftEnableCliStatusLine;
+      const isPausedInCli =
+        cliInstalled && !preservedCustom && !isConfigured && draftEnableCliStatusLine;
       const cliHintText = preservedCustom
         ? t('settings.str.cliCustomCmdHint')
         : isPausedInCli
@@ -1021,11 +1277,12 @@ export const SettingsStructureTab = defineComponent({
       patchAttr(cliStatusFooterEl, 'hidden', !cliHintText);
       patchClasses(cliStatusHintEl, { 'is-warn': preservedCustom || isPausedInCli });
       patchText(cliStatusHintEl, cliHintText);
-      activeCliStatusAction = preservedCustom || isPausedInCli
-        ? 'force_install'
-        : hasInlineSlotFlags
-          ? 'clear_flags'
-          : '';
+      activeCliStatusAction =
+        preservedCustom || isPausedInCli
+          ? 'force_install'
+          : hasInlineSlotFlags
+            ? 'clear_flags'
+            : '';
       patchAttr(cliStatusActionBtn, 'hidden', !activeCliStatusAction);
       patchClasses(cliStatusActionBtn, { 'is-warn': preservedCustom });
       if (!cliActionBusy && activeCliStatusAction) {
@@ -1075,7 +1332,15 @@ export const SettingsStructureTab = defineComponent({
         options: getContextAgentModeOptions(),
         ariaLabel: t('settings.str.contextAgentModeLabel'),
       });
-      syncTopbarList();
+      const capsuleOptions = getCapsuleMetricOptions({
+        quotas: latestQuotas,
+        selectedSlots: draftTopbarSlots,
+      });
+      mountAddSlot.setState({
+        visible:
+          draftTopbarSlots.length < 5 && hasUnusedOption(draftTopbarSlots, capsuleOptions),
+        ariaLabel: t('settings.str.addCapsuleSlot', { count: draftTopbarSlots.length, max: 5 }),
+      });
       mountSection.refs.setBadge(
         t('settings.str.mountBadge', { count: draftTopbarSlots.length })
       );
@@ -1096,11 +1361,7 @@ export const SettingsStructureTab = defineComponent({
     const hoverPreviewTipEl = h('div', { className: 'wm-hover-tip is-preview' }, [
       hoverWidgetsContainerEl,
     ]);
-    const hoverPreviewEmptyEl = h('div', {
-      className: 'structure-preview-empty',
-      hidden: true,
-      text: t('settings.str.hoverEmptyHint'),
-    });
+
     function getEffectiveHoverMetricRows() {
       return draftHoverSyncOverview ? draftOverviewMetricRows : draftHoverMetricRows;
     }
@@ -1181,44 +1442,6 @@ export const SettingsStructureTab = defineComponent({
       });
     };
 
-    const syncHoverMetricListProps = () => {
-      const rows = getEffectiveHoverMetricRows();
-      const metrics = getEffectiveHoverMetrics();
-      const sizes = getEffectiveHoverMetricSizes();
-      const layout = packClientMetricBentoLayout({ rows, metrics, sizes });
-      const maxSlots = rows === 2 ? MAX_CLIENT_OVERVIEW_METRICS : Math.max(4, metrics.length);
-      hoverMetricsList.refs.setProps({
-        items: metrics,
-        options: getOverviewMetricOptions(),
-        maxItems: maxSlots,
-        dimmedValues: layout.overflowKeys,
-        dimmedTagText: t('settings.str.metricOverflowTag'),
-        getItemBadge: (key) => formatMetricSizePillSpec(key, rows, sizes),
-        onClickItemBadge: (key) =>
-          commitHoverMetricSizes(cycleDraftMetricCardSize(getEffectiveHoverMetricSizes(), key, getEffectiveHoverMetricRows())),
-        addBtnTextFn: (count, max) => t('settings.str.addOverviewMetric', { count, max }),
-      });
-    };
-    const syncOverviewMetricListProps = () => {
-      const rows = draftOverviewMetricRows;
-      const metrics = draftOverviewMetrics;
-      const sizes = draftOverviewMetricSizes;
-      const layout = packClientMetricBentoLayout({ rows, metrics, sizes });
-      const maxSlots = rows === 2 ? MAX_CLIENT_OVERVIEW_METRICS : Math.max(4, metrics.length);
-      overviewMetricsList.refs.setProps({
-        items: metrics,
-        options: getOverviewMetricOptions(),
-        maxItems: maxSlots,
-        dimmedValues: layout.overflowKeys,
-        dimmedTagText: t('settings.str.metricOverflowTag'),
-        getItemBadge: (key) => formatMetricSizePillSpec(key, rows, sizes),
-        onClickItemBadge: (key) =>
-          commitOverviewMetricSizes(
-            cycleDraftMetricCardSize(draftOverviewMetricSizes, key, draftOverviewMetricRows)
-          ),
-        addBtnTextFn: (count, max) => t('settings.str.addOverviewMetric', { count, max }),
-      });
-    };
     const commitHoverMetricsOrder = (nextMetrics) => {
       const normalized = normalizeClientHoverMetrics(nextMetrics);
       if (draftHoverSyncOverview) {
@@ -1252,6 +1475,7 @@ export const SettingsStructureTab = defineComponent({
         });
       }
     };
+
     const commitOverviewMetricsOrder = (nextMetrics) => {
       draftOverviewMetrics = normalizeClientOverviewMetrics(nextMetrics);
       syncOverviewSectionMeta();
@@ -1269,6 +1493,74 @@ export const SettingsStructureTab = defineComponent({
       });
     };
 
+    function commitHoverModules(nextModules) {
+      draftHoverModules = normalizeClientHoverModules(nextModules);
+      syncHoverSectionMeta();
+      props.onLayoutChange?.();
+      void persistStructurePatch(hoverSection, { hoverModules: draftHoverModules });
+    }
+
+    function openHoverMetricMenu(metricKey, anchorEl) {
+      const metrics = getEffectiveHoverMetrics();
+      const fullIdx = metrics.indexOf(metricKey);
+      if (fullIdx < 0) return;
+      canvasMenu.open({
+        anchorEl,
+        mode: 'replace',
+        title: t('settings.str.canvasSwitchMetricTitle'),
+        currentValue: metricKey,
+        items: metrics,
+        options: getOverviewMetricOptions(),
+        canRemove: metrics.length > 1,
+        minRemoveHint: t('settings.slot.minReached', { min: 1 }),
+        onSelect: (nextVal) => {
+          const next = applyCanvasSlotSelection(metrics, fullIdx, nextVal);
+          if (next) commitHoverMetricsOrder(next);
+        },
+        onRemove: () => {
+          if (metrics.length <= 1) return;
+          commitHoverMetricsOrder(metrics.filter((_, idx) => idx !== fullIdx));
+        },
+      });
+    }
+
+    function openHoverAddMetricMenu(anchorEl) {
+      const metrics = getEffectiveHoverMetrics();
+      if (metrics.length >= MAX_CLIENT_OVERVIEW_METRICS) return;
+      canvasMenu.open({
+        anchorEl,
+        mode: 'add',
+        align: 'center',
+        title: t('settings.str.canvasAddMetricTitle'),
+        items: metrics,
+        options: getOverviewMetricOptions(),
+        onSelect: (nextVal) => {
+          if (metrics.length >= MAX_CLIENT_OVERVIEW_METRICS || metrics.includes(nextVal)) return;
+          commitHoverMetricsOrder([...metrics, nextVal]);
+        },
+      });
+    }
+
+    function openHoverModuleMenu(moduleIdx, moduleKey, anchorEl) {
+      canvasMenu.open({
+        anchorEl,
+        mode: 'replace',
+        align: 'right',
+        title: t('settings.str.canvasSwitchModuleTitle'),
+        currentValue: moduleKey,
+        items: draftHoverModules,
+        options: getOverviewModuleOptions(),
+        canRemove: true,
+        onSelect: (nextVal) => {
+          const next = applyCanvasSlotSelection(draftHoverModules, moduleIdx, nextVal);
+          if (next) commitHoverModules(next);
+        },
+        onRemove: () => {
+          commitHoverModules(draftHoverModules.filter((_, idx) => idx !== moduleIdx));
+        },
+      });
+    }
+
     const hoverPreviewHost = createDynamicWidgetHost({
       containerEl: hoverWidgetsContainerEl,
       mode: 'hover',
@@ -1280,51 +1572,69 @@ export const SettingsStructureTab = defineComponent({
           { settings: { contextAgentMode: draftContextAgentMode } },
           'auto'
         ),
+      onDragStart: closeCanvasMenu,
+      onClickModule: openHoverModuleMenu,
+      onClickMetric: (_, metricKey, cellEl) => openHoverMetricMenu(metricKey, cellEl),
+      onClickAddMetric: openHoverAddMetricMenu,
       onPreviewModules: (previewModules) => {
         draftHoverModules = normalizeClientHoverModules(previewModules);
         patchAttr(hoverMetricsInactiveHintEl, 'hidden', draftHoverModules.includes('metrics'));
-        hoverModulesList.refs.setProps({ items: draftHoverModules });
       },
-      onReorderModules: (nextModules) => {
-        draftHoverModules = normalizeClientHoverModules(nextModules);
-        syncHoverSectionMeta();
-        props.onLayoutChange?.();
-        void persistStructurePatch(hoverSection, { hoverModules: draftHoverModules });
-      },
+      onReorderModules: commitHoverModules,
       onPreviewMetrics: (previewMetrics) => {
         const normalized = normalizeClientHoverMetrics(previewMetrics);
         if (draftHoverSyncOverview) {
           draftOverviewMetrics = normalized;
-          syncOverviewMetricListProps();
           refreshOverviewPreview();
         } else {
           draftHoverMetrics = normalized;
         }
-        syncHoverMetricListProps();
+        syncHoverOverflowStrip();
       },
       onReorderMetrics: commitHoverMetricsOrder,
       onPreviewMetricSizes: (previewSizes) => {
         const normalized = normalizeClientHoverMetricSizes(previewSizes);
         if (draftHoverSyncOverview) {
           draftOverviewMetricSizes = normalized;
-          syncOverviewMetricListProps();
           refreshOverviewPreview();
         } else {
           draftHoverMetricSizes = normalized;
         }
-        syncHoverMetricListProps();
+        syncHoverOverflowStrip();
       },
       onResizeMetricSizes: commitHoverMetricSizes,
     });
+
+    const hoverMetricOverflowStrip = createMetricOverflowStrip({
+      dataTarget: 'hover',
+      onClickChip: (metricKey, chipEl) => openHoverMetricMenu(metricKey, chipEl),
+    });
+
+    const hoverModuleAddSlot = createCanvasAddSlot({
+      dataTarget: 'hover-module',
+      onClick: (btnEl) => {
+        if (draftHoverModules.length >= 4) return;
+        canvasMenu.open({
+          anchorEl: btnEl,
+          mode: 'add',
+          align: 'center',
+          title: t('settings.str.canvasAddModuleTitle'),
+          items: draftHoverModules,
+          options: getOverviewModuleOptions(),
+          onSelect: (nextVal) => {
+            if (draftHoverModules.length >= 4 || draftHoverModules.includes(nextVal)) return;
+            commitHoverModules([...draftHoverModules, nextVal]);
+          },
+        });
+      },
+    });
+
     const hoverPreviewCanvas = h('div', { className: 'structure-preview-canvas' }, [
       hoverPreviewTipEl,
-      hoverPreviewEmptyEl,
+      hoverMetricOverflowStrip.el,
+      hoverModuleAddSlot.el,
     ]);
 
-    const hoverModulesLabelEl = h('span', {
-      className: 'form-label',
-      text: t('settings.str.hoverModulesLabel'),
-    });
     const hoverMetricRowsLabelEl = h('span', {
       className: 'form-label',
       text: t('settings.str.metricHeightLabel'),
@@ -1342,16 +1652,13 @@ export const SettingsStructureTab = defineComponent({
       hidden: true,
       text: t('settings.str.hoverMetricsInactiveHint'),
     });
-    const hoverMetricsLabelEl = h('span', {
-      className: 'form-label',
-      text: t('settings.str.hoverMetricsLabel'),
-    });
 
     const hoverMetricRowsSwitch = SegmentedControl({
       ariaLabel: t('settings.str.metricHeightLabel'),
       modelValue: String(getEffectiveHoverMetricRows()),
       options: getMetricRowsOptions(),
       onUpdateModelValue: (val) => {
+        closeCanvasMenu();
         const nextRows = normalizeClientHoverMetricRows(val);
         if (nextRows === getEffectiveHoverMetricRows()) return;
         if (draftHoverSyncOverview) {
@@ -1390,6 +1697,7 @@ export const SettingsStructureTab = defineComponent({
       modelValue: getEffectiveHoverMetricTextMode(),
       options: getMetricTextModeOptions(),
       onUpdateModelValue: (val) => {
+        closeCanvasMenu();
         const nextMode = normalizeClientHoverMetricTextMode(val);
         if (nextMode === getEffectiveHoverMetricTextMode()) return;
         if (draftHoverSyncOverview) {
@@ -1416,10 +1724,10 @@ export const SettingsStructureTab = defineComponent({
       preset: 'enable',
       modelValue: draftHoverSyncOverview ? 'on' : 'off',
       onUpdateModelValue: (val) => {
+        closeCanvasMenu();
         const nextSync = val !== 'off';
         if (nextSync === draftHoverSyncOverview) return;
         if (!nextSync) {
-          // Detach smoothly from current Live Overview settings without visual jump
           draftHoverMetricRows = draftOverviewMetricRows;
           draftHoverMetricSizes = { ...draftOverviewMetricSizes };
           draftHoverMetricTextMode = draftOverviewMetricTextMode;
@@ -1450,69 +1758,13 @@ export const SettingsStructureTab = defineComponent({
       },
     });
 
-    const hoverMetricsList = EditableSlotList({
-      items: getEffectiveHoverMetrics(),
-      options: getOverviewMetricOptions(),
-      minItems: 1,
-      maxItems: 4,
-      dimmedValues: getEffectiveHoverLayout().overflowKeys,
-      dimmedTagText: t('settings.str.metricOverflowTag'),
-      getItemBadge: (key) =>
-        formatMetricSizePillSpec(key, getEffectiveHoverMetricRows(), getEffectiveHoverMetricSizes()),
-      onClickItemBadge: (key) =>
-        commitHoverMetricSizes(
-          cycleDraftMetricCardSize(
-            getEffectiveHoverMetricSizes(),
-            key,
-            getEffectiveHoverMetricRows()
-          )
-        ),
-      addBtnTextFn: (count, max) => t('settings.str.addOverviewMetric', { count, max }),
-      onPreview: (previewItems) => {
-        const normalized = normalizeClientHoverMetrics(previewItems);
-        if (draftHoverSyncOverview) {
-          draftOverviewMetrics = normalized;
-          syncOverviewMetricListProps();
-          refreshOverviewPreview();
-        } else {
-          draftHoverMetrics = normalized;
-        }
-        hoverMetricsList.refs.setProps({
-          dimmedValues: getEffectiveHoverLayout().overflowKeys,
-        });
-        refreshHoverPreview();
-      },
-      onChange: commitHoverMetricsOrder,
-    });
-
-    const hoverModulesList = EditableSlotList({
-      items: draftHoverModules,
-      options: getOverviewModuleOptions(),
-      minItems: 0,
-      maxItems: 4,
-      emptyHintText: t('settings.str.hoverEmptyHint'),
-      addBtnTextFn: (count, max) => t('settings.str.addHoverModule', { count, max }),
-      onPreview: (previewItems) => {
-        draftHoverModules = normalizeClientHoverModules(previewItems);
-        patchAttr(hoverMetricsInactiveHintEl, 'hidden', draftHoverModules.includes('metrics'));
-        refreshHoverPreview();
-      },
-      onChange: (nextItems) => {
-        draftHoverModules = normalizeClientHoverModules(nextItems);
-        syncHoverSectionMeta();
-        props.onLayoutChange?.();
-        void persistStructurePatch(hoverSection, {
-          hoverModules: draftHoverModules,
-        });
-      },
-    });
-
     const hoverSection = CollapsibleSection({
       collapsible: false,
       icon: 'layers',
       title: t('settings.str.hoverSection'),
       badgeText: t('settings.str.hoverBadgeCount', { count: draftHoverModules.length }),
       onReset: () => {
+        closeCanvasMenu();
         draftHoverModules = [...DEFAULT_CLIENT_HOVER_MODULES];
         draftHoverSyncOverview = DEFAULT_CLIENT_HOVER_SYNC_OVERVIEW_METRICS;
         draftHoverMetricRows = DEFAULT_CLIENT_HOVER_METRIC_ROWS;
@@ -1556,20 +1808,24 @@ export const SettingsStructureTab = defineComponent({
             hoverSyncOverviewToggle.el,
           ]),
           hoverMetricsInactiveHintEl,
-          hoverMetricsLabelEl,
-          hoverMetricsList.el,
         ]),
-        h('div', { className: 'settings-divider' }),
-        h('div', { className: 'form-row' }, [hoverModulesLabelEl, hoverModulesList.el]),
       ],
     });
+
+    function syncHoverOverflowStrip() {
+      const metricsEnabled = draftHoverModules.includes('metrics');
+      const layout = getEffectiveHoverLayout();
+      hoverMetricOverflowStrip.update({
+        visible: metricsEnabled,
+        overflowKeys: layout.overflowKeys,
+        options: getOverviewMetricOptions(),
+      });
+    }
 
     function refreshHoverPreview() {
       if (!isStructureVisible() || activeThirdTab !== 'hover') return;
       const hasModules = draftHoverModules.length > 0;
       patchAttr(hoverPreviewTipEl, 'hidden', !hasModules);
-      patchAttr(hoverPreviewEmptyEl, 'hidden', hasModules);
-      patchText(hoverPreviewEmptyEl, t('settings.str.hoverEmptyHint'));
       hoverPreviewHost.update({
         moduleKeys: draftHoverModules,
         data: buildDraftTelemetry(),
@@ -1580,6 +1836,8 @@ export const SettingsStructureTab = defineComponent({
       const effectiveRows = getEffectiveHoverMetricRows();
       const effectiveTextMode = getEffectiveHoverMetricTextMode();
       const metricsEnabled = draftHoverModules.includes('metrics');
+      const moduleOpts = getOverviewModuleOptions();
+      const isEmptyHover = draftHoverModules.length === 0;
 
       hoverMetricRowsSwitch.setProps({
         modelValue: String(effectiveRows),
@@ -1596,15 +1854,19 @@ export const SettingsStructureTab = defineComponent({
       });
       patchAttr(hoverMetricsInactiveHintEl, 'hidden', metricsEnabled);
       patchText(hoverMetricsInactiveHintEl, t('settings.str.hoverMetricsInactiveHint'));
-      syncHoverMetricListProps();
-      hoverModulesList.refs.setProps({
-        items: draftHoverModules,
-        options: getOverviewModuleOptions(),
-        emptyHintText: t('settings.str.hoverEmptyHint'),
-        addBtnTextFn: (count, max) => t('settings.str.addHoverModule', { count, max }),
+      syncHoverOverflowStrip();
+      hoverModuleAddSlot.setState({
+        visible:
+          draftHoverModules.length < 4 && hasUnusedOption(draftHoverModules, moduleOpts),
+        ariaLabel: t('settings.str.addHoverModule', {
+          count: draftHoverModules.length,
+          max: 4,
+        }),
+        label: isEmptyHover ? t('settings.str.hoverEmptyHint') : '',
+        emptyState: isEmptyHover,
       });
       hoverSection.refs.setBadge(
-        draftHoverModules.length === 0
+        isEmptyHover
           ? t('settings.str.hoverBadgeOff')
           : t('settings.str.hoverBadgeCount', { count: draftHoverModules.length })
       );
@@ -1621,44 +1883,143 @@ export const SettingsStructureTab = defineComponent({
 
     // --- Pane 3: 实时监控布局 (`overview`) ---
     const overviewPreviewContainerEl = h('div', { className: 'overview-modules-host is-preview' });
+
+    function commitOverviewModules(nextModules) {
+      draftOverviewModules = normalizeClientOverviewModules(nextModules);
+      syncOverviewSectionMeta();
+      props.onLayoutChange?.();
+      void persistStructurePatch(overviewSection, { overviewModules: draftOverviewModules });
+    }
+
+    function openOverviewMetricMenu(metricKey, anchorEl) {
+      const fullIdx = draftOverviewMetrics.indexOf(metricKey);
+      if (fullIdx < 0) return;
+      canvasMenu.open({
+        anchorEl,
+        mode: 'replace',
+        title: t('settings.str.canvasSwitchMetricTitle'),
+        currentValue: metricKey,
+        items: draftOverviewMetrics,
+        options: getOverviewMetricOptions(),
+        canRemove: draftOverviewMetrics.length > 1,
+        minRemoveHint: t('settings.slot.minReached', { min: 1 }),
+        onSelect: (nextVal) => {
+          const next = applyCanvasSlotSelection(draftOverviewMetrics, fullIdx, nextVal);
+          if (next) commitOverviewMetricsOrder(next);
+        },
+        onRemove: () => {
+          if (draftOverviewMetrics.length <= 1) return;
+          commitOverviewMetricsOrder(draftOverviewMetrics.filter((_, idx) => idx !== fullIdx));
+        },
+      });
+    }
+
+    function openOverviewAddMetricMenu(anchorEl) {
+      if (draftOverviewMetrics.length >= MAX_CLIENT_OVERVIEW_METRICS) return;
+      canvasMenu.open({
+        anchorEl,
+        mode: 'add',
+        align: 'center',
+        title: t('settings.str.canvasAddMetricTitle'),
+        items: draftOverviewMetrics,
+        options: getOverviewMetricOptions(),
+        onSelect: (nextVal) => {
+          if (
+            draftOverviewMetrics.length >= MAX_CLIENT_OVERVIEW_METRICS ||
+            draftOverviewMetrics.includes(nextVal)
+          ) {
+            return;
+          }
+          commitOverviewMetricsOrder([...draftOverviewMetrics, nextVal]);
+        },
+      });
+    }
+
+    function openOverviewModuleMenu(moduleIdx, moduleKey, anchorEl) {
+      canvasMenu.open({
+        anchorEl,
+        mode: 'replace',
+        align: 'right',
+        title: t('settings.str.canvasSwitchModuleTitle'),
+        currentValue: moduleKey,
+        items: draftOverviewModules,
+        options: getOverviewModuleOptions(),
+        canRemove: draftOverviewModules.length > 1,
+        minRemoveHint: t('settings.slot.minReached', { min: 1 }),
+        onSelect: (nextVal) => {
+          const next = applyCanvasSlotSelection(draftOverviewModules, moduleIdx, nextVal);
+          if (next) commitOverviewModules(next);
+        },
+        onRemove: () => {
+          if (draftOverviewModules.length <= 1) return;
+          commitOverviewModules(draftOverviewModules.filter((_, idx) => idx !== moduleIdx));
+        },
+      });
+    }
+
     const overviewPreviewHost = createDynamicWidgetHost({
       containerEl: overviewPreviewContainerEl,
       mode: 'overview',
       preview: true,
       isVisibleFn: () => isStructureVisible() && activeThirdTab === 'overview',
       initialModuleKeys: [],
+      onDragStart: closeCanvasMenu,
+      onClickModule: openOverviewModuleMenu,
+      onClickMetric: (_, metricKey, cellEl) => openOverviewMetricMenu(metricKey, cellEl),
+      onClickAddMetric: openOverviewAddMetricMenu,
       onPreviewModules: (previewModules) => {
         draftOverviewModules = normalizeClientOverviewModules(previewModules);
         patchAttr(overviewMetricsHintEl, 'hidden', draftOverviewModules.includes('metrics'));
-        overviewModulesList.refs.setProps({ items: draftOverviewModules });
       },
-      onReorderModules: (nextModules) => {
-        draftOverviewModules = normalizeClientOverviewModules(nextModules);
-        syncOverviewSectionMeta();
-        props.onLayoutChange?.();
-        void persistStructurePatch(overviewSection, { overviewModules: draftOverviewModules });
-      },
+      onReorderModules: commitOverviewModules,
       onPreviewMetrics: (previewMetrics) => {
         draftOverviewMetrics = normalizeClientOverviewMetrics(previewMetrics);
-        syncOverviewMetricListProps();
+        syncOverviewOverflowStrip();
         if (draftHoverSyncOverview) {
-          syncHoverMetricListProps();
+          syncHoverOverflowStrip();
           refreshHoverPreview();
         }
       },
       onReorderMetrics: commitOverviewMetricsOrder,
       onPreviewMetricSizes: (previewSizes) => {
         draftOverviewMetricSizes = normalizeClientOverviewMetricSizes(previewSizes);
-        syncOverviewMetricListProps();
+        syncOverviewOverflowStrip();
         if (draftHoverSyncOverview) {
-          syncHoverMetricListProps();
+          syncHoverOverflowStrip();
           refreshHoverPreview();
         }
       },
       onResizeMetricSizes: commitOverviewMetricSizes,
     });
+
+    const overviewMetricOverflowStrip = createMetricOverflowStrip({
+      dataTarget: 'overview',
+      onClickChip: (metricKey, chipEl) => openOverviewMetricMenu(metricKey, chipEl),
+    });
+
+    const overviewModuleAddSlot = createCanvasAddSlot({
+      dataTarget: 'overview-module',
+      onClick: (btnEl) => {
+        if (draftOverviewModules.length >= 4) return;
+        canvasMenu.open({
+          anchorEl: btnEl,
+          mode: 'add',
+          align: 'center',
+          title: t('settings.str.canvasAddModuleTitle'),
+          items: draftOverviewModules,
+          options: getOverviewModuleOptions(),
+          onSelect: (nextVal) => {
+            if (draftOverviewModules.length >= 4 || draftOverviewModules.includes(nextVal)) return;
+            commitOverviewModules([...draftOverviewModules, nextVal]);
+          },
+        });
+      },
+    });
+
     const overviewPreviewCanvas = h('div', { className: 'structure-preview-canvas' }, [
       overviewPreviewContainerEl,
+      overviewMetricOverflowStrip.el,
+      overviewModuleAddSlot.el,
     ]);
 
     const overviewMetricRowsLabelEl = h('span', {
@@ -1668,14 +2029,6 @@ export const SettingsStructureTab = defineComponent({
     const overviewMetricTextModeLabelEl = h('span', {
       className: 'form-label',
       text: t('settings.str.metricTextModeLabel'),
-    });
-    const overviewModulesLabelEl = h('span', {
-      className: 'form-label',
-      text: t('settings.str.overviewModulesLabel'),
-    });
-    const overviewMetricsLabelEl = h('span', {
-      className: 'form-label',
-      text: t('settings.str.overviewMetricsLabel'),
     });
     const overviewMetricsHintEl = h('span', {
       className: 'settings-hint-text',
@@ -1692,6 +2045,7 @@ export const SettingsStructureTab = defineComponent({
       modelValue: String(draftOverviewMetricRows),
       options: getMetricRowsOptions(),
       onUpdateModelValue: (val) => {
+        closeCanvasMenu();
         const nextRows = normalizeClientOverviewMetricRows(val);
         if (nextRows === draftOverviewMetricRows) return;
         draftOverviewMetricRows = nextRows;
@@ -1717,6 +2071,7 @@ export const SettingsStructureTab = defineComponent({
       modelValue: draftOverviewMetricTextMode,
       options: getMetricTextModeOptions(),
       onUpdateModelValue: (val) => {
+        closeCanvasMenu();
         const nextMode = normalizeClientOverviewMetricTextMode(val);
         if (nextMode === draftOverviewMetricTextMode) return;
         draftOverviewMetricTextMode = nextMode;
@@ -1736,6 +2091,7 @@ export const SettingsStructureTab = defineComponent({
       modelValue: draftQuotaDisplayMode,
       options: getQuotaDisplayModeOptions(),
       onUpdateModelValue: (val) => {
+        closeCanvasMenu();
         const nextMode = normalizeClientQuotaDisplayMode(val);
         if (nextMode === draftQuotaDisplayMode) return;
         draftQuotaDisplayMode = nextMode;
@@ -1748,55 +2104,6 @@ export const SettingsStructureTab = defineComponent({
       },
     });
 
-    const overviewModulesList = EditableSlotList({
-      items: draftOverviewModules,
-      options: getOverviewModuleOptions(),
-      minItems: 1,
-      maxItems: 4,
-      addBtnTextFn: (count, max) => t('settings.str.addOverviewModule', { count, max }),
-      onPreview: (previewItems) => {
-        draftOverviewModules = normalizeClientOverviewModules(previewItems);
-        patchAttr(overviewMetricsHintEl, 'hidden', draftOverviewModules.includes('metrics'));
-        refreshOverviewPreview();
-      },
-      onChange: (nextItems) => {
-        draftOverviewModules = normalizeClientOverviewModules(nextItems);
-        syncOverviewSectionMeta();
-        props.onLayoutChange?.();
-        void persistStructurePatch(overviewSection, {
-          overviewModules: draftOverviewModules,
-        });
-      },
-    });
-
-    const overviewMetricsList = EditableSlotList({
-      items: draftOverviewMetrics,
-      options: getOverviewMetricOptions(),
-      minItems: 1,
-      maxItems: 4,
-      dimmedValues: getEffectiveOverviewLayout().overflowKeys,
-      dimmedTagText: t('settings.str.metricOverflowTag'),
-      getItemBadge: (key) =>
-        formatMetricSizePillSpec(key, draftOverviewMetricRows, draftOverviewMetricSizes),
-      onClickItemBadge: (key) =>
-        commitOverviewMetricSizes(
-          cycleDraftMetricCardSize(draftOverviewMetricSizes, key, draftOverviewMetricRows)
-        ),
-      addBtnTextFn: (count, max) => t('settings.str.addOverviewMetric', { count, max }),
-      onPreview: (previewItems) => {
-        draftOverviewMetrics = normalizeClientOverviewMetrics(previewItems);
-        overviewMetricsList.refs.setProps({
-          dimmedValues: getEffectiveOverviewLayout().overflowKeys,
-        });
-        refreshOverviewPreview();
-        if (draftHoverSyncOverview) {
-          syncHoverMetricListProps();
-          refreshHoverPreview();
-        }
-      },
-      onChange: commitOverviewMetricsOrder,
-    });
-
     const overviewSection = CollapsibleSection({
       collapsible: false,
       icon: 'pulse',
@@ -1806,6 +2113,7 @@ export const SettingsStructureTab = defineComponent({
         metCount: draftOverviewMetrics.length,
       }),
       onReset: () => {
+        closeCanvasMenu();
         draftOverviewModules = [...DEFAULT_CLIENT_OVERVIEW_MODULES];
         draftOverviewMetricRows = DEFAULT_CLIENT_OVERVIEW_METRIC_ROWS;
         draftOverviewMetricSizes = { ...DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES };
@@ -1854,13 +2162,19 @@ export const SettingsStructureTab = defineComponent({
             quotaDisplayModeToggle.el,
           ]),
           overviewMetricsHintEl,
-          overviewMetricsLabelEl,
-          overviewMetricsList.el,
         ]),
-        h('div', { className: 'settings-divider' }),
-        h('div', { className: 'form-row' }, [overviewModulesLabelEl, overviewModulesList.el]),
       ],
     });
+
+    function syncOverviewOverflowStrip() {
+      const metricsModuleActive = draftOverviewModules.includes('metrics');
+      const layout = getEffectiveOverviewLayout();
+      overviewMetricOverflowStrip.update({
+        visible: metricsModuleActive,
+        overflowKeys: layout.overflowKeys,
+        options: getOverviewMetricOptions(),
+      });
+    }
 
     function refreshOverviewPreview() {
       if (!isStructureVisible() || activeThirdTab !== 'overview') return;
@@ -1872,6 +2186,7 @@ export const SettingsStructureTab = defineComponent({
 
     function syncOverviewSectionMeta() {
       const layout = getEffectiveOverviewLayout();
+      const moduleOpts = getOverviewModuleOptions();
       overviewMetricRowsSwitch.setProps({
         modelValue: String(draftOverviewMetricRows),
         options: getMetricRowsOptions(),
@@ -1887,14 +2202,17 @@ export const SettingsStructureTab = defineComponent({
         options: getQuotaDisplayModeOptions(),
         ariaLabel: t('settings.str.quotaDisplayModeLabel'),
       });
-      overviewModulesList.refs.setProps({
-        items: draftOverviewModules,
-        options: getOverviewModuleOptions(),
-        addBtnTextFn: (count, max) => t('settings.str.addOverviewModule', { count, max }),
-      });
-      syncOverviewMetricListProps();
       const metricsModuleActive = draftOverviewModules.includes('metrics');
       patchAttr(overviewMetricsHintEl, 'hidden', metricsModuleActive);
+      syncOverviewOverflowStrip();
+      overviewModuleAddSlot.setState({
+        visible:
+          draftOverviewModules.length < 4 && hasUnusedOption(draftOverviewModules, moduleOpts),
+        ariaLabel: t('settings.str.addOverviewModule', {
+          count: draftOverviewModules.length,
+          max: 4,
+        }),
+      });
       overviewSection.refs.setBadge(
         t('settings.str.overviewBadge', {
           modCount: draftOverviewModules.length,
@@ -1913,22 +2231,69 @@ export const SettingsStructureTab = defineComponent({
     }
 
     // --- Pane 4: 调用明细字段 (`steps`) ---
+    function commitStepColumns(nextCols) {
+      draftStepColumns = normalizeClientStepColumns(nextCols);
+      syncStepsSectionMeta();
+      props.onLayoutChange?.();
+      void persistStructurePatch(stepsSection, { stepTableColumns: draftStepColumns });
+    }
+
+    function openStepColumnMenu(colIdx, colKey, thEl) {
+      const options = getStepColumnOptions(draftStepTokenComboFormat);
+      canvasMenu.open({
+        anchorEl: thEl,
+        mode: 'replace',
+        title: t('settings.str.canvasSwitchColTitle'),
+        currentValue: colKey,
+        items: draftStepColumns,
+        options,
+        canRemove: draftStepColumns.length > 2,
+        minRemoveHint: t('settings.slot.minReached', { min: 2 }),
+        onSelect: (nextVal) => {
+          const next = applyCanvasSlotSelection(draftStepColumns, colIdx, nextVal);
+          if (next) commitStepColumns(next);
+        },
+        onRemove: () => {
+          if (draftStepColumns.length <= 2) return;
+          commitStepColumns(draftStepColumns.filter((_, idx) => idx !== colIdx));
+        },
+      });
+    }
+
     const stepTablePreview = StepTableWidget({
       standalone: true,
       interactiveBadges: false,
+      onDragStart: closeCanvasMenu,
+      onClickColumn: openStepColumnMenu,
       onPreviewColumns: (previewCols) => {
         draftStepColumns = normalizeClientStepColumns(previewCols);
-        stepColumnsList.refs.setProps({ items: draftStepColumns });
       },
-      onReorderColumns: (nextCols) => {
-        draftStepColumns = normalizeClientStepColumns(nextCols);
-        syncStepsSectionMeta();
-        props.onLayoutChange?.();
-        void persistStructurePatch(stepsSection, { stepTableColumns: draftStepColumns });
+      onReorderColumns: commitStepColumns,
+    });
+
+    const stepColAddSlot = createCanvasAddSlot({
+      dataTarget: 'step-column',
+      onClick: (btnEl) => {
+        if (draftStepColumns.length >= 14) return;
+        const options = getStepColumnOptions(draftStepTokenComboFormat);
+        canvasMenu.open({
+          anchorEl: btnEl,
+          mode: 'add',
+          align: 'center',
+          title: t('settings.str.canvasAddColTitle'),
+          items: draftStepColumns,
+          options,
+          onSelect: (nextVal) => {
+            if (draftStepColumns.length >= 14 || draftStepColumns.includes(nextVal)) return;
+            commitStepColumns([...draftStepColumns, nextVal]);
+          },
+        });
       },
     });
+
     const stepsPreviewCanvas = h('div', { className: 'structure-preview-canvas' }, [
       stepTablePreview.el,
+      stepColAddSlot.el,
     ]);
 
     const stepTurnRailLabelEl = h('span', {
@@ -1947,6 +2312,14 @@ export const SettingsStructureTab = defineComponent({
       className: 'form-label',
       text: t('settings.str.stepFilterToolbarToggle'),
     });
+    const stepSafetyReviewLabelEl = h('span', {
+      className: 'form-label',
+      text: t('settings.str.stepSafetyReviewToggle'),
+    });
+    const stepSafetyReviewHintEl = h('span', {
+      className: 'settings-hint-text',
+      text: t('settings.str.stepSafetyReviewHint'),
+    });
     const stepTokenComboLabelEl = h('span', {
       className: 'form-label',
       text: t('settings.str.stepTokenComboLabel'),
@@ -1954,10 +2327,6 @@ export const SettingsStructureTab = defineComponent({
     const stepTokenComboHintEl = h('span', {
       className: 'settings-hint-text',
       text: t('settings.str.stepTokenComboHint'),
-    });
-    const stepColsLabelEl = h('span', {
-      className: 'form-label',
-      text: t('settings.str.stepsColsLabel'),
     });
 
     const stepTurnRailToggle = ToggleSwitch({
@@ -2012,6 +2381,19 @@ export const SettingsStructureTab = defineComponent({
       },
     });
 
+    const stepSafetyReviewToggle = ToggleSwitch({
+      ariaLabelKey: 'settings.str.stepSafetyReviewToggle',
+      preset: 'enable',
+      modelValue: 'off',
+      onUpdateModelValue: (val) => {
+        draftShowStepSafetyReview = val !== 'off';
+        syncStepsSectionMeta();
+        void persistStructurePatch(stepsSection, {
+          showStepSafetyReview: draftShowStepSafetyReview,
+        });
+      },
+    });
+
     function commitStepTokenComboInput() {
       const rawTrimmed = String(stepTokenComboInput.value || '').trim();
       const normFmt = normalizeClientStepTokenComboFormat(rawTrimmed);
@@ -2048,11 +2430,6 @@ export const SettingsStructureTab = defineComponent({
       onInput: () => {
         rawStepTokenComboText = stepTokenComboInput.value;
         draftStepTokenComboFormat = normalizeClientStepTokenComboFormat(rawStepTokenComboText);
-        stepColumnsList.refs.setProps({
-          items: draftStepColumns,
-          options: getStepColumnOptions(draftStepTokenComboFormat),
-          addBtnTextFn: (count, max) => t('settings.str.addStepCol', { count, max }),
-        });
         refreshStepsPreview();
       },
       onChange: () => {
@@ -2066,36 +2443,18 @@ export const SettingsStructureTab = defineComponent({
       },
     });
 
-    const stepColumnsList = EditableSlotList({
-      items: draftStepColumns,
-      options: getStepColumnOptions(draftStepTokenComboFormat),
-      minItems: 2,
-      maxItems: 14,
-      addBtnTextFn: (count, max) => t('settings.str.addStepCol', { count, max }),
-      onPreview: (previewItems) => {
-        draftStepColumns = normalizeClientStepColumns(previewItems);
-        refreshStepsPreview();
-      },
-      onChange: (nextItems) => {
-        draftStepColumns = normalizeClientStepColumns(nextItems);
-        syncStepsSectionMeta();
-        props.onLayoutChange?.();
-        void persistStructurePatch(stepsSection, {
-          stepTableColumns: draftStepColumns,
-        });
-      },
-    });
-
     const stepsSection = CollapsibleSection({
       collapsible: false,
       icon: 'table',
       title: t('settings.str.stepsSection'),
       badgeText: t('settings.str.stepsBadge', { count: draftStepColumns.length }),
       onReset: () => {
+        closeCanvasMenu();
         draftShowStepTurnRail = false;
         draftShowStepAgentBadge = true;
         draftShowStepSpeedColor = false;
         draftShowStepFilterToolbar = false;
+        draftShowStepSafetyReview = false;
         draftStepTokenComboFormat = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
         rawStepTokenComboText = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
         stepTokenComboInput.value = DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT;
@@ -2109,6 +2468,7 @@ export const SettingsStructureTab = defineComponent({
             showStepAgentBadge: true,
             showStepSpeedColor: false,
             showStepFilterToolbar: false,
+            showStepSafetyReview: false,
             stepTokenComboFormat: DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT,
             stepTableColumns: [...DEFAULT_CLIENT_STEP_COLUMNS],
           },
@@ -2134,13 +2494,17 @@ export const SettingsStructureTab = defineComponent({
           stepFilterToolbarLabelEl,
           stepFilterToolbarToggle.el,
         ]),
+        h('div', { className: 'settings-inline-row' }, [
+          stepSafetyReviewLabelEl,
+          stepSafetyReviewToggle.el,
+        ]),
+        stepSafetyReviewHintEl,
         h('div', { className: 'settings-divider' }),
         h('div', { className: 'form-row' }, [
           stepTokenComboLabelEl,
           stepTokenComboInput,
           stepTokenComboHintEl,
         ]),
-        h('div', { className: 'form-row' }, [stepColsLabelEl, stepColumnsList.el]),
       ],
     });
 
@@ -2172,6 +2536,7 @@ export const SettingsStructureTab = defineComponent({
           showStepTurnRail: draftShowStepTurnRail,
           showStepAgentBadge: draftShowStepAgentBadge,
           showStepSpeedColor: draftShowStepSpeedColor,
+          showStepSafetyReview: draftShowStepSafetyReview,
           stepTokenComboFormat: draftStepTokenComboFormat,
           displaySettings: mockData.settings,
         }
@@ -2191,13 +2556,17 @@ export const SettingsStructureTab = defineComponent({
       stepFilterToolbarToggle.setProps({
         modelValue: draftShowStepFilterToolbar ? 'on' : 'off',
       });
+      stepSafetyReviewToggle.setProps({
+        modelValue: draftShowStepSafetyReview ? 'on' : 'off',
+      });
       if (document?.activeElement !== stepTokenComboInput) {
         stepTokenComboInput.value = rawStepTokenComboText;
       }
-      stepColumnsList.refs.setProps({
-        items: draftStepColumns,
-        options: getStepColumnOptions(draftStepTokenComboFormat),
-        addBtnTextFn: (count, max) => t('settings.str.addStepCol', { count, max }),
+      const stepOptions = getStepColumnOptions(draftStepTokenComboFormat);
+      stepColAddSlot.setState({
+        visible:
+          draftStepColumns.length < 14 && hasUnusedOption(draftStepColumns, stepOptions),
+        ariaLabel: t('settings.str.addStepCol', { count: draftStepColumns.length, max: 14 }),
       });
       stepsSection.refs.setBadge(t('settings.str.stepsBadge', { count: draftStepColumns.length }));
       const isDefault =
@@ -2205,6 +2574,7 @@ export const SettingsStructureTab = defineComponent({
         draftShowStepAgentBadge === true &&
         draftShowStepSpeedColor === false &&
         draftShowStepFilterToolbar === false &&
+        draftShowStepSafetyReview === false &&
         draftStepTokenComboFormat === DEFAULT_CLIENT_STEP_TOKEN_COMBO_FORMAT &&
         isSameList(draftStepColumns, DEFAULT_CLIENT_STEP_COLUMNS);
       stepsSection.refs.setResetDisabled(isDefault);
@@ -2237,6 +2607,7 @@ export const SettingsStructureTab = defineComponent({
     }
 
     function applyActiveThirdTab(nextRawTab) {
+      closeCanvasMenu();
       const nextTab = normalizeStructureTabKey(nextRawTab);
       activeThirdTab = nextTab;
       const activeIdx = Math.max(
@@ -2259,12 +2630,13 @@ export const SettingsStructureTab = defineComponent({
       props.onLayoutChange?.();
     }
 
-    const rootEl = h('div', { className: 'settings-tab-stack' }, [
+    rootEl = h('div', { className: 'settings-tab-stack settings-structure-stack' }, [
       mountSection.el,
       cliSection.el,
       hoverSection.el,
       overviewSection.el,
       stepsSection.el,
+      canvasMenu.el,
     ]);
 
     function renderSettings(
@@ -2336,6 +2708,7 @@ export const SettingsStructureTab = defineComponent({
       draftShowStepAgentBadge = settings.showStepAgentBadge !== false;
       draftShowStepSpeedColor = settings.showStepSpeedColor === true;
       draftShowStepFilterToolbar = settings.showStepFilterToolbar === true;
+      draftShowStepSafetyReview = settings.showStepSafetyReview === true;
       draftStepTokenComboFormat = normalizeClientStepTokenComboFormat(
         settings.stepTokenComboFormat
       );
@@ -2350,6 +2723,7 @@ export const SettingsStructureTab = defineComponent({
     }
 
     function refreshLabels() {
+      closeCanvasMenu();
       patchAttr(thirdNavBar, 'aria-label', t('settings.str.thirdTabAria'));
       for (const entry of thirdNavBtnMap.values()) {
         patchText(entry.labelEl, t(entry.labelKey));
@@ -2368,18 +2742,14 @@ export const SettingsStructureTab = defineComponent({
 
       hoverSection.refs.setTitle(t('settings.str.hoverSection'));
       hoverSection.refs.setResetLabel(t('settings.resetBtn'));
-      patchText(hoverModulesLabelEl, t('settings.str.hoverModulesLabel'));
       patchText(hoverMetricRowsLabelEl, t('settings.str.metricHeightLabel'));
       patchText(hoverMetricTextModeLabelEl, t('settings.str.metricTextModeLabel'));
       patchText(hoverSyncOverviewLabelEl, t('settings.str.hoverSyncOverviewLabel'));
-      patchText(hoverMetricsLabelEl, t('settings.str.hoverMetricsLabel'));
 
       overviewSection.refs.setTitle(t('settings.str.overviewSection'));
       overviewSection.refs.setResetLabel(t('settings.resetBtn'));
       patchText(overviewMetricRowsLabelEl, t('settings.str.metricHeightLabel'));
       patchText(overviewMetricTextModeLabelEl, t('settings.str.metricTextModeLabel'));
-      patchText(overviewModulesLabelEl, t('settings.str.overviewModulesLabel'));
-      patchText(overviewMetricsLabelEl, t('settings.str.overviewMetricsLabel'));
       patchText(overviewMetricsHintEl, t('settings.str.overviewMetricsInactiveHint'));
       patchText(quotaDisplayModeLabelEl, t('settings.str.quotaDisplayModeLabel'));
 
@@ -2390,11 +2760,13 @@ export const SettingsStructureTab = defineComponent({
       patchText(stepSpeedColorLabelEl, t('settings.str.stepSpeedColorToggle'));
       patchText(stepFilterToolbarLabelEl, t('settings.str.stepFilterToolbarToggle'));
       stepFilterToolbarToggle.setProps({ ariaLabel: t('settings.str.stepFilterToolbarToggle') });
+      patchText(stepSafetyReviewLabelEl, t('settings.str.stepSafetyReviewToggle'));
+      patchText(stepSafetyReviewHintEl, t('settings.str.stepSafetyReviewHint'));
+      stepSafetyReviewToggle.setProps({ ariaLabel: t('settings.str.stepSafetyReviewToggle') });
       patchText(stepTokenComboLabelEl, t('settings.str.stepTokenComboLabel'));
       patchText(stepTokenComboHintEl, t('settings.str.stepTokenComboHint'));
       patchAttr(stepTokenComboInput, 'placeholder', t('settings.str.stepTokenComboPlaceholder'));
       patchAttr(stepTokenComboInput, 'aria-label', t('settings.str.stepTokenComboLabel'));
-      patchText(stepColsLabelEl, t('settings.str.stepsColsLabel'));
 
       syncMountSectionMeta();
       syncCliSectionMeta();
@@ -2414,6 +2786,9 @@ export const SettingsStructureTab = defineComponent({
         const nowVisible =
           slice.activeView === 'settings' && slice.settingsSubTab === 'structure';
         const enteredStructure = nowVisible && !wasStructureVisible;
+        if (!nowVisible) {
+          closeCanvasMenu();
+        }
         wasStructureVisible = nowVisible;
         if (normalizeStructureTabKey(slice.settingsStructureTab) !== activeThirdTab) {
           applyActiveThirdTab(slice.settingsStructureTab);
@@ -2435,6 +2810,10 @@ export const SettingsStructureTab = defineComponent({
 
     onCleanup(() => {
       unsubUi();
+      teardownActiveCliDrag({ revert: false });
+      cliSettleAnimator.clear();
+      cliClickSuppressor.clear();
+      canvasMenu.destroy();
       mountBridgeNotice.destroy();
       capsulePreviewWidget.destroy();
       hoverPreviewHost.destroy();
@@ -2446,23 +2825,17 @@ export const SettingsStructureTab = defineComponent({
       multiSessionToggle.destroy();
       contextAgentModeToggle.destroy();
       cliCapsuleToggle.destroy();
-      cliSlotsList.destroy();
-      topbarSlotsList.destroy();
-      hoverModulesList.destroy();
       hoverMetricRowsSwitch.destroy();
       hoverMetricTextModeSwitch.destroy();
       hoverSyncOverviewToggle.destroy();
-      hoverMetricsList.destroy();
       overviewMetricRowsSwitch.destroy();
       overviewMetricTextModeSwitch.destroy();
       quotaDisplayModeToggle.destroy();
-      overviewModulesList.destroy();
-      overviewMetricsList.destroy();
       stepTurnRailToggle.destroy();
       stepAgentBadgeToggle.destroy();
       stepSpeedColorToggle.destroy();
       stepFilterToolbarToggle.destroy();
-      stepColumnsList.destroy();
+      stepSafetyReviewToggle.destroy();
       mountSection.destroy();
       cliSection.destroy();
       hoverSection.destroy();
@@ -2474,11 +2847,18 @@ export const SettingsStructureTab = defineComponent({
       el: rootEl,
       refs: {
         thirdNavBar,
+        canvasMenu,
         capsulePreviewWidget,
+        mountAddSlot,
         mountBridgeNotice,
         hoverPreviewHost,
+        hoverModuleAddSlot,
+        hoverMetricOverflowStrip,
         overviewPreviewHost,
+        overviewModuleAddSlot,
+        overviewMetricOverflowStrip,
         stepTablePreview,
+        stepColAddSlot,
         windowMountSelect,
         multiSessionToggle,
         contextAgentModeToggle,
@@ -2487,26 +2867,21 @@ export const SettingsStructureTab = defineComponent({
         cliStatusGroupEl,
         cliStatusDetailEl,
         cliPreviewEl,
-        cliSlotsList,
+        cliAddSlot,
         cliStatusFooterEl,
         cliStatusHintEl,
         cliStatusActionBtn,
-        topbarSlotsList,
-        hoverModulesList,
         hoverMetricRowsSwitch,
         hoverMetricTextModeSwitch,
         hoverSyncOverviewToggle,
-        hoverMetricsList,
         overviewMetricRowsSwitch,
         overviewMetricTextModeSwitch,
         quotaDisplayModeToggle,
-        overviewModulesList,
-        overviewMetricsList,
         stepTurnRailToggle,
         stepAgentBadgeToggle,
         stepSpeedColorToggle,
         stepFilterToolbarToggle,
-        stepColumnsList,
+        stepSafetyReviewToggle,
         mountSection,
         hoverSection,
         overviewSection,

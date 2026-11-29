@@ -2092,3 +2092,21 @@ test('macOS go-keyring-base64 Keychain entries work for capture, manual import, 
     'Unsaved macOS old account in go-keyring-base64: format must be auto-backed-up before switching'
   );
 });
+
+test('quota history keeps both windows’ extrema and the recent tail within the sample budget', () => {
+  const points = Array.from({ length: 1601 }, (_, i) => [1 + i * 3_600_000, 50, 60]);
+  points[10][1] = 20;
+  points[11][1] = 75;
+  points[12][2] = 30;
+  points[13][2] = 90;
+  const email = 'history@example.com';
+  const tracker = createAccountQuotaHistoryTracker({
+    loadState: () => ({ accounts: { [email]: { pools: { Gemini: { points } } } } }),
+  });
+  const retained = tracker.getHistoryPayload()[email].pools.Gemini.points;
+  assert.ok(retained.length <= 1600);
+  assert.deepEqual(retained[0], points[0]);
+  for (const extreme of points.slice(10, 14)) assert.ok(retained.some((p) => p[0] === extreme[0]));
+  assert.deepEqual(retained.slice(-1040), points.slice(-1040));
+  assert.ok(retained.every((p, i) => !i || p[0] > retained[i - 1][0]));
+});

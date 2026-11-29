@@ -11,7 +11,6 @@ import {
   normalizeCliStatusLineSlots,
   normalizeContextAgentMode,
   normalizeEnableRemoteSshTelemetry,
-  normalizeEnableSafetyMonitor,
   normalizeExperimentalQuotaReservation,
   normalizeFontScale,
   normalizeHoverMetricRows,
@@ -220,7 +219,7 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
   normField('standalonePort', normalizeStandalonePort),
   normField('autoConfigureLaunch', normalizeAutoConfigureLaunch),
   normField('enableRemoteSshTelemetry', normalizeEnableRemoteSshTelemetry),
-  normField('enableSafetyMonitor', normalizeEnableSafetyMonitor),
+  boolField('detectExternalQuotaUsage', false),
   {
     exportTo: (src, out) => {
       const mode = normalizeTopbarMultiSessionMode(
@@ -371,6 +370,7 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
   boolField('showStepAgentBadge', true),
   boolField('showStepSpeedColor', false),
   boolField('showStepFilterToolbar', false),
+  boolField('showStepSafetyReview', false),
   normField('stepTokenComboFormat', normalizeStepTokenComboFormat),
   arrayField('stepTableColumns', normalizeStepTableColumns),
   normField('experimentalQuotaReservation', normalizeExperimentalQuotaReservation),

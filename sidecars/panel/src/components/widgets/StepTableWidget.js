@@ -12,6 +12,7 @@ import {
 import { defineComponent } from '../../core/component.js';
 import {
   areSlotListsEqual,
+  createClickSuppressor,
   createDropSettleAnimator,
   getElementContentWidth,
   getVisualTransformScale,
@@ -26,9 +27,12 @@ import {
   buildStepAnomalyDiagnostic,
   buildStepCompactionDiagnostic,
   buildStepRevertedDiagnostic,
+  buildStepSafetyReviewDiagnostic,
+  buildStepSafetyReviewInlineRow,
   buildStepTimingDiagnostic,
   formatMetric,
   formatUsd,
+  hasStepSafetyReview,
   hasStepTimingData,
   resolveModelDisplayInfo,
 } from '../../core/formatters.js';
@@ -206,7 +210,13 @@ function buildColumnSizerSpec(tableSteps, colKeys, wantedSet, cellCtx) {
     const st = tableSteps[i];
     if (!st || typeof st !== 'object') continue;
 
-    if (!hasBoldFirstCol && (isCompactionStepItem(st) || Number(st?.anomaly?.count) > 0)) {
+    if (
+      !hasBoldFirstCol &&
+      (isCompactionStepItem(st) ||
+        Number(st?.anomaly?.count) > 0 ||
+        (hasStepSafetyReview(st, cellCtx?.showStepSafetyReview === true) &&
+          (st?.safetyReview?.tier === 'heavy' || Number(st?.safetyReview?.heavyCalls) > 0)))
+    ) {
       hasBoldFirstCol = true;
     }
 
@@ -429,13 +439,18 @@ export const StepTableWidget = defineComponent({
       typeof props.onPreviewColumns === 'function' ? props.onPreviewColumns : null;
     const onReorderColumns =
       typeof props.onReorderColumns === 'function' ? props.onReorderColumns : null;
+    const onClickColumn =
+      typeof props.onClickColumn === 'function' && !onSortChange ? props.onClickColumn : null;
+    const onDragStart = typeof props.onDragStart === 'function' ? props.onDragStart : null;
     const hasColReorder = Boolean((onPreviewColumns || onReorderColumns) && !onSortChange);
+    const hasColClick = Boolean(onClickColumn);
 
     let currentHeaderColKeys = [...DEFAULT_STEP_COLUMN_KEYS];
     let lastRenderCallArgs = null;
     let pendingRenderCallArgs = null;
     let activeColDrag = null;
     const colSettleAnimator = createDropSettleAnimator('is-col-settling');
+    const clickSuppressor = createClickSuppressor();
 
     const stepsTheadRow = h('tr');
     const stepsThead = h('thead', {}, [stepsTheadRow]);
@@ -451,12 +466,18 @@ export const StepTableWidget = defineComponent({
         : '';
       const ctx = { stepTokenComboFormat: fmtKey };
       const canReorderCols = hasColReorder && currentHeaderColKeys.length > 1;
-      const colDragHint = canReorderCols ? t('settings.str.stepColDragHint') : null;
+      const colEditHint = canReorderCols
+        ? hasColClick
+          ? t('settings.str.stepColEditHint')
+          : t('settings.str.stepColDragHint')
+        : hasColClick
+          ? t('settings.str.canvasClickSwitchHint')
+          : null;
       patchKeyedList(stepsTheadRow, currentHeaderColKeys, {
         keyFn: (colKey) => colKey,
         sigFn: (colKey) => {
           const isSorted = activeSortKey === colKey && Boolean(activeSortDir);
-          return `${locale}:${colKey}:${fmtKey}:${STEP_COLUMN_REGISTRY[colKey].thLabel(ctx)}:${onSortChange ? 1 : 0}:${isSorted ? activeSortDir : ''}:${canReorderCols ? 1 : 0}`;
+          return `${locale}:${colKey}:${fmtKey}:${STEP_COLUMN_REGISTRY[colKey].thLabel(ctx)}:${onSortChange ? 1 : 0}:${isSorted ? activeSortDir : ''}:${canReorderCols ? 1 : 0}:${hasColClick ? 1 : 0}`;
         },
         createRow: (colKey) => {
           const labelSpan = h('span', {
@@ -471,11 +492,21 @@ export const StepTableWidget = defineComponent({
           const innerWrap = h('span', { className: 'step-th-inner' }, [labelSpan, sortIcon]);
           const th = h(
             'th',
-            hasColReorder
+            hasColReorder || hasColClick
               ? {
                   onPointerdown: (e) => {
+                    if (!hasColReorder) return;
                     const idx = Array.from(stepsTheadRow.children || []).indexOf(th);
                     if (idx >= 0) startColumnDrag(e, idx);
+                  },
+                  onClick: (e) => {
+                    if (!hasColClick) return;
+                    if (clickSuppressor.consume()) return;
+                    e?.stopPropagation?.();
+                    const idx = Array.from(stepsTheadRow.children || []).indexOf(th);
+                    if (idx >= 0) {
+                      onClickColumn(idx, currentHeaderColKeys[idx], th);
+                    }
                   },
                 }
               : {},
@@ -495,6 +526,7 @@ export const StepTableWidget = defineComponent({
             'is-sortable': sortable,
             'is-sorted': isSorted,
             'is-col-reorderable': canReorderCols,
+            'is-col-clickable': hasColClick,
           });
           patchAttr(
             refs.th,
@@ -504,33 +536,41 @@ export const StepTableWidget = defineComponent({
           patchAttr(
             refs.th,
             'title',
-            sortable ? t('steps.sortClickTip', { col: labelText }) : colDragHint
+            sortable ? t('steps.sortClickTip', { col: labelText }) : colEditHint
           );
           patchAttr(refs.sortIcon, 'hidden', !isSorted);
           if (isSorted) {
             patchSvgIcon(refs.sortIcon, activeSortDir === 'asc' ? 'chevron-up' : 'chevron-down');
           }
-          refs.th.onclick = sortable
-            ? () => {
-                const defaultDir = STEP_COLUMN_REGISTRY[colKey]?.defaultSortDir || 'desc';
-                let nextKey = colKey;
-                let nextDir = defaultDir;
-                if (activeSortKey === colKey) {
-                  if (activeSortDir === defaultDir) {
-                    nextDir = defaultDir === 'desc' ? 'asc' : 'desc';
-                  } else {
-                    nextKey = '';
-                    nextDir = '';
-                  }
+          if (sortable) {
+            refs.th.onclick = () => {
+              const defaultDir = STEP_COLUMN_REGISTRY[colKey]?.defaultSortDir || 'desc';
+              let nextKey = colKey;
+              let nextDir = defaultDir;
+              if (activeSortKey === colKey) {
+                if (activeSortDir === defaultDir) {
+                  nextDir = defaultDir === 'desc' ? 'asc' : 'desc';
+                } else {
+                  nextKey = '';
+                  nextDir = '';
                 }
-                onSortChange(nextKey, nextDir);
               }
-            : null;
+              onSortChange(nextKey, nextDir);
+            };
+          } else if (onSortChange) {
+            refs.th.onclick = null;
+          }
         },
       });
-      patchClasses(stepsTableEl, { 'is-col-reorderable': canReorderCols });
+      patchClasses(stepsTableEl, {
+        'is-col-reorderable': canReorderCols,
+        'is-col-clickable': hasColClick,
+      });
       if (standaloneHostEl) {
-        patchClasses(standaloneHostEl, { 'is-col-reorderable': canReorderCols });
+        patchClasses(standaloneHostEl, {
+          'is-col-reorderable': canReorderCols,
+          'is-col-clickable': hasColClick,
+        });
       }
     }
 
@@ -654,6 +694,7 @@ export const StepTableWidget = defineComponent({
         threshold: 4,
         rubberBandMax: 14,
         onStart: () => {
+          onDragStart?.();
           patchClasses(stepsTableEl, { 'is-dragging-cols': true });
           if (standaloneHostEl) patchClasses(standaloneHostEl, { 'is-dragging-cols': true });
           for (let c = 0; c < count; c += 1) {
@@ -665,6 +706,10 @@ export const StepTableWidget = defineComponent({
         onPreview: (working) => onPreviewColumns?.(working),
         onCancel: () => teardownActiveColDrag({ revert: true, flushPending: true }),
         onFinish: ({ moved, changed, targetIdx, finalItems, residualX }) => {
+          const shouldEmitClick = !moved && hasColClick;
+          if (moved || shouldEmitClick) {
+            clickSuppressor.arm();
+          }
           teardownActiveColDrag({ revert: false, flushPending: !changed });
           if (changed) {
             pendingRenderCallArgs = null;
@@ -673,6 +718,11 @@ export const StepTableWidget = defineComponent({
               renderStepTable(stepsArg, cidArg, finalItems, locArg, optsArg);
             }
             onReorderColumns?.([...finalItems]);
+          } else if (shouldEmitClick) {
+            const targetTh = stepsTheadRow.children?.[startIdx] || colCells[startIdx]?.[0];
+            if (targetTh) {
+              onClickColumn(startIdx, startKeys[startIdx], targetTh);
+            }
           }
           if (moved) {
             const nextGroups = collectColumnCells(currentHeaderColKeys.length);
@@ -1016,8 +1066,19 @@ export const StepTableWidget = defineComponent({
       displaySettings,
       hasStepAnomaly,
       isCompactionRow,
-      isRevertedRow
+      isRevertedRow,
+      hasSafetyReview
     ) {
+      const appendSafetyRow = (diag) => {
+        if (!diag || !hasSafetyReview) return diag;
+        const safetyRow = buildStepSafetyReviewInlineRow(st);
+        if (!safetyRow) return diag;
+        return {
+          ...diag,
+          rows: [...(Array.isArray(diag.rows) ? diag.rows : []), safetyRow],
+        };
+      };
+
       if (hasStepAnomaly) {
         const diag = buildStepAnomalyDiagnostic(st);
         if (diag) {
@@ -1025,29 +1086,34 @@ export const StepTableWidget = defineComponent({
           if (diag.hint) extraHints.push(diag.hint);
           if (isCompactionRow) extraHints.push(t('steps.compactionAnomalyHint'));
           if (isRevertedRow) extraHints.push(t('steps.revertedAlsoHint'));
-          if (extraHints.length > 0) {
-            return {
-              ...diag,
-              hint: extraHints.join(' · '),
-            };
-          }
+          const merged =
+            extraHints.length > 0
+              ? {
+                  ...diag,
+                  hint: extraHints.join(' · '),
+                }
+              : diag;
+          return appendSafetyRow(merged);
         }
         return diag;
       }
       if (isCompactionRow) {
         const diag = buildStepCompactionDiagnostic(st, displaySettings);
         if (diag && isRevertedRow) {
-          return {
+          return appendSafetyRow({
             ...diag,
             hint: diag.hint
               ? `${diag.hint} · ${t('steps.revertedAlsoHint')}`
               : t('steps.revertedAlsoHint'),
-          };
+          });
         }
-        return diag;
+        return appendSafetyRow(diag);
       }
       if (isRevertedRow) {
-        return buildStepRevertedDiagnostic(st, displaySettings);
+        return appendSafetyRow(buildStepRevertedDiagnostic(st, displaySettings));
+      }
+      if (hasSafetyReview) {
+        return buildStepSafetyReviewDiagnostic(st);
       }
       return null;
     }
@@ -1406,9 +1472,13 @@ export const StepTableWidget = defineComponent({
             : '';
           const stripeSig = isVirtualized ? (item.isStripeEven ? 'E' : 'O') : 'N';
           const anomalySig = st.anomalySig || '';
+          const safetySig = hasStepSafetyReview(st, cellCtx.showStepSafetyReview === true)
+            ? st.safetyReviewSig ||
+              `${st.safetyReview.tier}:${st.safetyReview.heavyCalls || 0}:${st.safetyReview.lightCalls || 0}:${st.safetyReview.blockedMs || 0}`
+            : '';
           const compactSig = isCompactionStepItem(st) ? 'C' : '';
           const revertedSig = st.isReverted ? 'R' : '';
-          return `${locale}:${colOrderSig}:${stripeSig}:${badgeSig}:${anomalySig}:${compactSig}:${revertedSig}:${railActive}:${item.hasTurn}:${item.hasUp}:${item.hasDown}:${item.isStart}:${item.isLatest}:${item.prompt}:${parts}`;
+          return `${locale}:${colOrderSig}:${stripeSig}:${badgeSig}:${anomalySig}:${safetySig}:${compactSig}:${revertedSig}:${railActive}:${item.hasTurn}:${item.hasUp}:${item.hasDown}:${item.isStart}:${item.isLatest}:${item.prompt}:${parts}`;
         },
         createRow: (item) => {
           if (item.isSizer) {
@@ -1655,7 +1725,13 @@ export const StepTableWidget = defineComponent({
           const isAnomalyWarn = Boolean(hasStepAnomaly && !isAnomalyDanger);
           const isCompactionRow = isCompactionStepItem(st);
           const isRevertedRow = Boolean(st?.isReverted);
-          const hasRowTip = hasStepAnomaly || isCompactionRow || isRevertedRow;
+          const hasSafetyReview = hasStepSafetyReview(st, cellCtx.showStepSafetyReview === true);
+          const isSafetyHeavy = Boolean(
+            hasSafetyReview &&
+              (st.safetyReview?.tier === 'heavy' || Number(st.safetyReview?.heavyCalls) > 0)
+          );
+          const isSafetyLight = Boolean(hasSafetyReview && !isSafetyHeavy);
+          const hasRowTip = hasStepAnomaly || isCompactionRow || isRevertedRow || hasSafetyReview;
           const rowDiagGetter = hasRowTip
             ? () =>
                 buildStepRowDiagnostic(
@@ -1663,7 +1739,8 @@ export const StepTableWidget = defineComponent({
                   cellCtx.displaySettings,
                   hasStepAnomaly,
                   isCompactionRow,
-                  isRevertedRow
+                  isRevertedRow,
+                  hasSafetyReview
                 )
             : null;
           patchClasses(tr, {
@@ -1671,6 +1748,8 @@ export const StepTableWidget = defineComponent({
             'is-compaction': isCompactionRow,
             'is-anomaly-warn': isAnomalyWarn,
             'is-anomaly-danger': isAnomalyDanger,
+            'is-safety-light': isSafetyLight,
+            'is-safety-heavy': isSafetyHeavy,
           });
           if (hasRowTip) {
             const anchorEl = firstTd || tr;
@@ -1846,6 +1925,7 @@ export const StepTableWidget = defineComponent({
         showStepTurnRail = false,
         showStepAgentBadge = true,
         showStepSpeedColor = false,
+        showStepSafetyReview = false,
         stepTokenComboFormat = undefined,
         displaySettings = {},
         allConversationSteps = null,
@@ -1867,6 +1947,7 @@ export const StepTableWidget = defineComponent({
           showStepTurnRail,
           showStepAgentBadge,
           showStepSpeedColor,
+          showStepSafetyReview,
           stepTokenComboFormat,
           displaySettings,
           allConversationSteps,
@@ -1951,7 +2032,7 @@ export const StepTableWidget = defineComponent({
       const normFontScale = fontScale ? normalizeClientFontScale(fontScale) : '';
       const renderOptions = JSON.stringify([
         cascadeId, locale, colOrderSig, effectiveScopes, hasSubagents, isMergedMultiAgents,
-        effectiveTurnRail, showStepAgentBadge, showStepSpeedColor, normTokenFmt,
+        effectiveTurnRail, showStepAgentBadge, showStepSpeedColor, showStepSafetyReview, normTokenFmt,
         displaySettings.modelDisplayMode, displaySettings.showUpstreamModel,
         normFontScale, normSortKey, normSortDir,
       ]);
@@ -1981,6 +2062,7 @@ export const StepTableWidget = defineComponent({
         hasSubagents,
         showAgentBadge,
         showStepSpeedColor,
+        showStepSafetyReview: showStepSafetyReview === true,
         stepTokenComboFormat: normTokenFmt,
         effectiveScopes,
         scopeSigKey: effectiveScopes.join(','),
@@ -2057,6 +2139,7 @@ export const StepTableWidget = defineComponent({
     onCleanup(() => {
       teardownActiveColDrag({ revert: false, flushPending: false });
       colSettleAnimator.clear();
+      clickSuppressor.clear();
       stepsTablePane.removeEventListener('scroll', onPaneScroll);
       stepsTbody.removeEventListener('mouseleave', onTbodyLeave);
       if (scrollRafId && typeof cancelAnimationFrame === 'function') {

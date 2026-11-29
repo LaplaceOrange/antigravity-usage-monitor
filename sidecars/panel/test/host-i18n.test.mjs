@@ -423,6 +423,54 @@ function createMockDom() {
   return { win, doc, body, MockElement, MockText, observers };
 }
 
+test('Issue #77: runtime translator handles NodeList mutations for dynamic UI and adjacent text', (t) => {
+  const { win, doc, body, MockElement, MockText, observers } = createMockDom();
+  const prevWindow = globalThis.window;
+  const prevDocument = globalThis.document;
+  const frames = [];
+  win.requestAnimationFrame = (callback) => frames.push(callback);
+  globalThis.window = win;
+  globalThis.document = doc;
+  t.after(() => {
+    win[HOST_I18N_GLOBAL_KEY]?.dispose();
+    globalThis.window = prevWindow;
+    globalThis.document = prevDocument;
+  });
+
+  class MockNodeList {
+    constructor(...nodes) {
+      Object.assign(this, nodes);
+      this.length = nodes.length;
+    }
+  }
+
+  const label = body.appendChild(new MockElement('div'));
+  const prefix = label.appendChild(new MockText('Open '));
+  const payload = {
+    locale: 'zh-CN',
+    depth: 'deep',
+    revision: 'issue-77',
+    exact: { Settings: '设置', 'Open Settings': '打开设置' },
+    patterns: [],
+  };
+  const result = applyHostI18nInPage(payload, 'boot-issue77', HOST_I18N_GLOBAL_KEY);
+  assert.equal(result.applied, true);
+
+  const dialog = body.appendChild(new MockElement('div', { attrs: { role: 'dialog' } }));
+  const heading = dialog.appendChild(new MockText('Settings'));
+  const suffix = label.appendChild(new MockText('Settings'));
+  observers[0].trigger([
+    { type: 'childList', target: body, addedNodes: new MockNodeList(dialog) },
+    { type: 'childList', target: label, addedNodes: new MockNodeList(suffix) },
+  ]);
+  assert.equal(frames.length, 1);
+  frames[0]();
+
+  assert.equal(heading.nodeValue, '设置');
+  assert.equal(prefix.nodeValue, '打开设置');
+  assert.equal(suffix.nodeValue, '');
+});
+
 test('runtime translator translates light/deep losslessly, skips code/chat/plugin Shadow Hosts, handles React updates, and collects missing UI strings', () => {
   const { win, doc, body, MockElement, MockText, observers } = createMockDom();
   const prevWindow = globalThis.window;
