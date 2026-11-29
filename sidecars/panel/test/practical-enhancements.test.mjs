@@ -2987,11 +2987,12 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
     overviewMetricTextMode: 'sub',
     quotaDisplayMode: 'remaining',
     showStepFilterToolbar: true,
+    showStepSafetyReview: true,
     experimentalQuotaReservation: true,
     accountQuotaRefreshMinutes: 180,
   });
   const parsedExport = JSON.parse(exported);
-  assert.equal(Object.keys(parsedExport.settings).length, 46);
+  assert.equal(Object.keys(parsedExport.settings).length, 47);
   assert.equal('enableSafetyMonitor' in parsedExport.settings, false);
   assert.equal(parsedExport.settings.displayCurrency, 'MYR');
   assert.equal(parsedExport.settings.quotaDisplayMode, 'remaining');
@@ -3529,5 +3530,103 @@ test('Issue #60: background safety monitor is always-on without a settings toggl
     safetyCard.destroy();
     consView.destroy();
     otherTab.destroy();
+  }
+});
+
+test('Step safety review markers: default-off Control Center gate, semantic dots without row tint, and merged hover diagnostic', async () => {
+  const { normalizeFullSettings, DEFAULT_SETTINGS_SCHEMA } = await import(
+    '../backend/settings-schema.mjs'
+  );
+  const { buildExportableSettingsJson, parseImportedSettingsJson } = await import(
+    '../src/core/settingsBackup.js'
+  );
+  const { StepTableWidget } = await import('../src/components/widgets/StepTableWidget.js');
+  const { buildStructurePreviewTelemetry } = await import(
+    '../src/components/settings/structurePreviewMock.js'
+  );
+  const { setI18nLanguage } = await import('../src/i18n/index.js');
+
+  assert.equal(DEFAULT_SETTINGS_SCHEMA.showStepSafetyReview, false);
+  assert.equal(normalizeFullSettings({}).showStepSafetyReview, false);
+  assert.equal(normalizeFullSettings({ showStepSafetyReview: true }).showStepSafetyReview, true);
+
+  const exported = buildExportableSettingsJson({ showStepSafetyReview: true });
+  const imported = parseImportedSettingsJson(exported);
+  assert.equal(imported.ok, true);
+  assert.equal(imported.patch.showStepSafetyReview, true);
+
+  const prevDoc = globalThis.document;
+  const { document } = createMockDom();
+  globalThis.document = document;
+  setI18nLanguage('zh-CN');
+  const table = StepTableWidget({ standalone: true, interactiveBadges: false });
+  try {
+    const preview = buildStructurePreviewTelemetry({}, { showStepSafetyReview: false });
+    const mockSteps = preview.activeConversation.recentSteps;
+    const cols = ['step', 'model', 'tps', 'duration'];
+
+    // 1. Off by default: zero safety classes and zero extra DOM dot nodes
+    table.refs.renderStepTable(mockSteps, 'mock-conv', cols, 'zh-CN', {
+      showStepSafetyReview: false,
+      displaySettings: preview.settings,
+    });
+    assert.equal(table.el.querySelectorAll('.step-safety-dot').length, 0, 'Zero extra dot nodes');
+    assert.equal(
+      table.el.querySelectorAll('tbody tr.is-safety-light, tbody tr.is-safety-heavy').length,
+      0,
+      'No safety review row classes when setting is disabled'
+    );
+
+    // 2. Enabled: applies first-column semantic color classes without tinting full row or adding extra DOM width
+    table.refs.renderStepTable(mockSteps, 'mock-conv', cols, 'zh-CN', {
+      showStepSafetyReview: true,
+      displaySettings: preview.settings,
+    });
+    assert.equal(table.el.querySelectorAll('.step-safety-dot').length, 0, 'Zero extra dot nodes when enabled');
+    const rows = Array.from(table.el.querySelectorAll('tbody tr'));
+    const lightRow = rows[0]; // step #24
+    const heavyRow = rows[3]; // step #19
+    assert.equal(lightRow.classList.contains('is-safety-light'), true, 'Light pre-check row gets is-safety-light');
+    assert.equal(heavyRow.classList.contains('is-safety-heavy'), true, 'Deep review row gets is-safety-heavy');
+    assert.equal(lightRow.classList.contains('is-anomaly-warn'), false, 'No full-row warn tint');
+    assert.equal(heavyRow.classList.contains('is-anomaly-danger'), false, 'No full-row danger tint');
+
+    // Hovering deep-review row opens diagnostic popover with review counts, estimate, and trigger rule
+    heavyRow.onmouseenter?.();
+    const tipEl = table.el.querySelector('.step-anomaly-tip');
+    assert.equal(tipEl.hasAttribute('hidden'), false);
+    assert.equal(tipEl.classList.contains('is-danger'), true);
+    assert.match(tipEl.textContent, /深度复审/);
+    assert.match(tipEl.textContent, /~75\.4k–100\.5k/);
+    assert.match(tipEl.textContent, /Shell 运算符/);
+    heavyRow.onmouseleave?.();
+    assert.equal(tipEl.hasAttribute('hidden'), true);
+
+    // 3. Step with BOTH anomaly and safety review preserves anomaly header and appends inline safety row
+    const combinedStep = {
+      ...mockSteps[0],
+      anomaly: {
+        count: 1,
+        primaryKind: 'timeout',
+        severity: 'warn',
+        totalDelaySec: 3,
+        events: [{ attempt: 1, kind: 'timeout', delaySec: 3, message: 'deadline exceeded' }],
+      },
+      anomalySig: '1:timeout:3',
+    };
+    table.refs.renderStepTable([combinedStep], 'mock-conv-2', cols, 'zh-CN', {
+      showStepSafetyReview: true,
+      displaySettings: preview.settings,
+    });
+    const mergedRow = table.el.querySelector('tbody tr');
+    assert.equal(mergedRow.classList.contains('is-anomaly-warn'), true);
+    assert.equal(mergedRow.classList.contains('is-safety-light'), true);
+    mergedRow.onmouseenter?.();
+    assert.match(tipEl.textContent, /后台安全审查/);
+    assert.match(tipEl.textContent, /edit_file/);
+    mergedRow.onmouseleave?.();
+  } finally {
+    table.destroy();
+    globalThis.document = prevDoc;
   }
 });

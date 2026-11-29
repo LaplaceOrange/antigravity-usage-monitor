@@ -138,6 +138,7 @@ function projectDisplayStep(st) {
     stepIndex, createdAtMs, isCompactionStep, isImageGenStep, isReverted, modelKey, modelShort, modelLabel,
     modelUpstream, responseModel, modelSource, tokPerSec, ttftSec, totalDurationSec,
     nativeStreamSec, thinkingDurationSec, hasToolCalls, selectedSpeedReason, anomaly, anomalySig,
+    safetyReview, safetyReviewSig,
     contextTokens, inputTokens, cacheReadTokens,
     outputTokens, thinkingTokens, responseTokens, cacheHitPct, costUsd, inCostUsd,
     cacheCostUsd, outCostUsd, agentId, agentCascadeId, agentKind, agentOrdinal,
@@ -154,6 +155,7 @@ function projectDisplayStep(st) {
     modelUpstream, responseModel, modelSource, tokPerSec, ttftSec, totalDurationSec,
     nativeStreamSec, thinkingDurationSec, hasToolCalls, selectedSpeedReason,
     ...(anomaly ? { anomaly, anomalySig } : {}),
+    ...(safetyReview ? { safetyReview, safetyReviewSig } : {}),
     contextTokens, inputTokens, cacheReadTokens,
     outputTokens, thinkingTokens, responseTokens, cacheHitPct, costUsd, inCostUsd,
     cacheCostUsd, outCostUsd, agentId, agentCascadeId, agentKind, agentOrdinal,
@@ -195,8 +197,14 @@ function pruneDisplayStepsCache() {
   }
 }
 const displayStepFields = Object.keys(
-  projectDisplayStep({ anomaly: true, anomalySig: '', isReverted: true })
-).filter((k) => k !== 'anomaly');
+  projectDisplayStep({
+    anomaly: true,
+    anomalySig: '',
+    safetyReview: true,
+    safetyReviewSig: '',
+    isReverted: true,
+  })
+).filter((k) => k !== 'anomaly' && k !== 'safetyReview');
 
 function buildEndpointErrorResponse(epCtx) {
   return {

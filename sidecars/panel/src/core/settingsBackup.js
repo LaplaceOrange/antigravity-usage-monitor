@@ -369,6 +369,7 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
   boolField('showStepAgentBadge', true),
   boolField('showStepSpeedColor', false),
   boolField('showStepFilterToolbar', false),
+  boolField('showStepSafetyReview', false),
   normField('stepTokenComboFormat', normalizeStepTokenComboFormat),
   arrayField('stepTableColumns', normalizeStepTableColumns),
   normField('experimentalQuotaReservation', normalizeExperimentalQuotaReservation),

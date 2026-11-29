@@ -255,6 +255,7 @@ const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
   'enableWindowOverlay',
   'autoConfigureLaunch',
   'enableRemoteSshTelemetry',
+  'showStepSafetyReview',
 ]);
 
 function makeConsumptionRangeCacheKey(
@@ -805,6 +806,9 @@ export function isEquivalentTelemetry(prev, next) {
   if (Boolean(pSet?.showStepFilterToolbar) !== Boolean(nSet?.showStepFilterToolbar)) {
     return false;
   }
+  if (Boolean(pSet?.showStepSafetyReview) !== Boolean(nSet?.showStepSafetyReview)) {
+    return false;
+  }
   if (
     normalizeClientQuotaDisplayMode(pSet?.quotaDisplayMode) !==
     normalizeClientQuotaDisplayMode(nSet?.quotaDisplayMode)
@@ -1185,6 +1189,7 @@ export function isEquivalentTelemetry(prev, next) {
         bs?.cacheHitPct !== as?.cacheHitPct ||
         bs?.selectedSpeedReason !== as?.selectedSpeedReason ||
         bs?.anomalySig !== as?.anomalySig ||
+        bs?.safetyReviewSig !== as?.safetyReviewSig ||
         bs?.turnIndex !== as?.turnIndex ||
         bs?.rootTurnIndex !== as?.rootTurnIndex ||
         bs?.isTurnStart !== as?.isTurnStart ||
@@ -1245,6 +1250,7 @@ export function isEquivalentTelemetry(prev, next) {
       before.cacheHitPct !== after.cacheHitPct ||
       before.selectedSpeedReason !== after.selectedSpeedReason ||
       before.anomalySig !== after.anomalySig ||
+      before.safetyReviewSig !== after.safetyReviewSig ||
       before.turnIndex !== after.turnIndex ||
       before.rootTurnIndex !== after.rootTurnIndex ||
       before.isTurnStart !== after.isTurnStart ||
@@ -2284,6 +2290,9 @@ export async function saveSettingsPatch(patch) {
   if (Object.prototype.hasOwnProperty.call(safePatch, 'showStepFilterToolbar')) {
     safePatch.showStepFilterToolbar = Boolean(safePatch.showStepFilterToolbar);
   }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'showStepSafetyReview')) {
+    safePatch.showStepSafetyReview = Boolean(safePatch.showStepSafetyReview);
+  }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'quotaDisplayMode')) {
     safePatch.quotaDisplayMode = normalizeClientQuotaDisplayMode(safePatch.quotaDisplayMode);
   }
@@ -2593,6 +2602,8 @@ export async function saveSettingsPatch(patch) {
     Object.prototype.hasOwnProperty.call(safePatch, 'weeklyCostBudget')
   ) {
     clearConsumptionRangeCache();
+    clearConversationViewCache();
+  } else if (Object.prototype.hasOwnProperty.call(safePatch, 'showStepSafetyReview')) {
     clearConversationViewCache();
   }
   if (needsTelemetryRecompute) {

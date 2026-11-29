@@ -57,6 +57,7 @@ import { recordAccountQuotaSnapshot } from './account-quota-history.mjs';
 import {
   SM_DAY_MS,
   SM_RETENTION_MS,
+  correlateSafetyReviewsToSteps,
   refreshSafetyMonitorTelemetry,
   summarizeSafetyMonitorForRange,
 } from './safety-monitor-scanner.mjs';
@@ -1142,6 +1143,149 @@ function classifySubagentDisplayMeta(subSum, subEntry, idx, counters) {
     runningRole,
     typeName,
     agentLabel,
+  };
+}
+
+function collectExternalActiveToolIntervals({
+  activeFamilyCascadeIds,
+  conversations,
+  cacheStore,
+  minSpanMs,
+  maxSpanMs,
+}) {
+  if (!Array.isArray(conversations) || conversations.length === 0) return null;
+  if (!(minSpanMs > 0) || !(maxSpanMs >= minSpanMs)) return null;
+  const intervals = [];
+  const checkCascade = (cid, lastModMs) => {
+    const cleanId = String(cid || '').trim().toLowerCase();
+    if (!cleanId || activeFamilyCascadeIds?.has(cleanId)) return;
+    if (lastModMs > 0 && lastModMs < minSpanMs - 180_000) return;
+    const entry = findTrajectoryCacheEntry(cid, cacheStore);
+    const steps = entry?.steps;
+    if (Array.isArray(steps) && steps.length > 0) {
+      for (let i = 0; i < steps.length; i += 1) {
+        const st = steps[i];
+        if (!st || st.hasToolCalls !== true || st.isCompactionStep || st.isImageGenStep) continue;
+        const t0 = Number(st.createdAtMs) || 0;
+        if (!(t0 > 0) || t0 > maxSpanMs + 500 || t0 + 180_000 < minSpanMs) continue;
+        const nextT0 = i + 1 < steps.length ? Number(steps[i + 1]?.createdAtMs) || 0 : 0;
+        const genSec = Math.max(0, Number(st.totalDurationSec ?? st.streamDurationSec ?? 0) || 0);
+        const maxEnd =
+          t0 + (genSec > 0 ? Math.min(180_000, Math.round(genSec * 1000) + 45_000) : 75_000);
+        const winEnd = nextT0 > t0 ? Math.min(nextT0 + 500, maxEnd) : maxEnd;
+        intervals.push([t0 - 500, winEnd]);
+      }
+      return;
+    }
+    if (lastModMs > 0 && lastModMs >= minSpanMs - 60_000 && lastModMs <= maxSpanMs + 60_000) {
+      intervals.push([Math.max(0, lastModMs - 90_000), lastModMs + 1000]);
+    }
+  };
+  for (let i = 0; i < conversations.length; i += 1) {
+    const c = conversations[i];
+    if (!c) continue;
+    checkCascade(c.cascadeId, Number(c.groupLastModifiedMs || c.lastModifiedMs) || 0);
+    if (Array.isArray(c.subagents)) {
+      for (let j = 0; j < c.subagents.length; j += 1) {
+        const sub = c.subagents[j];
+        if (sub) checkCascade(sub.cascadeId, Number(sub.lastModifiedMs) || 0);
+      }
+    }
+  }
+  return intervals.length > 0 ? intervals : null;
+}
+
+function attachSafetyReviewsToActiveConversation(
+  activeConversation,
+  {
+    enabled = false,
+    isRemote = false,
+    safetyMonitorSnapshot = null,
+    activeFamilyCascadeIds = null,
+    conversations = null,
+    cacheStore = null,
+  } = {}
+) {
+  if (!enabled || isRemote || !activeConversation) return activeConversation;
+  const reviewEvents = safetyMonitorSnapshot?.recentReviewEvents;
+  if (!Array.isArray(reviewEvents) || reviewEvents.length === 0) return activeConversation;
+
+  const agentStepLists = [];
+  const mainSteps = Array.isArray(activeConversation.recentSteps)
+    ? activeConversation.recentSteps
+    : [];
+  if (mainSteps.length > 0) {
+    agentStepLists.push({ agentId: 'main', steps: mainSteps });
+  }
+  const agents = Array.isArray(activeConversation.agents) ? activeConversation.agents : [];
+  for (let i = 0; i < agents.length; i += 1) {
+    const ag = agents[i];
+    if (
+      ag &&
+      Array.isArray(ag.recentSteps) &&
+      ag.recentSteps.length > 0 &&
+      ag.recentSteps !== mainSteps
+    ) {
+      agentStepLists.push({ agentId: ag.agentId || String(i), steps: ag.recentSteps });
+    }
+  }
+  if (agentStepLists.length === 0) return activeConversation;
+
+  let minSpanMs = Infinity;
+  let maxSpanMs = 0;
+  for (let a = 0; a < agentStepLists.length; a += 1) {
+    const list = agentStepLists[a].steps;
+    for (let i = 0; i < list.length; i += 1) {
+      const ts = Number(list[i]?.createdAtMs) || 0;
+      if (ts > 0) {
+        if (ts < minSpanMs) minSpanMs = ts;
+        if (ts > maxSpanMs) maxSpanMs = ts;
+      }
+    }
+  }
+  if (!(maxSpanMs > 0) || !Number.isFinite(minSpanMs)) return activeConversation;
+
+  const otherActiveIntervals = collectExternalActiveToolIntervals({
+    activeFamilyCascadeIds,
+    conversations,
+    cacheStore,
+    minSpanMs,
+    maxSpanMs,
+  });
+  const matchedByStep = correlateSafetyReviewsToSteps(agentStepLists, reviewEvents, {
+    otherActiveIntervals,
+  });
+  if (matchedByStep.size === 0) return activeConversation;
+
+  const mapSteps = (list) => {
+    if (!Array.isArray(list) || list.length === 0) return list;
+    let changed = false;
+    const next = list.map((st) => {
+      const hit = matchedByStep.get(st);
+      if (!hit) return st;
+      changed = true;
+      return { ...st, safetyReview: hit.safetyReview, safetyReviewSig: hit.safetyReviewSig };
+    });
+    return changed ? next : list;
+  };
+
+  const nextMainSteps = mapSteps(activeConversation.recentSteps);
+  let agentsChanged = false;
+  const nextAgents = agents.map((ag) => {
+    if (!ag || !Array.isArray(ag.recentSteps) || ag.recentSteps.length === 0) return ag;
+    const mapped = ag.recentSteps === mainSteps ? nextMainSteps : mapSteps(ag.recentSteps);
+    if (mapped === ag.recentSteps) return ag;
+    agentsChanged = true;
+    return { ...ag, recentSteps: mapped };
+  });
+
+  if (nextMainSteps === activeConversation.recentSteps && !agentsChanged) {
+    return activeConversation;
+  }
+  return {
+    ...activeConversation,
+    recentSteps: nextMainSteps,
+    agents: agentsChanged ? nextAgents : activeConversation.agents,
   };
 }
 
@@ -2528,6 +2672,18 @@ export async function buildTelemetryPayloadInternal(
       )
     : null;
 
+  const activeConversationWithSafety = attachSafetyReviewsToActiveConversation(
+    assembledActiveConversation,
+    {
+      enabled: settings.showStepSafetyReview === true,
+      isRemote: isRemote && !endpoint.isLocalVsCode,
+      safetyMonitorSnapshot,
+      activeFamilyCascadeIds,
+      conversations,
+      cacheStore,
+    }
+  );
+
   const finalPayload = {
     timestamp: new Date().toISOString(),
     hostPlatform: process.platform || 'unknown',
@@ -2624,7 +2780,7 @@ export async function buildTelemetryPayloadInternal(
           : {}),
       };
     }),
-    activeConversation: assembledActiveConversation,
+    activeConversation: activeConversationWithSafety,
     consumption: {
       revision: usageRevision,
       selectedRange: {
@@ -2822,7 +2978,7 @@ function tryBuildFastConversationPayload(requestedConvId, filterOpts = {}) {
 
   const settings = loadSettings();
   const {
-    activeConversation,
+    activeConversation: assembledFastConversation,
     activeFamilyCascadeIds,
     latestFamilyStep,
   } = buildActiveConversationAssembly({
@@ -2834,6 +2990,14 @@ function tryBuildFastConversationPayload(requestedConvId, filterOpts = {}) {
     modelInputs: snap.aggContext.modelInputs,
     accountScope: snap.aggContext.currentAccountName,
     endpointId,
+    cacheStore,
+  });
+  const activeConversation = attachSafetyReviewsToActiveConversation(assembledFastConversation, {
+    enabled: settings.showStepSafetyReview === true,
+    isRemote: Boolean(snap.basePayload?.endpoint?.isRemote),
+    safetyMonitorSnapshot: snap.safetyMonitorSnapshot,
+    activeFamilyCascadeIds,
+    conversations: snap.sessions?.conversations,
     cacheStore,
   });
 
