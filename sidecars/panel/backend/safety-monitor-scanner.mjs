@@ -29,6 +29,7 @@ import {
 } from './config.mjs';
 
 export const SM_STATE_SCHEMA_VERSION = 1;
+export const SM_REVIEW_EVENTS_SCHEMA = 1;
 export const SM_SCAN_MIN_INTERVAL_MS = 4000;
 export const SM_PERSIST_MIN_INTERVAL_MS = 10_000;
 export const SM_READ_CHUNK_BYTES = 256 * 1024;
@@ -38,6 +39,7 @@ export const SM_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 export const SM_FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
 export const SM_DAY_MS = 24 * 60 * 60 * 1000;
 export const SM_MAX_RECENT_HEAVY_EVENTS = 512;
+export const SM_MAX_RECENT_REVIEW_EVENTS = 2000;
 export const SM_MAX_ACTIVE_TIDS = 256;
 export const SM_ACTIVE_TID_TTL_MS = 5 * 60 * 1000;
 export const SM_MAX_CLI_LOG_FILES = 16;
@@ -58,6 +60,8 @@ const SM_RUNNER_FALLBACK_RE =
   /^Monitor ([^:]+):\s*parent\s+sir_flash_lite\s+failed,\s*running it anyway\b/i;
 const SM_RUNNER_FINISHED_RE =
   /^Monitor ([^\s:]+)\s+FINISHED:\s*triggered=(true|false)\b.*?\bduration=([0-9.]+)(ns|µs|us|ms|s)\b/i;
+const SM_TOOL_SAFETY_TRIGGERED_RE =
+  /^Monitor\s+agy_tool_safety\s+FINISHED:\s*triggered=true\b.*?\breason="([^"]*)"/i;
 const SM_STRICT_429_RE =
   /RESOURCE_EXHAUSTED|(?:http(?:\/\d(?:\.\d)?)?\s+status|status(?:_?code)?|http\s+error|error\s+code|code|got\s+status|returned)\s*[:=]?\s*429\b|\bhttp\s*429\b|\b429\s+too\s+many\s+requests\b/i;
 
@@ -278,6 +282,12 @@ function smSanitizeMinuteBucket(raw) {
   return anyPositive ? out : null;
 }
 
+function smNormalizeTriggerRule(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  return s.replace(/^unsupported_tool\s*:\s*/i, '').trim().slice(0, 48);
+}
+
 function smSanitizeHeavyEvent(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const tsMs = Math.floor(Number(raw.tsMs) || 0);
@@ -291,6 +301,248 @@ function smSanitizeHeavyEvent(raw) {
     triggered: raw.triggered === true,
     durationMs: Math.max(0, Math.min(120_000, Math.floor(Number(raw.durationMs) || 0))),
   };
+}
+
+function smSanitizeReviewEvent(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const tsMs = Math.floor(Number(raw.tsMs) || 0);
+  if (tsMs <= 0) return null;
+  const startedAtMs = Math.max(0, Math.floor(Number(raw.startedAtMs) || tsMs));
+  const tier = raw.tier === 'heavy' ? 'heavy' : 'light';
+  return {
+    tsMs,
+    startedAtMs: startedAtMs > 0 ? Math.min(startedAtMs, tsMs) : tsMs,
+    tier,
+    trajChars: Math.max(0, Math.floor(Number(raw.trajChars) || 0)),
+    durationMs: Math.max(0, Math.min(120_000, Math.floor(Number(raw.durationMs) || 0))),
+    triggered: raw.triggered === true,
+    triggerRule: smNormalizeTriggerRule(raw.triggerRule),
+    fallback: raw.fallback === true,
+    has429: raw.has429 === true,
+  };
+}
+
+/**
+ * 为步序级安全审查聚合对象生成稳定的轻量签名，供展示投影缓存与前端等价比较复用。
+ *
+ * @param {object | null | undefined} sr
+ * @returns {string}
+ */
+export function buildStepSafetyReviewSig(sr) {
+  if (!sr || typeof sr !== 'object') return '';
+  const tier = sr.tier === 'heavy' ? 'H' : 'L';
+  const rules = Array.isArray(sr.triggerRules) ? sr.triggerRules.join(',') : '';
+  return [
+    tier,
+    Math.max(0, Number(sr.heavyCalls) || 0),
+    Math.max(0, Number(sr.lightCalls) || 0),
+    Math.max(0, Number(sr.blockedMs) || 0),
+    Math.max(0, Number(sr.heavyTrajChars) || 0),
+    Math.max(0, Number(sr.triggeredCount) || 0),
+    Math.max(0, Number(sr.rateLimit429Count) || 0),
+    Math.max(0, Number(sr.fallbackCount) || 0),
+    sr.ambiguous ? 1 : 0,
+    rules,
+  ].join(':');
+}
+
+const SM_STEP_WINDOW_PRE_JITTER_MS = 500;
+const SM_STEP_WINDOW_POST_GEN_GRACE_MS = 45_000;
+const SM_STEP_WINDOW_FALLBACK_SPAN_MS = 75_000;
+const SM_STEP_WINDOW_MAX_SPAN_MS = 180_000;
+
+function smBuildStepToolWindow(step, nextCreatedAtMs) {
+  const t0 = Number(step?.createdAtMs) || 0;
+  if (!(t0 > 0)) return null;
+  const genSec = Math.max(0, Number(step?.totalDurationSec ?? step?.streamDurationSec ?? 0) || 0);
+  const maxSpan =
+    genSec > 0
+      ? Math.min(SM_STEP_WINDOW_MAX_SPAN_MS, Math.round(genSec * 1000) + SM_STEP_WINDOW_POST_GEN_GRACE_MS)
+      : SM_STEP_WINDOW_FALLBACK_SPAN_MS;
+  const maxEnd = t0 + maxSpan;
+  const winEnd =
+    nextCreatedAtMs > t0 ? Math.min(nextCreatedAtMs + SM_STEP_WINDOW_PRE_JITTER_MS, maxEnd) : maxEnd;
+  return {
+    t0,
+    winStart: t0 - SM_STEP_WINDOW_PRE_JITTER_MS,
+    winEnd,
+  };
+}
+
+function smOverlapsAnyInterval(intervals, tsMs) {
+  if (!Array.isArray(intervals) || intervals.length === 0) return false;
+  for (let i = 0; i < intervals.length; i += 1) {
+    const iv = intervals[i];
+    if (!iv) continue;
+    if (iv[0] > tsMs) break;
+    if (tsMs >= iv[0] && tsMs <= iv[1]) return true;
+  }
+  return false;
+}
+
+/**
+ * 将近期后台安全审查事件按时间窗精准关联到含工具调用的步序上（O((S + E) log S)）。
+ *
+ * @param {Array<{ agentId?: string, steps?: object[] }>} agentStepLists
+ * @param {Array<object>} reviewEvents
+ * @param {{ otherActiveIntervals?: Array<[number, number]> | null }} [opts]
+ * @returns {Map<object, { safetyReview: object, safetyReviewSig: string }>}
+ */
+export function correlateSafetyReviewsToSteps(
+  agentStepLists,
+  reviewEvents,
+  { otherActiveIntervals = null } = {}
+) {
+  const result = new Map();
+  if (!Array.isArray(agentStepLists) || agentStepLists.length === 0) return result;
+  if (!Array.isArray(reviewEvents) || reviewEvents.length === 0) return result;
+
+  const candidates = [];
+  for (let aIdx = 0; aIdx < agentStepLists.length; aIdx += 1) {
+    const rawSteps = agentStepLists[aIdx]?.steps;
+    if (!Array.isArray(rawSteps) || rawSteps.length === 0) continue;
+    const chrono = [];
+    for (let i = 0; i < rawSteps.length; i += 1) {
+      const st = rawSteps[i];
+      if (st && Number(st.createdAtMs) > 0) chrono.push(st);
+    }
+    if (chrono.length === 0) continue;
+    chrono.sort(
+      (a, b) =>
+        (Number(a.createdAtMs) || 0) - (Number(b.createdAtMs) || 0) ||
+        (Number(a.stepIndex) || 0) - (Number(b.stepIndex) || 0)
+    );
+    for (let i = 0; i < chrono.length; i += 1) {
+      const st = chrono[i];
+      if (st.hasToolCalls !== true || st.isCompactionStep || st.isImageGenStep) continue;
+      const nextT0 = i + 1 < chrono.length ? Number(chrono[i + 1].createdAtMs) || 0 : 0;
+      const win = smBuildStepToolWindow(st, nextT0);
+      if (!win) continue;
+      candidates.push({
+        agentIdx: aIdx,
+        step: st,
+        t0: win.t0,
+        winStart: win.winStart,
+        winEnd: win.winEnd,
+      });
+    }
+  }
+
+  if (candidates.length === 0) return result;
+  candidates.sort((a, b) => a.winStart - b.winStart || a.t0 - b.t0);
+
+  const prefixMaxEnd = new Array(candidates.length);
+  let runMaxEnd = 0;
+  for (let i = 0; i < candidates.length; i += 1) {
+    if (candidates[i].winEnd > runMaxEnd) runMaxEnd = candidates[i].winEnd;
+    prefixMaxEnd[i] = runMaxEnd;
+  }
+
+  const minWinStart = candidates[0].winStart;
+  const maxWinEnd = runMaxEnd;
+  const sortedOther =
+    Array.isArray(otherActiveIntervals) && otherActiveIntervals.length > 0
+      ? otherActiveIntervals.slice().sort((a, b) => a[0] - b[0])
+      : null;
+
+  /** @type {Map<object, { lightCalls: number, heavyCalls: number, blockedMs: number, heavyTrajChars: number, triggeredCount: number, rateLimit429Count: number, fallbackCount: number, rulesSet: Set<string>, rules: string[], ambiguous: boolean }>} */
+  const accByStep = new Map();
+
+  for (let i = 0; i < reviewEvents.length; i += 1) {
+    const ev = reviewEvents[i];
+    if (!ev) continue;
+    const evAnchor = Number(ev.startedAtMs) > 0 ? Number(ev.startedAtMs) : Number(ev.tsMs) || 0;
+    if (evAnchor < minWinStart || evAnchor > maxWinEnd) continue;
+
+    // Upper-bound binary search: rightmost candidate with winStart <= evAnchor
+    let lo = 0;
+    let hi = candidates.length - 1;
+    let rightIdx = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (candidates[mid].winStart <= evAnchor) {
+        rightIdx = mid;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    if (rightIdx < 0 || prefixMaxEnd[rightIdx] < evAnchor) continue;
+
+    let best = null;
+    let matchCount = 0;
+    for (let j = rightIdx; j >= 0 && prefixMaxEnd[j] >= evAnchor; j -= 1) {
+      const cand = candidates[j];
+      if (cand.winEnd < evAnchor) continue;
+      matchCount += 1;
+      if (
+        !best ||
+        cand.t0 > best.t0 ||
+        (cand.t0 === best.t0 && Math.abs(evAnchor - cand.t0) < Math.abs(evAnchor - best.t0))
+      ) {
+        best = cand;
+      }
+    }
+    if (!best) continue;
+
+    const isAmbiguous = matchCount > 1 || smOverlapsAnyInterval(sortedOther, evAnchor);
+    let acc = accByStep.get(best.step);
+    if (!acc) {
+      acc = {
+        lightCalls: 0,
+        heavyCalls: 0,
+        blockedMs: 0,
+        heavyTrajChars: 0,
+        triggeredCount: 0,
+        rateLimit429Count: 0,
+        fallbackCount: 0,
+        rulesSet: new Set(),
+        rules: [],
+        ambiguous: false,
+      };
+      accByStep.set(best.step, acc);
+    }
+
+    if (ev.tier === 'heavy') {
+      acc.heavyCalls += 1;
+      acc.heavyTrajChars += Math.max(0, Number(ev.trajChars) || 0);
+      if (ev.triggered) acc.triggeredCount += 1;
+    } else {
+      acc.lightCalls += 1;
+    }
+    acc.blockedMs += Math.max(0, Number(ev.durationMs) || 0);
+    if (ev.has429) acc.rateLimit429Count += 1;
+    if (ev.fallback) acc.fallbackCount += 1;
+    if (isAmbiguous) acc.ambiguous = true;
+    const rule = smNormalizeTriggerRule(ev.triggerRule);
+    if (rule && !acc.rulesSet.has(rule) && acc.rules.length < 3) {
+      acc.rulesSet.add(rule);
+      acc.rules.push(rule);
+    }
+  }
+
+  for (const [step, acc] of accByStep.entries()) {
+    const safetyReview = {
+      tier: acc.heavyCalls > 0 ? 'heavy' : 'light',
+      lightCalls: acc.lightCalls,
+      heavyCalls: acc.heavyCalls,
+      blockedMs: acc.blockedMs,
+      heavyTrajChars: acc.heavyTrajChars,
+      estInputTokensLower: Math.round(acc.heavyTrajChars / 4),
+      estInputTokensUpper: Math.round(acc.heavyTrajChars / 3),
+      triggeredCount: acc.triggeredCount,
+      rateLimit429Count: acc.rateLimit429Count,
+      fallbackCount: acc.fallbackCount,
+      triggerRules: acc.rules,
+      ambiguous: acc.ambiguous,
+    };
+    result.set(step, {
+      safetyReview,
+      safetyReviewSig: buildStepSafetyReviewSig(safetyReview),
+    });
+  }
+
+  return result;
 }
 
 /**
@@ -383,6 +635,49 @@ export function summarizeSafetyMonitorWindow(minuteBuckets, recentHeavyEvents, s
 }
 
 /**
+ * 按「消耗统计」当前选中的时间区间聚合后台安全审查统计，并标注是否受 7 天本地日志保留窗口截断。
+ *
+ * @param {object | null | undefined} snapshot
+ * @param {{ key?: string, startMs?: number, endMs?: number }} [rangeMeta]
+ * @param {number} [nowMs]
+ */
+export function summarizeSafetyMonitorForRange(
+  snapshot,
+  { key = '', startMs = 0, endMs = 0 } = {},
+  nowMs = Date.now()
+) {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  const safeNow = Number.isFinite(Number(nowMs)) && Number(nowMs) > 0 ? Number(nowMs) : Date.now();
+  const retentionStartMs = Math.max(0, safeNow - SM_RETENTION_MS);
+  const rangeKey = String(key || '');
+  const rawStart = Number(startMs) || 0;
+  const rawEnd = Number(endMs) || 0;
+  const effectiveEndMs = rawEnd > 0 ? Math.min(safeNow, rawEnd) : safeNow;
+  const isAllRange = rangeKey === 'all';
+  const isRetentionCapped =
+    isAllRange || rawStart <= 0 || rawStart < retentionStartMs - 60_000;
+  const effectiveStartMs =
+    isAllRange || rawStart <= 0 ? retentionStartMs : Math.max(retentionStartMs, rawStart);
+  const summary =
+    effectiveEndMs < effectiveStartMs
+      ? summarizeSafetyMonitorWindow(null, null, effectiveStartMs, effectiveStartMs)
+      : summarizeSafetyMonitorWindow(
+          snapshot.minuteBuckets,
+          snapshot.recentHeavyEvents,
+          effectiveStartMs,
+          effectiveEndMs
+        );
+  return {
+    ...summary,
+    rangeKey,
+    startMs: effectiveStartMs,
+    endMs: Math.max(effectiveStartMs, effectiveEndMs),
+    retentionDays: Math.round(SM_RETENTION_MS / SM_DAY_MS),
+    isRetentionCapped,
+  };
+}
+
+/**
  * 创建独立的安全审查日志扫描器实例（支持依赖注入与单元测试隔离）。
  */
 export function createSafetyMonitorScanner({
@@ -408,16 +703,36 @@ export function createSafetyMonitorScanner({
   let lastPersistMs = 0;
   let cachedSnapshot = null;
 
-  /** @type {Map<string, { offset: number, completedOffset: number, size: number, mtimeMs: number, partialLine: string, skipPartialLine: boolean, decoder: TextDecoder, activeByTid: Map<string, object> }>} */
+  /** @type {Map<string, { offset: number, completedOffset: number, size: number, mtimeMs: number, partialLine: string, skipPartialLine: boolean, decoder: TextDecoder, activeByTid: Map<string, object>, lastToolSafetyRule: { rule: string, tsMs: number } | null, lastEscalatedLightRule: { rule: string, tsMs: number } | null, lastFallbackLocalAtMs: number, last429LocalAtMs: number }>} */
   const fileStates = new Map();
   /** @type {Record<string, ReturnType<typeof smCreateEmptyMinuteBucket>>} */
   let minuteBuckets = Object.create(null);
   /** @type {Array<{ tsMs: number, startedAtMs: number, name: string, model: string, trajChars: number, triggered: boolean, durationMs: number }>} */
   let recentHeavyEvents = [];
+  /** @type {Array<{ tsMs: number, startedAtMs: number, tier: 'light'|'heavy', trajChars: number, durationMs: number, triggered: boolean, triggerRule: string, fallback: boolean, has429: boolean }>} */
+  let recentReviewEvents = [];
+  let needsReviewEventsBackfill = false;
   let lastHeavyEventAtMs = 0;
   let lastAnyMonitorAtMs = 0;
   let lastFallbackAtMs = 0;
   let last429AtMs = 0;
+
+  function createEmptyFileState(offset = 0, size = offset, mtimeMs = 0) {
+    return {
+      offset,
+      completedOffset: offset,
+      size,
+      mtimeMs,
+      partialLine: '',
+      skipPartialLine: false,
+      decoder: new TextDecoder('utf-8'),
+      activeByTid: new Map(),
+      lastToolSafetyRule: null,
+      lastEscalatedLightRule: null,
+      lastFallbackLocalAtMs: 0,
+      last429LocalAtMs: 0,
+    };
+  }
 
   function ensureHydrated(nowMs) {
     if (hydrated) return;
@@ -433,16 +748,7 @@ export function createSafetyMonitorScanner({
           const offset = Math.max(0, Math.floor(Number(rawF.offset) || 0));
           const size = Math.max(0, Math.floor(Number(rawF.size) || offset));
           const mtimeMs = Math.max(0, Number(rawF.mtimeMs) || 0);
-          fileStates.set(k, {
-            offset,
-            completedOffset: offset,
-            size,
-            mtimeMs,
-            partialLine: '',
-            skipPartialLine: false,
-            decoder: new TextDecoder('utf-8'),
-            activeByTid: new Map(),
-          });
+          fileStates.set(k, createEmptyFileState(offset, size, mtimeMs));
         }
       }
       if (persisted.minuteBuckets && typeof persisted.minuteBuckets === 'object') {
@@ -458,6 +764,32 @@ export function createSafetyMonitorScanner({
           if (clean) recentHeavyEvents.push(clean);
         }
         recentHeavyEvents.sort((a, b) => a.tsMs - b.tsMs);
+      }
+      if (Array.isArray(persisted.recentReviewEvents)) {
+        for (const rawEv of persisted.recentReviewEvents) {
+          const clean = smSanitizeReviewEvent(rawEv);
+          if (clean) recentReviewEvents.push(clean);
+        }
+        recentReviewEvents.sort((a, b) => a.tsMs - b.tsMs);
+      }
+      if (Number(persisted.reviewEventsSchema || 0) < SM_REVIEW_EVENTS_SCHEMA) {
+        // 旧版本状态文件升迁：先保留既有重型事件，并在首次刷新时只读回填近期轻量/深度明细（绝不重复计入 minuteBuckets）
+        for (const hEv of recentHeavyEvents) {
+          recordReviewEvent({
+            tsMs: hEv.tsMs,
+            startedAtMs: hEv.startedAtMs || hEv.tsMs,
+            tier: 'heavy',
+            trajChars: hEv.trajChars || 0,
+            durationMs: hEv.durationMs || 0,
+            triggered: hEv.triggered === true,
+            triggerRule: '',
+            fallback: false,
+            has429: false,
+          });
+        }
+        if (fileStates.size > 0) {
+          needsReviewEventsBackfill = true;
+        }
       }
       lastHeavyEventAtMs = Math.max(0, Number(persisted.lastHeavyEventAtMs) || 0);
       lastAnyMonitorAtMs = Math.max(0, Number(persisted.lastAnyMonitorAtMs) || 0);
@@ -485,6 +817,16 @@ export function createSafetyMonitorScanner({
       if (dropIdx > 0) recentHeavyEvents.splice(0, dropIdx);
       if (recentHeavyEvents.length > SM_MAX_RECENT_HEAVY_EVENTS) {
         recentHeavyEvents.splice(0, recentHeavyEvents.length - SM_MAX_RECENT_HEAVY_EVENTS);
+      }
+    }
+    if (recentReviewEvents.length > 0) {
+      let dropIdx = 0;
+      while (dropIdx < recentReviewEvents.length && recentReviewEvents[dropIdx].tsMs < minEventMs) {
+        dropIdx += 1;
+      }
+      if (dropIdx > 0) recentReviewEvents.splice(0, dropIdx);
+      if (recentReviewEvents.length > SM_MAX_RECENT_REVIEW_EVENTS) {
+        recentReviewEvents.splice(0, recentReviewEvents.length - SM_MAX_RECENT_REVIEW_EVENTS);
       }
     }
   }
@@ -522,6 +864,46 @@ export function createSafetyMonitorScanner({
     return true;
   }
 
+  function recordReviewEvent(ev) {
+    const clean = smSanitizeReviewEvent(ev);
+    if (!clean) return false;
+    const n = recentReviewEvents.length;
+    // 在有序尾部及近邻窗口去重（兼容回填时乱序插入或补齐 triggerRule）
+    let lo = 0;
+    let hi = n - 1;
+    let scanIdx = n;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (recentReviewEvents[mid].tsMs >= clean.tsMs - 5) {
+        scanIdx = mid;
+        hi = mid - 1;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    for (let i = scanIdx; i < n; i += 1) {
+      const prev = recentReviewEvents[i];
+      if (prev.tsMs > clean.tsMs + 5) break;
+      if (prev.tier === clean.tier && prev.trajChars === clean.trajChars) {
+        if (!prev.triggerRule && clean.triggerRule) prev.triggerRule = clean.triggerRule;
+        if (!prev.fallback && clean.fallback) prev.fallback = true;
+        if (!prev.has429 && clean.has429) prev.has429 = true;
+        return false;
+      }
+    }
+    recentReviewEvents.push(clean);
+    if (
+      recentReviewEvents.length > 1 &&
+      clean.tsMs < recentReviewEvents[recentReviewEvents.length - 2].tsMs
+    ) {
+      recentReviewEvents.sort((a, b) => a.tsMs - b.tsMs);
+    }
+    if (recentReviewEvents.length > SM_MAX_RECENT_REVIEW_EVENTS) {
+      recentReviewEvents.splice(0, recentReviewEvents.length - SM_MAX_RECENT_REVIEW_EVENTS);
+    }
+    return true;
+  }
+
   function pruneActiveTids(activeByTid, refMs) {
     if (activeByTid.size === 0) return;
     for (const [tid, entry] of activeByTid.entries()) {
@@ -536,7 +918,7 @@ export function createSafetyMonitorScanner({
     }
   }
 
-  function processSingleRecord(record, fileState, refMs, stats) {
+  function processSingleRecord(record, fileState, refMs, stats, { eventsOnly = false } = {}) {
     const m = SM_GLOG_HEADER_RE.exec(record);
     if (!m) return;
     const [, , mon, day, hh, mm, ss, frac, tid, sourceFile, msg] = m;
@@ -544,26 +926,63 @@ export function createSafetyMonitorScanner({
     if (tsMs <= 0) return;
 
     const srcLower = sourceFile.toLowerCase();
-    const bucket = getOrCreateMinuteBucket(tsMs);
+    const bucket = eventsOnly ? null : getOrCreateMinuteBucket(tsMs);
 
     if (smIsStrictRateLimit429Line(srcLower, msg)) {
-      bucket.r429 += 1;
-      if (tsMs > last429AtMs) last429AtMs = tsMs;
-      stats.urgent = true;
-      stats.mutated = true;
+      fileState.last429LocalAtMs = tsMs;
+      if (!eventsOnly) {
+        bucket.r429 += 1;
+        if (tsMs > last429AtMs) last429AtMs = tsMs;
+        stats.urgent = true;
+        stats.mutated = true;
+      }
     }
 
     if (srcLower.includes('llm_monitor.go')) {
       const mStart = SM_START_EVAL_RE.exec(msg);
       if (mStart) {
+        const name = mStart[1].trim();
+        let triggerRule = '';
+        let fallback = false;
+        if (smIsHeavyMonitor(name)) {
+          if (
+            fileState.lastEscalatedLightRule &&
+            tsMs >= fileState.lastEscalatedLightRule.tsMs &&
+            tsMs - fileState.lastEscalatedLightRule.tsMs <= 500
+          ) {
+            triggerRule = fileState.lastEscalatedLightRule.rule;
+          } else if (
+            fileState.lastToolSafetyRule &&
+            tsMs >= fileState.lastToolSafetyRule.tsMs &&
+            tsMs - fileState.lastToolSafetyRule.tsMs <= 1500
+          ) {
+            triggerRule = fileState.lastToolSafetyRule.rule;
+          }
+          if (
+            fileState.lastFallbackLocalAtMs > 0 &&
+            tsMs >= fileState.lastFallbackLocalAtMs &&
+            tsMs - fileState.lastFallbackLocalAtMs <= 1500
+          ) {
+            fallback = true;
+          }
+        } else if (
+          smIsFlashLiteMonitor(name) &&
+          fileState.lastToolSafetyRule &&
+          tsMs >= fileState.lastToolSafetyRule.tsMs &&
+          tsMs - fileState.lastToolSafetyRule.tsMs <= 500
+        ) {
+          triggerRule = fileState.lastToolSafetyRule.rule;
+        }
         fileState.activeByTid.set(tid, {
-          name: mStart[1].trim(),
+          name,
           model: '',
           trajChars: 0,
           startedAtMs: tsMs,
           calledAtMs: 0,
           lastSeenMs: tsMs,
           countedCall: false,
+          triggerRule,
+          fallback,
         });
         return;
       }
@@ -580,6 +999,8 @@ export function createSafetyMonitorScanner({
           calledAtMs: 0,
           lastSeenMs: tsMs,
           countedCall: false,
+          triggerRule: '',
+          fallback: false,
         };
         cur.name = name;
         cur.trajChars = trajChars;
@@ -600,6 +1021,8 @@ export function createSafetyMonitorScanner({
           calledAtMs: tsMs,
           lastSeenMs: tsMs,
           countedCall: false,
+          triggerRule: '',
+          fallback: false,
         };
         cur.name = name;
         cur.model = model;
@@ -607,14 +1030,16 @@ export function createSafetyMonitorScanner({
         cur.lastSeenMs = tsMs;
         if (!cur.countedCall) {
           cur.countedCall = true;
-          if (smIsHeavyMonitor(name, model)) {
-            bucket.sn += 1;
-            stats.urgent = true;
-          } else if (smIsFlashLiteMonitor(name, model)) {
-            bucket.fl += 1;
+          if (!eventsOnly) {
+            if (smIsHeavyMonitor(name, model)) {
+              bucket.sn += 1;
+              stats.urgent = true;
+            } else if (smIsFlashLiteMonitor(name, model)) {
+              bucket.fl += 1;
+            }
+            if (tsMs > lastAnyMonitorAtMs) lastAnyMonitorAtMs = tsMs;
+            stats.mutated = true;
           }
-          if (tsMs > lastAnyMonitorAtMs) lastAnyMonitorAtMs = tsMs;
-          stats.mutated = true;
         }
         fileState.activeByTid.set(tid, cur);
         return;
@@ -631,36 +1056,82 @@ export function createSafetyMonitorScanner({
         const baseStart = cur?.startedAtMs || cur?.calledAtMs || 0;
         const durationMs =
           baseStart > 0 && tsMs >= baseStart ? Math.min(120_000, tsMs - baseStart) : 0;
+        const triggerRule = cur?.triggerRule || '';
+        const fallback = cur?.fallback === true;
+        const has429 =
+          fileState.last429LocalAtMs > 0 &&
+          fileState.last429LocalAtMs >= (baseStart || tsMs) - 4000 &&
+          fileState.last429LocalAtMs <= tsMs + 1000;
 
         if (smIsHeavyMonitor(name, model)) {
-          if (!cur?.countedCall) bucket.sn += 1;
-          if (triggered) bucket.snTrig += 1;
-          bucket.ch += trajChars;
-          bucket.blMs += durationMs;
-          recordHeavyEvent({
-            tsMs,
-            startedAtMs: baseStart || tsMs,
-            name,
-            model: model || 'gemini-4-hydrogen-sonar',
-            trajChars,
-            triggered,
-            durationMs,
-          });
-          stats.urgent = true;
+          if (!eventsOnly) {
+            if (!cur?.countedCall) bucket.sn += 1;
+            if (triggered) bucket.snTrig += 1;
+            bucket.ch += trajChars;
+            bucket.blMs += durationMs;
+            recordHeavyEvent({
+              tsMs,
+              startedAtMs: baseStart || tsMs,
+              name,
+              model: model || 'gemini-4-hydrogen-sonar',
+              trajChars,
+              triggered,
+              durationMs,
+            });
+            stats.urgent = true;
+          }
+          if (
+            recordReviewEvent({
+              tsMs,
+              startedAtMs: baseStart || tsMs,
+              tier: 'heavy',
+              trajChars,
+              durationMs,
+              triggered,
+              triggerRule,
+              fallback,
+              has429,
+            })
+          ) {
+            stats.mutated = true;
+          }
         } else if (smIsFlashLiteMonitor(name, model)) {
-          if (!cur?.countedCall) bucket.fl += 1;
-          if (triggered) bucket.flTrig += 1;
-          bucket.flCh += trajChars;
-          bucket.blMs += durationMs;
+          if (triggered) {
+            fileState.lastEscalatedLightRule = { rule: triggerRule, tsMs };
+          }
+          if (!eventsOnly) {
+            if (!cur?.countedCall) bucket.fl += 1;
+            if (triggered) bucket.flTrig += 1;
+            bucket.flCh += trajChars;
+            bucket.blMs += durationMs;
+          }
+          if (
+            recordReviewEvent({
+              tsMs,
+              startedAtMs: baseStart || tsMs,
+              tier: 'light',
+              trajChars,
+              durationMs,
+              triggered,
+              triggerRule,
+              fallback: false,
+              has429,
+            })
+          ) {
+            stats.mutated = true;
+          }
         }
-        if (tsMs > lastAnyMonitorAtMs) lastAnyMonitorAtMs = tsMs;
-        stats.mutated = true;
+        if (!eventsOnly) {
+          if (tsMs > lastAnyMonitorAtMs) lastAnyMonitorAtMs = tsMs;
+          stats.mutated = true;
+        }
         return;
       }
       return;
     }
 
     if (srcLower.includes('http_helpers.go') && msg.includes('streamGenerateContent')) {
+      if (eventsOnly) return;
       bucket.s += 1;
       const active = fileState.activeByTid.get(tid);
       if (active && tsMs - (active.lastSeenMs || 0) <= 120_000) {
@@ -672,45 +1143,58 @@ export function createSafetyMonitorScanner({
     }
 
     if (srcLower.includes('runner.go')) {
-      const mFb = SM_RUNNER_FALLBACK_RE.exec(msg);
-      if (mFb) {
-        bucket.fb += 1;
-        if (tsMs > lastFallbackAtMs) lastFallbackAtMs = tsMs;
-        stats.urgent = true;
-        stats.mutated = true;
+      const mToolSafety = SM_TOOL_SAFETY_TRIGGERED_RE.exec(msg);
+      if (mToolSafety) {
+        const rule = smNormalizeTriggerRule(mToolSafety[1]);
+        if (rule) {
+          fileState.lastToolSafetyRule = { rule, tsMs };
+        }
         return;
       }
-      const mFin = SM_RUNNER_FINISHED_RE.exec(msg);
-      if (mFin) {
-        const monName = mFin[1].trim();
-        if (smIsHeavyMonitor(monName) || smIsFlashLiteMonitor(monName)) {
-          const durMs = smParseDurationMs(mFin[3], mFin[4]);
-          // 仅作为首轮不完整截断兜底：若前面未收到 llm_monitor complete，才补充耗时
-          if (durMs > 0 && bucket.blMs === 0) {
-            bucket.blMs += Math.min(120_000, durMs);
-            stats.mutated = true;
+      const mFb = SM_RUNNER_FALLBACK_RE.exec(msg);
+      if (mFb) {
+        fileState.lastFallbackLocalAtMs = tsMs;
+        if (!eventsOnly) {
+          bucket.fb += 1;
+          if (tsMs > lastFallbackAtMs) lastFallbackAtMs = tsMs;
+          stats.urgent = true;
+          stats.mutated = true;
+        }
+        return;
+      }
+      if (!eventsOnly) {
+        const mFin = SM_RUNNER_FINISHED_RE.exec(msg);
+        if (mFin) {
+          const monName = mFin[1].trim();
+          if (smIsHeavyMonitor(monName) || smIsFlashLiteMonitor(monName)) {
+            const durMs = smParseDurationMs(mFin[3], mFin[4]);
+            // 仅作为首轮不完整截断兜底：若前面未收到 llm_monitor complete，才补充耗时
+            if (durMs > 0 && bucket.blMs === 0) {
+              bucket.blMs += Math.min(120_000, durMs);
+              stats.mutated = true;
+            }
           }
         }
       }
     }
   }
 
-  function processRawLine(rawLine, fileState, refMs, stats) {
+  function processRawLine(rawLine, fileState, refMs, stats, opts) {
     if (!smFastLineMayMatch(rawLine)) return;
     if (rawLine.indexOf('] ', 30) !== rawLine.lastIndexOf('] ')) {
       const parts = rawLine.split(SM_CONJOINED_SPLIT_RE);
       for (let i = 0; i < parts.length; i += 1) {
         const part = parts[i].trim();
         if (part && smFastLineMayMatch(part)) {
-          processSingleRecord(part, fileState, refMs, stats);
+          processSingleRecord(part, fileState, refMs, stats, opts);
         }
       }
       return;
     }
-    processSingleRecord(rawLine.trim(), fileState, refMs, stats);
+    processSingleRecord(rawLine.trim(), fileState, refMs, stats, opts);
   }
 
-  function scanSingleFile(source, nowMs, stats) {
+  function scanSingleFile(source, nowMs, stats, { eventsOnly = false } = {}) {
     if (!openFn || !fstatFn || !readFn || !closeFn) return false;
     let fd = null;
     try {
@@ -719,35 +1203,32 @@ export function createSafetyMonitorScanner({
       const liveSize = Math.max(0, Number(fst?.size) || 0);
       const liveMtimeMs = Math.max(0, Number(fst?.mtimeMs) || nowMs);
 
-      let fState = fileStates.get(source.key);
+      let fState = eventsOnly ? createEmptyFileState(0, 0, 0) : fileStates.get(source.key);
       if (!fState) {
-        fState = {
-          offset: 0,
-          completedOffset: 0,
-          size: 0,
-          mtimeMs: 0,
-          partialLine: '',
-          skipPartialLine: false,
-          decoder: new TextDecoder('utf-8'),
-          activeByTid: new Map(),
-        };
+        fState = createEmptyFileState(0, 0, 0);
         fileStates.set(source.key, fState);
       }
 
       // 桌面端重启截断或日志轮转：重置文件偏移但完整保留已聚合的分钟桶与近期事件
-      if (liveSize < fState.offset) {
+      if (!eventsOnly && liveSize < fState.offset) {
         fState.offset = 0;
         fState.completedOffset = 0;
         fState.partialLine = '';
         fState.skipPartialLine = false;
         fState.decoder = new TextDecoder('utf-8');
         fState.activeByTid.clear();
+        fState.lastToolSafetyRule = null;
+        fState.lastEscalatedLightRule = null;
+        fState.lastFallbackLocalAtMs = 0;
+        fState.last429LocalAtMs = 0;
         stats.mutated = true;
       }
 
       if (liveSize === fState.offset) {
-        fState.size = liveSize;
-        fState.mtimeMs = liveMtimeMs;
+        if (!eventsOnly) {
+          fState.size = liveSize;
+          fState.mtimeMs = liveMtimeMs;
+        }
         return true;
       }
 
@@ -765,6 +1246,7 @@ export function createSafetyMonitorScanner({
       let skipPartialLine = fState.skipPartialLine;
       let completedOffset = fState.completedOffset;
       const refMs = liveMtimeMs > 0 ? liveMtimeMs : nowMs;
+      const parseOpts = eventsOnly ? { eventsOnly: true } : undefined;
 
       while (consumed < bytesBudget) {
         const toRead = Math.min(chunkBuf.length, bytesBudget - consumed);
@@ -787,7 +1269,7 @@ export function createSafetyMonitorScanner({
             if (skipPartialLine) {
               skipPartialLine = false;
             } else if (lineEnd > lineStart) {
-              processRawLine(text.slice(lineStart, lineEnd), fState, refMs, stats);
+              processRawLine(text.slice(lineStart, lineEnd), fState, refMs, stats, parseOpts);
             }
             lineStart = i + 1;
           }
@@ -801,13 +1283,15 @@ export function createSafetyMonitorScanner({
         }
       }
 
-      fState.offset = pos;
-      fState.completedOffset = completedOffset;
-      fState.size = liveSize;
-      fState.mtimeMs = liveMtimeMs;
-      fState.partialLine = carry;
-      fState.skipPartialLine = skipPartialLine;
-      pruneActiveTids(fState.activeByTid, refMs);
+      if (!eventsOnly) {
+        fState.offset = pos;
+        fState.completedOffset = completedOffset;
+        fState.size = liveSize;
+        fState.mtimeMs = liveMtimeMs;
+        fState.partialLine = carry;
+        fState.skipPartialLine = skipPartialLine;
+        pruneActiveTids(fState.activeByTid, refMs);
+      }
       return true;
     } catch {
       return false;
@@ -834,10 +1318,12 @@ export function createSafetyMonitorScanner({
     }
     return {
       version: SM_STATE_SCHEMA_VERSION,
+      reviewEventsSchema: SM_REVIEW_EVENTS_SCHEMA,
       savedAt: new Date(nowMs).toISOString(),
       files: serializedFiles,
       minuteBuckets,
       recentHeavyEvents,
+      recentReviewEvents,
       lastHeavyEventAtMs,
       lastAnyMonitorAtMs,
       lastFallbackAtMs,
@@ -907,8 +1393,9 @@ export function createSafetyMonitorScanner({
         hasHeavyBurst,
         nearFlashLiteLimit,
       },
-      // 供 quota-reservation.mjs 做精确窗口对账（只读引用，不在热路径深拷贝）
+      // 供 quota-reservation.mjs 与步序安全审查关联复用（只读引用，不在热路径深拷贝）
       recentHeavyEvents,
+      recentReviewEvents,
       minuteBuckets,
     };
   }
@@ -938,6 +1425,13 @@ export function createSafetyMonitorScanner({
     const sources = cachedSources;
     const stats = { mutated: false, urgent: false };
     let activeSources = 0;
+    if (needsReviewEventsBackfill) {
+      needsReviewEventsBackfill = false;
+      for (let i = 0; i < sources.length; i += 1) {
+        scanSingleFile(sources[i], nowMs, stats, { eventsOnly: true });
+      }
+      stats.mutated = true;
+    }
     for (let i = 0; i < sources.length; i += 1) {
       if (scanSingleFile(sources[i], nowMs, stats)) {
         activeSources += 1;
@@ -955,6 +1449,8 @@ export function createSafetyMonitorScanner({
     fileStates.clear();
     minuteBuckets = Object.create(null);
     recentHeavyEvents = [];
+    recentReviewEvents = [];
+    needsReviewEventsBackfill = false;
     lastHeavyEventAtMs = 0;
     lastAnyMonitorAtMs = 0;
     lastFallbackAtMs = 0;

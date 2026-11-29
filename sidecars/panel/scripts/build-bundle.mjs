@@ -680,7 +680,7 @@ export function buildBundle(panelDir = PANEL_DIR) {
     'src/components/widgets/SafetyMonitorCard.js',
     'src/components/settings/structurePreviewMock.js',
     'src/components/settings/CollapsibleSection.js',
-    'src/components/settings/EditableSlotList.js',
+    'src/components/settings/CanvasSlotMenu.js',
     'src/components/settings/ThemeColorPicker.js',
     'src/components/settings/BridgeStatusNotice.js',
     'src/components/settings/SessionManagerCard.js',

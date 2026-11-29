@@ -48,7 +48,10 @@ import { ConsumptionView } from '../src/views/ConsumptionView.js';
 import { StepsDetailView } from '../src/views/StepsDetailView.js';
 import { SettingsGeneralTab } from '../src/views/settings/SettingsGeneralTab.js';
 import { SettingsStructureTab } from '../src/views/settings/SettingsStructureTab.js';
-import { EditableSlotList } from '../src/components/settings/EditableSlotList.js';
+import {
+  CanvasSlotMenu,
+  applyCanvasSlotSelection,
+} from '../src/components/settings/CanvasSlotMenu.js';
 import { MetricMatrixWidget } from '../src/components/widgets/MetricMatrixWidget.js';
 import {
   buildSparklineGeometry,
@@ -1681,11 +1684,9 @@ test('modern-ui floating hover tooltip rules exclude inline .wm-hover-tip.is-pre
   );
 });
 
-test('EditableSlotList supports continuous pointer-following drag, smooth sibling displacement, deferred mid-drag setProps, and Escape revert', async (t) => {
+test('CanvasSlotMenu supports click-to-replace, in-place swap of existing items, add-only picker, min-item remove guard, and Escape/outside dismiss', async (t) => {
   const prevDoc = globalThis.document;
   const prevWin = globalThis.window;
-  const prevRaf = globalThis.requestAnimationFrame;
-  const prevCancelRaf = globalThis.cancelAnimationFrame;
 
   const { document } = createMockDom();
   globalThis.document = document;
@@ -1695,110 +1696,118 @@ test('EditableSlotList supports continuous pointer-following drag, smooth siblin
     addEventListener() {},
     removeEventListener() {},
   };
-  globalThis.requestAnimationFrame = (cb) => setTimeout(cb, 0);
-  globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
 
-  let comp = null;
+  let menu = null;
   t.after(() => {
-    comp?.destroy?.();
+    menu?.destroy?.();
     globalThis.document = prevDoc;
     globalThis.window = prevWin;
-    globalThis.requestAnimationFrame = prevRaf;
-    globalThis.cancelAnimationFrame = prevCancelRaf;
   });
 
-  const previews = [];
-  const commits = [];
-  comp = EditableSlotList({
-    items: ['metrics', 'context', 'quotas'],
-    options: [
-      { value: 'metrics', label: 'Metrics' },
-      { value: 'context', label: 'Context' },
-      { value: 'quotas', label: 'Quotas' },
-    ],
-    minItems: 0,
-    maxItems: 4,
-    onPreview: (items) => previews.push(items),
-    onChange: (items) => commits.push(items),
+  // 1) Pure list selection helper: swap vs replace vs no-op
+  assert.equal(applyCanvasSlotSelection(['tps', 'ttft', 'context'], 0, 'tps'), null);
+  assert.deepEqual(applyCanvasSlotSelection(['tps', 'ttft', 'context'], 0, 'cost'), [
+    'cost',
+    'ttft',
+    'context',
+  ]);
+  assert.deepEqual(applyCanvasSlotSelection(['tps', 'ttft', 'context'], 0, 'context'), [
+    'context',
+    'ttft',
+    'tps',
+  ]);
+
+  const hostEl = document.createElement('div');
+  hostEl.getBoundingClientRect = () => ({ left: 0, top: 0, right: 420, bottom: 520, width: 420, height: 520 });
+  const anchorA = document.createElement('button');
+  anchorA.getBoundingClientRect = () => ({ left: 20, top: 30, right: 120, bottom: 56, width: 100, height: 26 });
+  const anchorAdd = document.createElement('button');
+  anchorAdd.getBoundingClientRect = () => ({ left: 20, top: 70, right: 400, bottom: 96, width: 380, height: 26 });
+
+  menu = CanvasSlotMenu({ getHostEl: () => hostEl });
+  hostEl.appendChild(anchorA);
+  hostEl.appendChild(anchorAdd);
+  hostEl.appendChild(menu.el);
+  document.body.appendChild(hostEl);
+
+  const selectedCalls = [];
+  let removeCalls = 0;
+  const options = [
+    { value: 'metrics', label: 'Metrics' },
+    { value: 'context', label: 'Context' },
+    { value: 'quotas', label: 'Quotas' },
+    { value: 'live_tasks', label: 'Live Tasks' },
+  ];
+
+  // 2) Replace mode shows current checked, existing items as swappable, and remove footer
+  menu.open({
+    anchorEl: anchorA,
+    mode: 'replace',
+    title: 'Switch Module',
+    currentValue: 'metrics',
+    items: ['metrics', 'context'],
+    options,
+    canRemove: true,
+    onSelect: (val, meta) => selectedCalls.push({ val, meta }),
+    onRemove: () => {
+      removeCalls += 1;
+    },
   });
-  document.body.appendChild(comp.el);
+  assert.equal(menu.isOpen(), true);
+  assert.equal(anchorA.classList.contains('is-canvas-menu-open'), true);
+  const replaceOpts = menu.refs.optionsListEl.querySelectorAll('.select-option');
+  assert.equal(replaceOpts.length, 4);
+  assert.equal(replaceOpts[0].classList.contains('is-selected'), true);
+  assert.equal(replaceOpts[1].classList.contains('is-swap-option'), true);
+  assert.equal(replaceOpts[1].hasAttribute('disabled'), false, 'Existing item is clickable to swap');
+  assert.equal(menu.refs.footerEl.hasAttribute('hidden'), false);
+  assert.equal(menu.refs.removeBtn.hasAttribute('disabled'), false);
 
-  const listEl = comp.refs.listEl;
-  listEl.getBoundingClientRect = () => ({ left: 0, top: 100, right: 320, bottom: 199, width: 320, height: 99 });
-  for (let i = 0; i < 3; i += 1) {
-    const rowEl = listEl.children[i];
-    rowEl.getBoundingClientRect = () => ({
-      left: 0,
-      top: 100 + i * 33,
-      right: 320,
-      bottom: 100 + i * 33 + 28,
-      width: 320,
-      height: 28,
-    });
-  }
+  // Clicking existing option emits isSwap=true and closes
+  replaceOpts[1].dispatchEvent({ type: 'click', stopPropagation() {} });
+  assert.equal(menu.isOpen(), false);
+  assert.equal(anchorA.classList.contains('is-canvas-menu-open'), false);
+  assert.deepEqual(selectedCalls[0], { val: 'context', meta: { isSwap: true, isCurrent: false } });
 
-  // Drag directly from the row's select-trigger body (stepless continuous follow)
-  const row0 = listEl.children[0];
-  const row1 = listEl.children[1];
-  const row2 = listEl.children[2];
-  const row0Trigger = row0.querySelector('.select-trigger');
-  row0.dispatchEvent({
-    type: 'pointerdown',
-    target: row0Trigger,
-    button: 0,
-    clientX: 120,
-    clientY: 114,
-    preventDefault() {},
-    stopPropagation() {},
+  // 3) Toggle-off on same anchor + min-item disabled remove button
+  menu.open({
+    anchorEl: anchorA,
+    mode: 'replace',
+    currentValue: 'metrics',
+    items: ['metrics'],
+    options,
+    canRemove: false,
+    minRemoveHint: 'Keep at least 1',
+    onSelect: () => {},
+    onRemove: () => {
+      removeCalls += 1;
+    },
   });
+  assert.equal(menu.refs.removeBtn.hasAttribute('disabled'), true);
+  menu.refs.removeBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
+  assert.equal(removeCalls, 0, 'Disabled remove button does not fire onRemove');
+  assert.equal(menu.open({ anchorEl: anchorA, mode: 'replace', items: ['metrics'], options }), false, 'Re-clicking same anchor toggles menu closed');
+  assert.equal(menu.isOpen(), false);
 
-  // 1) Move 15px downward + 20px right: continuous translate3d before crossing row 1 midpoint
-  document.dispatchEvent({ type: 'pointermove', clientX: 140, clientY: 129, preventDefault() {} });
-  assert.equal(listEl.classList.contains('is-dragging-list'), true);
-  assert.equal(row0.classList.contains('is-dragging'), true);
-  assert.equal(row1.classList.contains('is-drag-sibling'), true);
-  assert.match(row0.style.transform, /translate3d\(4\.40px, 15\.00px, 0\) scale\(1\.015\)/);
-  assert.equal(previews.length, 0, 'Order stays unchanged before midpoint threshold');
-
-  // 2) Background poll calls setProps mid-drag -> must not tear down or reset active dragged transform
-  comp.refs.setProps({ items: ['metrics', 'context', 'quotas'] });
-  assert.match(row0.style.transform, /translate3d\(4\.40px, 15\.00px, 0\)/);
-
-  // 3) Drag continuously past row 2 midpoint -> siblings slide up smoothly by -33px and badges update live
-  document.dispatchEvent({ type: 'pointermove', clientX: 120, clientY: 186, preventDefault() {} });
-  assert.deepEqual(previews.at(-1), ['context', 'quotas', 'metrics']);
-  assert.equal(row1.style.transform, 'translate3d(0px, -33.00px, 0)');
-  assert.equal(row2.style.transform, 'translate3d(0px, -33.00px, 0)');
-  assert.equal(row0.querySelector('.slot-index-badge').textContent, '3');
-  assert.equal(row1.querySelector('.slot-index-badge').textContent, '1');
-  assert.equal(row2.querySelector('.slot-index-badge').textContent, '2');
-  assert.equal(commits.length, 0, 'No persistence before drop');
-
-  // 4) Release commits once immediately and runs FLIP drop settle on target row
-  document.dispatchEvent({ type: 'pointerup', clientX: 120, clientY: 186 });
-  assert.equal(listEl.classList.contains('is-dragging-list'), false);
-  assert.deepEqual(commits, [['context', 'quotas', 'metrics']]);
-  assert.equal(row2.classList.contains('is-settling'), true, 'Target row enters smooth drop settle');
-  assert.equal(row2.style.transform, 'translate3d(0.00px, 1.50px, 0) scale(1.015)');
-  await new Promise((r) => setTimeout(r, 25));
-  assert.equal(row2.style.transform, 'translate3d(0px, 0px, 0)', 'Settle transitions smoothly to resting slot');
-
-  // 5) Drag and press Escape -> cleanly reverts order and clears drag classes
-  const row0Handle = listEl.children[0].querySelector('.slot-drag-handle');
-  row0Handle.dispatchEvent({
-    type: 'pointerdown',
-    button: 0,
-    clientX: 10,
-    clientY: 114,
-    preventDefault() {},
-    stopPropagation() {},
+  // 4) Add mode filters to unused options only and hides remove footer; Escape closes
+  menu.open({
+    anchorEl: anchorAdd,
+    mode: 'add',
+    align: 'center',
+    title: 'Add Module',
+    items: ['metrics', 'context'],
+    options,
+    onSelect: (val, meta) => selectedCalls.push({ val, meta }),
   });
-  document.dispatchEvent({ type: 'pointermove', clientX: 10, clientY: 155, preventDefault() {} });
-  assert.deepEqual(previews.at(-1), ['quotas', 'context', 'metrics']);
-  document.dispatchEvent({ type: 'keydown', key: 'Escape' });
-  assert.equal(listEl.classList.contains('is-dragging-list'), false);
-  assert.deepEqual(comp.refs.getItems(), ['context', 'quotas', 'metrics']);
-  assert.equal(commits.length, 1, 'Cancelled drag does not commit');
+  const addOpts = menu.refs.optionsListEl.querySelectorAll('.select-option');
+  assert.equal(addOpts.length, 2, 'Add mode lists only unused items');
+  assert.deepEqual(
+    Array.from(addOpts).map((el) => el.getAttribute('data-value')),
+    ['quotas', 'live_tasks']
+  );
+  assert.equal(menu.refs.footerEl.hasAttribute('hidden'), true, 'Add mode hides remove footer');
+  document.dispatchEvent({ type: 'keydown', key: 'Escape', preventDefault() {}, stopPropagation() {} });
+  assert.equal(menu.isOpen(), false, 'Escape dismisses CanvasSlotMenu');
 });
 
 test('Large Trend metric cards support unified 1-4 metrics across Hover & Live Overview, sync/detach cleanly, and dim overflow item #4', async (t) => {
@@ -2023,28 +2032,35 @@ test('Large Trend metric cards support unified 1-4 metrics across Hover & Live O
     globalThis.ResizeObserver = prevRO;
   }
 
-  // 6) EditableSlotList dims item #4 (index >= 3) in Large mode and clears dim on Medium
-  const { EditableSlotList } = await import('../src/components/settings/EditableSlotList.js');
-  slotList = EditableSlotList({
-    items: ['tps', 'ttft', 'avg_tps', 'step_cost'],
-    options: [
-      { value: 'tps', label: 'TPS' },
-      { value: 'ttft', label: 'TTFT' },
-      { value: 'avg_tps', label: 'Avg TPS' },
-      { value: 'step_cost', label: 'Cost' },
-    ],
-    minItems: 1,
-    maxItems: 4,
-    dimmedFromIndex: 3,
-    dimmedTagText: '大尺寸隐藏',
+  // 6) MetricMatrixWidget exposes clickable metric cells and interactive ghost '+' add slots in edit mode
+  const clickedCells = [];
+  let addClicks = 0;
+  slotList = MetricMatrixWidget({
+    mode: 'overview',
+    preview: true,
+    onReorderMetrics: () => {},
+    onResizeMetricSizes: () => {},
+    onClickMetric: (idx, key) => clickedCells.push({ idx, key }),
+    onClickAddMetric: () => {
+      addClicks += 1;
+    },
   });
-  const dimRows = slotList.el.querySelectorAll('.editable-slot-row');
-  assert.equal(dimRows[2].classList.contains('is-dimmed'), false);
-  assert.equal(dimRows[3].classList.contains('is-dimmed'), true);
-  assert.equal(dimRows[3].querySelector('.slot-dimmed-tag').hasAttribute('hidden'), false);
-  slotList.refs.setProps({ dimmedFromIndex: null });
-  assert.equal(dimRows[3].classList.contains('is-dimmed'), false);
-  assert.equal(dimRows[3].querySelector('.slot-dimmed-tag').hasAttribute('hidden'), true);
+  slotList.refs.update({
+    data: buildStructurePreviewTelemetry(
+      {},
+      {
+        overviewMetricRows: 2,
+        overviewMetrics: ['tps', 'ttft', 'avg_tps', 'step_cost'],
+        overviewMetricSizes: {},
+      }
+    ),
+  });
+  slotList.el.querySelectorAll('.matrix-cell')[1].dispatchEvent({ type: 'click', stopPropagation() {} });
+  assert.deepEqual(clickedCells, [{ idx: 1, key: 'ttft' }]);
+  const editGhosts = slotList.el.querySelectorAll('.matrix-ghost-cell.is-add-slot');
+  assert.equal(editGhosts.length, 4, 'Row-2 ghost slots are interactive + buttons when metrics < 8');
+  editGhosts[0].dispatchEvent({ type: 'click', stopPropagation() {} });
+  assert.equal(addClicks, 1, 'Clicking a ghost + slot fires onClickAddMetric');
 });
 
 test('host theme recovery parses modern CSS colors, avoids self-fallback trap, syncs fallback styles, and caches across restarts', async (t) => {
@@ -3972,11 +3988,14 @@ test('Bento metric grid (Option A): 2-tier height, 4-col sm/wide/tall packing, e
   assert.match(builtStyles, /\.telemetry-matrix\[data-metric-text="title"\]\s*>\s*\.matrix-cell\.is-wide-card\s+\.cell-sparkline-wrap/);
   assert.match(builtStyles, /\.matrix-cell-resize-handle\s*\{/);
   assert.match(builtStyles, /\.matrix-ghost-cell\s*\{/);
+  assert.match(builtStyles, /\.matrix-ghost-cell\.is-add-slot\s*\{/);
   assert.match(builtStyles, /\.matrix-drop-preview\s*\{/);
   assert.match(builtStyles, /\.telemetry-matrix\.is-bento-animating\s*>\s*\.matrix-cell\.is-bento-flipping\s*\{/);
-  assert.match(builtStyles, /\.slot-size-pill\s*\{/);
-  assert.match(builtStyles, /\[data-modern-ui="true"\]\s+\.slot-size-pill,\s*\[data-modern-ui="true"\]\s+\.matrix-cell-size-badge\s*\{\s*border:\s*none;/);
-  assert.match(builtStyles, /\[data-modern-ui="true"\]\s+\.slot-size-pill\[data-badge-tone="third"\]\s*\{\s*border:\s*none;/);
+  assert.match(builtStyles, /\.canvas-add-slot\s*\{/);
+  assert.match(builtStyles, /\.canvas-slot-menu\s*\{/);
+  assert.match(builtStyles, /\.preview-module-menu-btn\s*\{/);
+  assert.doesNotMatch(builtStyles, /\.editable-slot-row\s*\{/);
+  assert.doesNotMatch(builtStyles, /\.slot-size-pill\s*\{/);
   assert.doesNotMatch(builtStyles, /\.matrix-hybrid-splitter\s*\{/);
   assert.doesNotMatch(builtStyles, /\.is-resizing-hybrid/);
 });

@@ -37,7 +37,7 @@ export function buildQuotaPoolItems(
   {
     isPending = false,
     showReserved = false,
-    showSafetyMonitor = false,
+    showExternal = false,
     quotaDisplayMode = 'used',
   } = {}
 ) {
@@ -69,7 +69,7 @@ export function buildQuotaPoolItems(
       minuteTick,
       isPending,
       showReserved: Boolean(showReserved),
-      showSafetyMonitor: Boolean(showSafetyMonitor),
+      showExternal: Boolean(showExternal),
       quotaDisplayMode: effDisplayMode,
     };
   });
@@ -339,7 +339,7 @@ export function syncPoolQuotaRow(refs, item, idx, rowEl) {
     isActivePool,
     isPending,
     showReserved,
-    showSafetyMonitor = false,
+    showExternal = false,
     quotaDisplayMode = 'used',
   } = item;
   patchClasses(rowEl, { 'quota-pool-row': true, 'has-divider': idx > 0 });
@@ -371,6 +371,7 @@ export function syncPoolQuotaRow(refs, item, idx, rowEl) {
 
   const fallbackMetaText = isPending ? t('quota.loading') : t('quota.failed');
   const allowReserved = Boolean(showReserved && !isPending);
+  const allowExternal = Boolean(showExternal && !isPending);
 
   patchText(refs.title5h, `5h (${poolLabel})`);
   const c5h = poolData?.cycle5h;
@@ -408,9 +409,9 @@ export function syncPoolQuotaRow(refs, item, idx, rowEl) {
     showReserved: allowReserved,
     rawReservedPct: poolData?.reservedPct,
     leaseCount: poolData?.reservedLeaseCount,
-    showExternal: !isPending,
+    showExternal: allowExternal,
     rawExternalPct: poolData?.externalUsedPct,
-    showSafetyReview: !isPending && Boolean(showSafetyMonitor),
+    showSafetyReview: !isPending,
     rawSafetyReviewPct: poolData?.safetyReviewUsedPct,
     metaEl: refs.meta5h,
     trackEl: refs.track5h,
@@ -464,9 +465,9 @@ export function syncPoolQuotaRow(refs, item, idx, rowEl) {
     showReserved: allowReserved && !useCustomWeekly,
     rawReservedPct: poolData?.weeklyReservedPct,
     leaseCount: poolData?.weeklyReservedLeaseCount,
-    showExternal: !isPending && !useCustomWeekly,
+    showExternal: allowExternal && !useCustomWeekly,
     rawExternalPct: poolData?.weeklyExternalUsedPct,
-    showSafetyReview: !isPending && !useCustomWeekly && Boolean(showSafetyMonitor),
+    showSafetyReview: !isPending && !useCustomWeekly,
     rawSafetyReviewPct: poolData?.weeklySafetyReviewUsedPct,
     metaEl: refs.metaWk,
     trackEl: refs.trackWk,
@@ -481,7 +482,7 @@ export function quotaPoolRowSig(item, idx) {
   const cWk = item.poolData?.cycleWeekly;
   const est = item.poolData?.rateEstimate;
   const fw = item.fallbackWeekly;
-  return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showSafetyMonitor)}:${item.quotaDisplayMode || 'used'}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
+  return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showExternal)}:${item.quotaDisplayMode || 'used'}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
 }
 
 /**
@@ -692,11 +693,12 @@ function createRateModelCard({
 function buildRatePopoverSig(data) {
   const locale = getEffectiveLocale();
   const acct = String(data?.account?.email || data?.account?.name || '').trim();
+  const allowExternal = data?.settings?.detectExternalQuotaUsage === true;
   const pools = Array.isArray(data?.quotas?.pools) ? data.quotas.pools : [];
   const poolSig = pools
     .map((p) => `${p.poolKey || ''}:${p.poolLabel || ''}:${JSON.stringify(p.rateEstimate || null)}`)
     .join('|');
-  return `${locale}|${acct}|${poolSig}`;
+  return `${locale}|${acct}|${allowExternal ? 1 : 0}|${poolSig}`;
 }
 
 export const QuotaPoolsWidget = defineComponent({
@@ -818,6 +820,7 @@ export const QuotaPoolsWidget = defineComponent({
       }
 
       const rawPools = Array.isArray(data?.quotas?.pools) ? data.quotas.pools : [];
+      const allowExternal = data?.settings?.detectExternalQuotaUsage === true;
       const populatedGroups = [];
 
       for (const p of rawPools) {
@@ -827,7 +830,10 @@ export const QuotaPoolsWidget = defineComponent({
         const hasPoolFallback =
           models.length === 0 &&
           (Number.isFinite(est.rate5hPctPerUsd) || Number.isFinite(est.rateWeeklyPctPerUsd));
-        const ext = est.externalUsage && est.externalUsage.detected ? est.externalUsage : null;
+        const ext =
+          allowExternal && est.externalUsage && est.externalUsage.detected
+            ? est.externalUsage
+            : null;
         if (models.length === 0 && !hasPoolFallback && !ext) continue;
 
         const poolLabel = p.poolLabel || p.family || p.poolKey || 'Pool';
@@ -1031,24 +1037,26 @@ export const QuotaPoolsWidget = defineComponent({
 
       const quotas = data.quotas || {};
       const showReserved = data.settings?.experimentalQuotaReservation !== false;
-      const showSafetyMonitor = data.settings?.enableSafetyMonitor === true;
+      const showExternal = data.settings?.detectExternalQuotaUsage === true;
       const effTick = Number.isFinite(minuteTick) ? minuteTick : Math.floor(Date.now() / 30000);
       const poolItems = buildQuotaPoolItems(quotas, effTick, {
         showReserved,
-        showSafetyMonitor,
+        showExternal,
         quotaDisplayMode,
       });
-      const hasExternal = poolItems.some((item) => {
-        if (item.isPending) return false;
-        const pd = item.poolData;
-        const has5hExt = pd?.usedPct != null && Number(pd?.externalUsedPct || 0) >= 0.05;
-        const useCustomWk = Boolean(item.isActivePool && item.fallbackWeekly?.isOfficial === false);
-        const hasWkExt =
-          !useCustomWk &&
-          pd?.weeklyUsedPct != null &&
-          Number(pd?.weeklyExternalUsedPct || 0) >= 0.05;
-        return has5hExt || hasWkExt;
-      });
+      const hasExternal =
+        showExternal &&
+        poolItems.some((item) => {
+          if (item.isPending) return false;
+          const pd = item.poolData;
+          const has5hExt = pd?.usedPct != null && Number(pd?.externalUsedPct || 0) >= 0.05;
+          const useCustomWk = Boolean(item.isActivePool && item.fallbackWeekly?.isOfficial === false);
+          const hasWkExt =
+            !useCustomWk &&
+            pd?.weeklyUsedPct != null &&
+            Number(pd?.weeklyExternalUsedPct || 0) >= 0.05;
+          return has5hExt || hasWkExt;
+        });
       const showLegend = showReserved || hasExternal;
       reserveLegendEl.hidden = !showLegend;
       patchAttr(reserveLegendEl, 'hidden', !showLegend);

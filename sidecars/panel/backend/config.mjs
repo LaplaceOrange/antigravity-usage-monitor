@@ -34,7 +34,6 @@ export {
   DEFAULT_CLI_STATUSLINE_SLOTS,
   DEFAULT_CONTEXT_AGENT_MODE,
   DEFAULT_DISPLAY_CURRENCY,
-  DEFAULT_ENABLE_SAFETY_MONITOR,
   DEFAULT_HOVER_METRICS,
   DEFAULT_HOVER_METRIC_ROWS,
   DEFAULT_HOVER_METRIC_SIZES,
@@ -95,7 +94,6 @@ export {
   normalizeDeveloperModeEnabled,
   normalizeDisplayCurrency,
   normalizeEnableRemoteSshTelemetry,
-  normalizeEnableSafetyMonitor,
   normalizeExperimentalQuotaReservation,
   normalizeFontScale,
   normalizeFullSettings,
@@ -602,6 +600,7 @@ export const localSummaryMemo = {
   sideQuestionParents: {},
   refreshedAtMs: 0,
   byRootsKey: new Map(),
+  byDbPath: new Map(),
 };
 
 /** 并发请求去重表（防止同一参数并发重复拉取）。 */
@@ -678,6 +677,7 @@ export function clearRuntimeCaches(options = {}) {
     localSummaryMemo.sideQuestionParents = {};
     localSummaryMemo.refreshedAtMs = 0;
     localSummaryMemo.byRootsKey.clear();
+    localSummaryMemo.byDbPath.clear();
   }
   quotaSummaryCache.ts = 0;
   quotaSummaryCache.lastAttemptTs = 0;
