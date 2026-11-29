@@ -1679,6 +1679,28 @@ test('SQLite ledger compacts step signatures to 64-bit hashes, releases signatur
   assert.equal(reloaded.steps[0].turnPrompt, `Prompt A for ${ids[0]}`);
   assert.equal(reloaded.steps[1].turnPrompt, 'Updated detail prompt after cold reload');
   assert.equal(reloaded.steps[1].inputTokens, 1550);
+
+  // Hydration rebuilt the digest from disk. Only a same-length detail edit should write a row.
+  const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
+  const audit = new DatabaseSync(dbPath);
+  try {
+    audit.exec(`
+      CREATE TABLE written_steps (pos INTEGER);
+      CREATE TRIGGER count_step_writes AFTER INSERT ON steps
+      BEGIN INSERT INTO written_steps VALUES (NEW.pos); END;
+    `);
+    reader.setCachedTrajectory(ids[0], reloaded);
+    assert.equal(reader.flushTrajectoryCacheNow(), true);
+    assert.equal(audit.prepare('SELECT COUNT(*) AS n FROM written_steps').get().n, 0);
+    const changed = reloaded.steps.map((step, i) => i === 0
+      ? { ...step, turnPrompt: `Prompt Z for ${ids[0]}` }
+      : step);
+    reader.setCachedTrajectory(ids[0], { ...reloaded, steps: changed });
+    assert.equal(reader.flushTrajectoryCacheNow(), true);
+    assert.deepEqual(audit.prepare('SELECT pos FROM written_steps').all().map((row) => row.pos), [0]);
+  } finally {
+    audit.close();
+  }
 });
 
 test('loadExternalDeepStatsCache prunes ledger-covered entries, persists zero-unique skip memo, and restores data on cache loss or rebuild', async (t) => {
