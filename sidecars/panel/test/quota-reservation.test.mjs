@@ -785,10 +785,44 @@ test('experimentalQuotaReservation setting defaults true and round-trips through
 });
 
 test('backendHarness buildTelemetry populates reservedPct when local session is running and flags external_usage when idle', async () => {
-  // 1. Idle machine (no local running conversation / no local cost): external jump must be classified as external_usage (0% reserved)
+  // 0. Default OFF (detectExternalQuotaUsage=false): idle machine does NOT attribute pre-existing usage to externalUsedPct
+  const hIdleOff = backendHarness({
+    clock: () => T0,
+    userStatus: { email: 'family-idle-off@example.com', userTier: { name: 'Google AI Ultra' } },
+    quotaSummary: {
+      groups: [
+        {
+          displayName: 'Gemini Models',
+          buckets: [
+            {
+              bucketId: 'gemini-5h',
+              window: '5h',
+              remainingFraction: 0.96,
+              resetTime: new Date(RESET_5H).toISOString(),
+            },
+            {
+              bucketId: 'gemini-weekly',
+              window: 'weekly',
+              remainingFraction: 0.85,
+              resetTime: new Date(RESET_WK).toISOString(),
+            },
+          ],
+        },
+      ],
+    },
+  });
+  const idleOffP = await hIdleOff.buildTelemetryPayloadInternal(null, true);
+  const idleOffG = idleOffP.quotas.pools.find((p) => p.poolKey === 'Gemini');
+  assert.equal(idleOffP.settings.detectExternalQuotaUsage, false);
+  assert.equal(idleOffG.externalUsedPct, 0);
+  assert.equal(idleOffG.weeklyExternalUsedPct, 0);
+  assert.equal(idleOffG.reservedPct, 0);
+
+  // 1. Idle machine with detectExternalQuotaUsage=true: external jump must be classified as external_usage (0% reserved)
   let nowIdle = T0;
   const hIdle = backendHarness({
     clock: () => nowIdle,
+    settings: { detectExternalQuotaUsage: true },
     userStatus: { email: 'family-idle@example.com', userTier: { name: 'Google AI Ultra' } },
     quotaSummary: {
       groups: [
@@ -1892,6 +1926,7 @@ test('QuotaPoolsWidget ? popover renders family-group/external usage banner and 
     // 2. Family-group active external usage with concrete 5h + weekly excluded %
     const familyData = {
       account: { email: 'family@example.com', tierName: 'Google AI Ultra' },
+      settings: { detectExternalQuotaUsage: true },
       quotas: {
         pools: [
           {
@@ -1938,6 +1973,7 @@ test('QuotaPoolsWidget ? popover renders family-group/external usage banner and 
     widget.refs.update({
       data: {
         account: { email: 'family@example.com', tierName: 'Google AI Ultra' },
+        settings: { detectExternalQuotaUsage: true },
         quotas: {
           pools: [
             {
@@ -4272,4 +4308,172 @@ test('planTier transitions (Ultra <-> Pro <-> Free), cross-window inversions, an
     'real family-group shared usage (present on both 5h and weekly) is NOT reset'
   );
   assert.equal(pRealShared.get('Gemini').rateEstimate?.externalUsage?.detected, true);
+});
+
+test('quota-reservation: detectExternalUsage=false suppresses detection, clears stale persisted state, and preserves leases & safety review', () => {
+  const makeGeminiPools = (u5, uw) =>
+    new Map([
+      [
+        'Gemini',
+        {
+          poolKey: 'Gemini',
+          poolLabel: 'Gemini',
+          family: 'Gemini',
+          has5h: true,
+          hasWeekly: true,
+          remainingFraction: (100 - u5) / 100,
+          usedPct: +u5.toFixed(1),
+          resetTime: new Date(RESET_5H).toISOString(),
+          weeklyRemainingFraction: (100 - uw) / 100,
+          weeklyUsedPct: +uw.toFixed(1),
+          weeklyResetTime: new Date(RESET_WK).toISOString(),
+        },
+      ],
+    ]);
+
+  const makeStats = (cost5, costWk, calls, lastActivityMs = 0, activeSessionCount = 0) =>
+    new Map([
+      [
+        'Gemini',
+        {
+          cycle5h: { costUsd: cost5, calls, unpricedCalls: 0 },
+          cycleWeekly: { costUsd: costWk, calls, unpricedCalls: 0 },
+          exactCost5hUsd: cost5,
+          exactCostWeeklyUsd: costWk,
+          modelCosts5h: cost5 > 0 ? { 'Gemini 4 Neon': cost5 } : {},
+          modelCostsWeekly: costWk > 0 ? { 'Gemini 4 Neon': costWk } : {},
+          recent10m: { lastActivityMs, activeSessionCount, costUsd: cost5 },
+        },
+      ],
+    ]);
+
+  // 1. Cold-start baseline with non-zero official usedPct & 0 local calls must NOT mark external usage when disabled
+  const freshTracker = createQuotaReservationTracker({});
+  const pBase = makeGeminiPools(15.0, 22.0);
+  freshTracker.updatePools({
+    endpointId: 'local',
+    accountScope: 'solo-off@example.com',
+    quotaPoolsMap: pBase,
+    poolCycleStats: makeStats(0, 0, 0, 0, 0),
+    runningPoolKeys: new Set(),
+    detectExternalUsage: false,
+    quotaFetchedAtMs: T0,
+    nowMs: T0,
+  });
+  assert.equal(pBase.get('Gemini').externalUsedPct, 0);
+  assert.equal(pBase.get('Gemini').weeklyExternalUsedPct, 0);
+  assert.equal(pBase.get('Gemini').reservedPct, 0);
+  assert.equal(pBase.get('Gemini').rateEstimate?.externalUsage, undefined);
+
+  // 2. Idle official jump with zero local activity must NOT mark external usage OR create bogus idle reservation leases
+  const pIdleBump = makeGeminiPools(21.0, 24.5);
+  freshTracker.updatePools({
+    endpointId: 'local',
+    accountScope: 'solo-off@example.com',
+    quotaPoolsMap: pIdleBump,
+    poolCycleStats: makeStats(0, 0, 0, 0, 0),
+    runningPoolKeys: new Set(),
+    detectExternalUsage: false,
+    quotaFetchedAtMs: T0 + 15_000,
+    nowMs: T0 + 15_000,
+  });
+  assert.equal(pIdleBump.get('Gemini').externalUsedPct, 0);
+  assert.equal(pIdleBump.get('Gemini').weeklyExternalUsedPct, 0);
+  assert.equal(pIdleBump.get('Gemini').reservedPct, 0, 'idle bump must not create false 5h lease when external detection is off');
+  assert.equal(pIdleBump.get('Gemini').weeklyReservedPct, 0, 'idle bump must not create false weekly lease when external detection is off');
+
+  // 3. Previously persisted stale external state & tentative flags are cleared and persisted on toggle OFF,
+  //    while confirmed/active reservation leases and safety-review attribution remain intact
+  let persistedAfterDisable = null;
+  const staleState = {
+    version: 2,
+    savedAt: new Date(T0).toISOString(),
+    buckets: {
+      'local::toggle-off@example.com::Gemini::5h': {
+        resetTimeMs: RESET_5H,
+        lastQuotaTs: T0,
+        lastOfficialUsedPct: 30.0,
+        lastCycleCostUsd: 4.0,
+        lastCycleCalls: 12,
+        lastModelCostsUsd: { 'Gemini 4 Neon': 4.0 },
+        lastUnpricedCalls: 0,
+        ratePctPerUsd: 1.0,
+        rateSamples: 10,
+        rateWindow: Array(10).fill(1.0),
+        modelRates: {
+          'Gemini 4 Neon': {
+            ratePctPerUsd: 1.0,
+            rateSamples: 10,
+            rateWindow: Array(10).fill(1.0),
+            lastSeenMs: T0,
+          },
+        },
+        activeLeases: [
+          {
+            amountPct: 2.0,
+            remainingPct: 2.0,
+            createdAtMs: T0 - 30_000,
+            lastTouchedMs: T0 - 10_000,
+            sessionCount: 1,
+            confirmed: false,
+            tentative: true,
+          },
+        ],
+        hasExternalUsage: true,
+        lastExternalUsageAtMs: T0 - 5_000,
+        externalUsedPct: 20.0,
+        externalEvents: 4,
+        safetyReviewUsedPct: 1.8,
+        safetyReviewEvents: 2,
+        lastSafetyReviewAtMs: T0 - 20_000,
+      },
+      'local::toggle-off@example.com::Gemini::weekly': {
+        resetTimeMs: RESET_WK,
+        lastQuotaTs: T0,
+        lastOfficialUsedPct: 45.0,
+        lastCycleCostUsd: 10.0,
+        lastCycleCalls: 30,
+        lastModelCostsUsd: { 'Gemini 4 Neon': 10.0 },
+        lastUnpricedCalls: 0,
+        ratePctPerUsd: 0.5,
+        rateSamples: 10,
+        rateWindow: Array(10).fill(0.5),
+        modelRates: {},
+        activeLeases: [],
+        hasExternalUsage: true,
+        lastExternalUsageAtMs: T0 - 5_000,
+        externalUsedPct: 35.0,
+        externalEvents: 8,
+      },
+    },
+    events: [],
+  };
+  const toggleOffTracker = createQuotaReservationTracker({
+    loadState: () => staleState,
+    saveState: (payload) => {
+      persistedAfterDisable = JSON.parse(JSON.stringify(payload));
+    },
+  });
+  const pDisabled = makeGeminiPools(30.0, 45.0);
+  toggleOffTracker.updatePools({
+    endpointId: 'local',
+    accountScope: 'toggle-off@example.com',
+    quotaPoolsMap: pDisabled,
+    poolCycleStats: makeStats(4.0, 10.0, 12, T0, 1),
+    runningPoolKeys: new Set(['Gemini']),
+    detectExternalUsage: false,
+    quotaFetchedAtMs: T0,
+    nowMs: T0 + 10_000,
+  });
+  const gDisabled = pDisabled.get('Gemini');
+  assert.equal(gDisabled.externalUsedPct, 0, 'stale 5h externalUsedPct cleared immediately');
+  assert.equal(gDisabled.weeklyExternalUsedPct, 0, 'stale weekly externalUsedPct cleared immediately');
+  assert.equal(gDisabled.reservedPct, 2.0, 'active reservation lease remains intact');
+  assert.equal(gDisabled.safetyReviewUsedPct, 1.8, 'safety review attribution remains intact');
+  assert.equal(gDisabled.rateEstimate?.externalUsage, undefined, 'rateEstimate omits externalUsage when disabled');
+  assert.ok(persistedAfterDisable, 'cleared external state is persisted');
+  const saved5h = persistedAfterDisable.buckets['local::toggle-off@example.com::Gemini::5h'];
+  assert.equal(saved5h.hasExternalUsage, false);
+  assert.equal(saved5h.externalUsedPct, 0);
+  assert.equal(saved5h.activeLeases[0].tentative, false, 'tentative flag cleared on existing lease');
 });

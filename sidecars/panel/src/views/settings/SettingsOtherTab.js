@@ -63,6 +63,7 @@ export const SettingsOtherTab = defineComponent({
     let draftModelDisplayMode = 'short';
     let draftAutoConfigureLaunch = true;
     let draftEnableRemoteSshTelemetry = true;
+    let draftDetectExternalQuotaUsage = false;
     let draftExperimentalQuotaReservation = true;
     let draftDeveloperModeEnabled = false;
     let draftRiskyFeaturesEnabled = false;
@@ -285,6 +286,33 @@ export const SettingsOtherTab = defineComponent({
       },
     });
 
+    const detectExternalQuotaLabelEl = h('span', {
+      className: 'settings-action-title',
+      text: t('settings.oth.detectExternalQuotaLabel'),
+    });
+    const detectExternalQuotaDescEl = h('span', {
+      className: 'settings-action-desc',
+      text: t('settings.oth.detectExternalQuotaDesc'),
+    });
+    const detectExternalQuotaToggle = ToggleSwitch({
+      modelValue: 'off',
+      ariaLabelKey: 'settings.oth.detectExternalQuotaLabel',
+      preset: 'enable',
+      onUpdateModelValue: async (val) => {
+        const nextEnabled = val === 'on';
+        draftDetectExternalQuotaUsage = nextEnabled;
+        detectExternalQuotaToggle.setProps({ modelValue: nextEnabled ? 'on' : 'off' });
+        showHostFeedback(t('settings.saving'), 0);
+        try {
+          await saveSettingsPatch({ detectExternalQuotaUsage: nextEnabled });
+          showHostFeedback(t('settings.saved'), 1500);
+        } catch {
+          if (latestSettings) renderSettings(latestSettings);
+          showHostFeedback(t('settings.saveFailed'), 2500);
+        }
+      },
+    });
+
     const macWrapperLabelEl = h('span', {
       className: 'settings-action-title',
       text: t('settings.oth.macWrapperLabel'),
@@ -351,7 +379,7 @@ export const SettingsOtherTab = defineComponent({
     const hostIntegrationPanel = h('section', { className: 'panel' }, [
       h('div', { className: 'panel-header settings-panel-header' }, [
         h('span', { className: 'panel-title' }, [
-          createSvgIcon('terminal', { size: 13 }),
+          createSvgIcon('bolt', { size: 13 }),
           hostPanelTitleEl,
         ]),
         hostStatusText,
@@ -363,6 +391,13 @@ export const SettingsOtherTab = defineComponent({
       h('div', { className: 'settings-action-block' }, [
         h('div', { className: 'settings-action-info' }, [remoteSshLabelEl, remoteSshDescEl]),
         remoteSshToggle.el,
+      ]),
+      h('div', { className: 'settings-action-block' }, [
+        h('div', { className: 'settings-action-info' }, [
+          detectExternalQuotaLabelEl,
+          detectExternalQuotaDescEl,
+        ]),
+        detectExternalQuotaToggle.el,
       ]),
       macWrapperCleanRow,
     ]);
@@ -1243,6 +1278,7 @@ export const SettingsOtherTab = defineComponent({
       draftEnableRemoteSshTelemetry = normalizeClientEnableRemoteSshTelemetry(
         settings.enableRemoteSshTelemetry
       );
+      draftDetectExternalQuotaUsage = settings.detectExternalQuotaUsage === true;
       draftExperimentalQuotaReservation = normalizeClientExperimentalQuotaReservation(
         settings.experimentalQuotaReservation
       );
@@ -1275,6 +1311,9 @@ export const SettingsOtherTab = defineComponent({
       remoteSshToggle.setProps({
         modelValue: draftEnableRemoteSshTelemetry ? 'on' : 'off',
       });
+      detectExternalQuotaToggle.setProps({
+        modelValue: draftDetectExternalQuotaUsage ? 'on' : 'off',
+      });
       syncHostIntegrationRows();
       quotaReserveToggle.setProps({
         modelValue: draftExperimentalQuotaReservation ? 'on' : 'off',
@@ -1290,6 +1329,8 @@ export const SettingsOtherTab = defineComponent({
       patchText(autoLaunchDescEl, t('settings.oth.autoLaunchDesc'));
       patchText(remoteSshLabelEl, t('settings.oth.remoteSshLabel'));
       patchText(remoteSshDescEl, t('settings.oth.remoteSshDesc'));
+      patchText(detectExternalQuotaLabelEl, t('settings.oth.detectExternalQuotaLabel'));
+      patchText(detectExternalQuotaDescEl, t('settings.oth.detectExternalQuotaDesc'));
       patchText(macWrapperLabelEl, t('settings.oth.macWrapperLabel'));
       patchText(macWrapperDescEl, t('settings.oth.macWrapperDesc'));
       patchText(macWrapperRemoveBtnText, t('settings.oth.macRemoveWrapperBtn'));
@@ -1298,6 +1339,9 @@ export const SettingsOtherTab = defineComponent({
       });
       remoteSshToggle.setProps({
         modelValue: draftEnableRemoteSshTelemetry ? 'on' : 'off',
+      });
+      detectExternalQuotaToggle.setProps({
+        modelValue: draftDetectExternalQuotaUsage ? 'on' : 'off',
       });
       syncHostIntegrationRows();
       patchText(expTitleEl, t('settings.oth.expTitle'));
@@ -1352,6 +1396,7 @@ export const SettingsOtherTab = defineComponent({
       stepModelSelect.destroy();
       autoLaunchToggle.destroy();
       remoteSshToggle.destroy();
+      detectExternalQuotaToggle.destroy();
       quotaReserveToggle.destroy();
       developerModeToggle.destroy();
       riskyFeaturesToggle.destroy();
@@ -1368,6 +1413,7 @@ export const SettingsOtherTab = defineComponent({
         stepModelSelect,
         autoLaunchToggle,
         remoteSshToggle,
+        detectExternalQuotaToggle,
         macWrapperRemoveBtn,
         quotaReserveToggle,
         exportReserveLogBtn,
