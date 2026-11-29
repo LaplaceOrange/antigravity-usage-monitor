@@ -74,7 +74,6 @@ import {
   normalizeContextAgentMode,
   normalizeDeveloperModeEnabled,
   normalizeEnableRemoteSshTelemetry,
-  normalizeEnableSafetyMonitor,
   normalizeExperimentalQuotaReservation,
   normalizeHoverMetricRows,
   normalizeHoverMetricSizes,
@@ -216,6 +215,7 @@ export const telemetryStore = createReactiveStore({
 });
 
 let pollTimer = null;
+let pollDueAtMs = 0;
 let feedbackTimer = null;
 let deferredConvSyncTimer = null;
 let activeBundleVersion = 0;
@@ -236,9 +236,11 @@ const CONSUMPTION_PRESET_KEYS = ['cycle', 'today', '24h', '7d', '14d', '30d', 'a
 const consumptionRangeCache = new Map();
 const conversationViewCache = new Map();
 let lastReceivedSteps = null;
+let lastReceivedConversationList = null;
 let loopActive = false;
 let loopIntervalMs = 2000;
 let loopTickFn = null;
+let removePollVisibilityListener = null;
 let settingsRevision = 0;
 let settingsWriteChain = Promise.resolve();
 const pendingSettingsMutations = new Map();
@@ -253,7 +255,8 @@ const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
   'enableWindowOverlay',
   'autoConfigureLaunch',
   'enableRemoteSshTelemetry',
-  'enableSafetyMonitor',
+  'detectExternalQuotaUsage',
+  'showStepSafetyReview',
 ]);
 
 function makeConsumptionRangeCacheKey(
@@ -471,6 +474,7 @@ function recordConsumptionSliceToCache(
     sourcesBreakdown: Array.isArray(cons.sourcesBreakdown) ? cons.sourcesBreakdown : [],
     topConversations: Array.isArray(cons.topConversations) ? cons.topConversations : [],
     topWorkspaces: Array.isArray(cons.topWorkspaces) ? cons.topWorkspaces : [],
+    safetyRange: cons.safetyRange ?? null,
     modelBreakdown: Array.isArray(modelBreakdown) ? modelBreakdown : [],
   });
 }
@@ -492,6 +496,11 @@ function applyCachedConsumptionSlice(baseTelemetry, cachedEntry, targetRevision 
         ? cachedEntry.topConversations
         : [],
       topWorkspaces: Array.isArray(cachedEntry.topWorkspaces) ? cachedEntry.topWorkspaces : [],
+      ...(cachedEntry.safetyRange !== undefined
+        ? { safetyRange: cachedEntry.safetyRange }
+        : prevCons.safetyRange !== undefined
+          ? { safetyRange: prevCons.safetyRange }
+          : {}),
     },
     modelBreakdown: cachedEntry.modelBreakdown,
   };
@@ -798,6 +807,9 @@ export function isEquivalentTelemetry(prev, next) {
   if (Boolean(pSet?.showStepFilterToolbar) !== Boolean(nSet?.showStepFilterToolbar)) {
     return false;
   }
+  if (Boolean(pSet?.showStepSafetyReview) !== Boolean(nSet?.showStepSafetyReview)) {
+    return false;
+  }
   if (
     normalizeClientQuotaDisplayMode(pSet?.quotaDisplayMode) !==
     normalizeClientQuotaDisplayMode(nSet?.quotaDisplayMode)
@@ -834,10 +846,7 @@ export function isEquivalentTelemetry(prev, next) {
   ) {
     return false;
   }
-  if (
-    normalizeEnableSafetyMonitor(pSet?.enableSafetyMonitor) !==
-    normalizeEnableSafetyMonitor(nSet?.enableSafetyMonitor)
-  ) {
+  if (Boolean(pSet?.detectExternalQuotaUsage) !== Boolean(nSet?.detectExternalQuotaUsage)) {
     return false;
   }
   if (!sameArr(pSet?.topbarCapsuleSlots, nSet?.topbarCapsuleSlots)) return false;
@@ -957,6 +966,28 @@ export function isEquivalentTelemetry(prev, next) {
       Boolean(pSm.alerts?.has429Fallback) !== Boolean(nSm.alerts?.has429Fallback) ||
       Boolean(pSm.alerts?.hasHeavyBurst) !== Boolean(nSm.alerts?.hasHeavyBurst) ||
       Boolean(pSm.alerts?.nearFlashLiteLimit) !== Boolean(nSm.alerts?.nearFlashLiteLimit)
+    ) {
+      return false;
+    }
+  }
+  const pSr = prev.consumption?.safetyRange;
+  const nSr = next.consumption?.safetyRange;
+  if (Boolean(pSr) !== Boolean(nSr)) {
+    return false;
+  }
+  if (pSr && nSr) {
+    if (
+      String(pSr.rangeKey || '') !== String(nSr.rangeKey || '') ||
+      Boolean(pSr.isRetentionCapped) !== Boolean(nSr.isRetentionCapped) ||
+      Number(pSr.totalStreamGen || 0) !== Number(nSr.totalStreamGen || 0) ||
+      Number(pSr.hiddenStreamGen || 0) !== Number(nSr.hiddenStreamGen || 0) ||
+      Number(pSr.flashLiteCalls || 0) !== Number(nSr.flashLiteCalls || 0) ||
+      Number(pSr.heavyCalls || 0) !== Number(nSr.heavyCalls || 0) ||
+      Number(pSr.heavyTriggered || 0) !== Number(nSr.heavyTriggered || 0) ||
+      Number(pSr.heavyTrajChars || 0) !== Number(nSr.heavyTrajChars || 0) ||
+      Number(pSr.blockedMs || 0) !== Number(nSr.blockedMs || 0) ||
+      Number(pSr.rateLimit429Count || 0) !== Number(nSr.rateLimit429Count || 0) ||
+      Number(pSr.fallbackCount || 0) !== Number(nSr.fallbackCount || 0)
     ) {
       return false;
     }
@@ -1162,6 +1193,7 @@ export function isEquivalentTelemetry(prev, next) {
         bs?.cacheHitPct !== as?.cacheHitPct ||
         bs?.selectedSpeedReason !== as?.selectedSpeedReason ||
         bs?.anomalySig !== as?.anomalySig ||
+        bs?.safetyReviewSig !== as?.safetyReviewSig ||
         bs?.turnIndex !== as?.turnIndex ||
         bs?.rootTurnIndex !== as?.rootTurnIndex ||
         bs?.isTurnStart !== as?.isTurnStart ||
@@ -1222,6 +1254,7 @@ export function isEquivalentTelemetry(prev, next) {
       before.cacheHitPct !== after.cacheHitPct ||
       before.selectedSpeedReason !== after.selectedSpeedReason ||
       before.anomalySig !== after.anomalySig ||
+      before.safetyReviewSig !== after.safetyReviewSig ||
       before.turnIndex !== after.turnIndex ||
       before.rootTurnIndex !== after.rootTurnIndex ||
       before.isTurnStart !== after.isTurnStart ||
@@ -1532,6 +1565,7 @@ export function resetTelemetryForEndpointSwitch() {
   latestConsumptionReqSeq += 1;
   latestConversationSwitchSeq += 1;
   lastReceivedSteps = null;
+  lastReceivedConversationList = null;
   inFlightTelemetryPoll = null;
   consecutivePollFailures = 0;
   consumptionCacheScopeSig = '';
@@ -1653,6 +1687,8 @@ async function requestTelemetry(params, force) {
   try {
     const previousSteps = lastReceivedSteps || readDisplaySteps(telemetryStore.getState().telemetry);
     params.set('stepRevision', previousSteps?.revision || '');
+    const previousList = force ? null : lastReceivedConversationList;
+    params.set('conversationsRevision', previousList?.revision || '');
     const payload = await callSidecarApi(`/api/telemetry?${params}`, {
       method: 'GET',
       abortKey: force ? 'telemetry-force' : 'telemetry-poll',
@@ -1669,10 +1705,20 @@ async function requestTelemetry(params, force) {
         if (steps) agent.recentSteps = steps;
       });
     }
+    if (payload?.conversationsUnchanged) {
+      if (!previousList || payload.conversationsRevision !== previousList.revision) {
+        if (reqSeq === latestRequestSeq) lastReceivedConversationList = null;
+        throw new Error('Telemetry conversations revision mismatch');
+      }
+      payload.conversations = previousList.conversations;
+    }
     if (reqSeq !== latestRequestSeq) {
       return payload;
     }
     lastReceivedSteps = readDisplaySteps(payload);
+    lastReceivedConversationList = payload?.conversationsRevision && Array.isArray(payload.conversations)
+      ? { revision: payload.conversationsRevision, conversations: payload.conversations }
+      : null;
 
     if (payload?.uiBundleVersion) {
       if (activeBundleVersion && activeBundleVersion !== payload.uiBundleVersion) {
@@ -1712,7 +1758,7 @@ async function requestTelemetry(params, force) {
           (reqStartMs === Number(latestSt.customStartMs || 0) &&
             reqEndMs === Number(latestSt.customEndMs || 0))));
 
-    // 常规 2 秒轮询在途期间若用户已通过前端缓存瞬切到其他时间段，保留用户当前选中的范围不回跳，
+    // 常规轮询在途期间若用户已通过前端缓存瞬切到其他时间段，保留用户当前选中的范围不回跳，
     // 若后端 usageRevision 已推进则静默补发一次轻量范围校准。
     let needsSilentRangeRevalidate = false;
     if (!force && !matchesCurrentRange && resolvedPayload?.consumption) {
@@ -1744,6 +1790,9 @@ async function requestTelemetry(params, force) {
             sourcesBreakdown: latestSt.telemetry.consumption.sourcesBreakdown,
             topConversations: latestSt.telemetry.consumption.topConversations,
             topWorkspaces: latestSt.telemetry.consumption.topWorkspaces,
+            ...(latestSt.telemetry.consumption.safetyRange !== undefined
+              ? { safetyRange: latestSt.telemetry.consumption.safetyRange }
+              : {}),
           },
           modelBreakdown: latestSt.telemetry.modelBreakdown,
         };
@@ -1799,12 +1848,7 @@ async function requestTelemetry(params, force) {
   } finally {
     if (force) {
       activeForceCount = Math.max(0, activeForceCount - 1);
-      if (activeForceCount === 0 && loopActive && loopTickFn && !pollTimer) {
-        const nextDelay = telemetryStore.getState().telemetry?.cacheRebuild?.active
-          ? Math.min(loopIntervalMs, 800)
-          : loopIntervalMs;
-        pollTimer = setTimeout(loopTickFn, nextDelay);
-      }
+      scheduleNextTelemetryPoll();
     }
   }
 }
@@ -2063,6 +2107,10 @@ export async function selectConversation(
   } catch (err) {
     if (err?.name === 'AbortError' || switchSeq !== latestConversationSwitchSeq) return null;
     return null;
+  } finally {
+    if (switchSeq === latestConversationSwitchSeq && pollTimer) {
+      scheduleNextTelemetryPoll();
+    }
   }
 }
 
@@ -2245,6 +2293,9 @@ export async function saveSettingsPatch(patch) {
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'showStepFilterToolbar')) {
     safePatch.showStepFilterToolbar = Boolean(safePatch.showStepFilterToolbar);
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'showStepSafetyReview')) {
+    safePatch.showStepSafetyReview = Boolean(safePatch.showStepSafetyReview);
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'quotaDisplayMode')) {
     safePatch.quotaDisplayMode = normalizeClientQuotaDisplayMode(safePatch.quotaDisplayMode);
@@ -2451,8 +2502,8 @@ export async function saveSettingsPatch(patch) {
       safePatch.enableRemoteSshTelemetry
     );
   }
-  if (Object.prototype.hasOwnProperty.call(safePatch, 'enableSafetyMonitor')) {
-    safePatch.enableSafetyMonitor = normalizeEnableSafetyMonitor(safePatch.enableSafetyMonitor);
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'detectExternalQuotaUsage')) {
+    safePatch.detectExternalQuotaUsage = Boolean(safePatch.detectExternalQuotaUsage);
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'windowMountMode')) {
     const normMount = normalizeClientWindowMountMode(
@@ -2558,6 +2609,8 @@ export async function saveSettingsPatch(patch) {
     Object.prototype.hasOwnProperty.call(safePatch, 'weeklyCostBudget')
   ) {
     clearConsumptionRangeCache();
+    clearConversationViewCache();
+  } else if (Object.prototype.hasOwnProperty.call(safePatch, 'showStepSafetyReview')) {
     clearConversationViewCache();
   }
   if (needsTelemetryRecompute) {
@@ -2671,7 +2724,6 @@ export async function triggerFxSync() {
 
 export const normalizeClientAutoConfigureLaunch = normalizeAutoConfigureLaunch;
 export const normalizeClientEnableRemoteSshTelemetry = normalizeEnableRemoteSshTelemetry;
-export const normalizeClientEnableSafetyMonitor = normalizeEnableSafetyMonitor;
 
 export async function triggerBridgeHostRelaunch(options = {}) {
   const payload =
@@ -2878,50 +2930,74 @@ export async function triggerPluginUpdate() {
   return res;
 }
 
+function resolveTelemetryPollDelay() {
+  const telemetry = telemetryStore.getState().telemetry;
+  if (telemetry?.cacheRebuild?.active) {
+    return Math.min(loopIntervalMs, 800);
+  }
+  const hidden = typeof document !== 'undefined' && document.hidden;
+  const remote = isWindowOverlayMode() && readInjectedWindowBridge()?.isRemoteEndpoint;
+  if (remote && hidden) {
+    return Math.max(loopIntervalMs, 10000);
+  }
+  const active = telemetry?.activeConversation;
+  const hasRunning = active?.isRunning || active?.aggregated?.isRunning ||
+    active?.status === 'CASCADE_RUN_STATUS_RUNNING' || telemetry?.runningConversations?.length > 0;
+  if (!Array.isArray(telemetry?.runningConversations) || hasRunning || consecutivePollFailures > 0) {
+    return loopIntervalMs;
+  }
+  return Math.max(loopIntervalMs, hidden ? 10000 : remote ? 6000 : 6500);
+}
+
+function scheduleNextTelemetryPoll() {
+  if (!loopActive || !loopTickFn || activeForceCount > 0) return;
+  const delay = resolveTelemetryPollDelay();
+  const dueAtMs = Date.now() + delay;
+  if (pollTimer) {
+    if (pollDueAtMs <= dueAtMs) return;
+    clearTimeout(pollTimer);
+  }
+  pollDueAtMs = dueAtMs;
+  pollTimer = setTimeout(loopTickFn, delay);
+}
+
 export function startAsyncTelemetryLoop(intervalMs = 2000) {
   stopAsyncTelemetryLoop();
   loopActive = true;
   loopIntervalMs = intervalMs;
 
-  const resolveNextDelay = () => {
-    if (telemetryStore.getState().telemetry?.cacheRebuild?.active) {
-      return Math.min(loopIntervalMs, 800);
-    }
-    if (isWindowOverlayMode() && typeof document !== 'undefined' && document.hidden) {
-      return Math.max(loopIntervalMs, 10000);
-    }
-    if (isWindowOverlayMode() && readInjectedWindowBridge()?.isRemoteEndpoint) {
-      const tel = telemetryStore.getState().telemetry;
-      const hasRunning =
-        (Array.isArray(tel?.runningConversations) && tel.runningConversations.length > 0) ||
-        tel?.activeConversation?.status === 'CASCADE_RUN_STATUS_RUNNING';
-      if (!hasRunning) {
-        return Math.max(loopIntervalMs, 6000);
-      }
-    }
-    return loopIntervalMs;
-  };
-
   const tick = async () => {
+    if (loopTickFn !== tick) return;
     pollTimer = null;
-    if (!loopActive) return;
     await fetchTelemetry({ force: false });
-    if (!loopActive || activeForceCount > 0) return;
-    if (!pollTimer) {
-      pollTimer = setTimeout(tick, resolveNextDelay());
-    }
+    if (loopTickFn === tick) scheduleNextTelemetryPoll();
   };
   loopTickFn = tick;
 
-  tick();
+  if (typeof document !== 'undefined') {
+    const ownerDocument = document;
+    const onVisibilityChange = () => {
+      if (loopTickFn !== tick || ownerDocument.hidden || !pollTimer || activeForceCount > 0) return;
+      clearTimeout(pollTimer);
+      void tick();
+    };
+    ownerDocument.addEventListener?.('visibilitychange', onVisibilityChange);
+    removePollVisibilityListener = () => {
+      ownerDocument.removeEventListener?.('visibilitychange', onVisibilityChange);
+    };
+  }
+
+  void tick();
   return () => {
-    stopAsyncTelemetryLoop();
+    if (loopTickFn === tick) stopAsyncTelemetryLoop();
   };
 }
 
 export function stopAsyncTelemetryLoop() {
   loopActive = false;
   loopTickFn = null;
+  removePollVisibilityListener?.();
+  removePollVisibilityListener = null;
   if (pollTimer) {
     clearTimeout(pollTimer);
     pollTimer = null;

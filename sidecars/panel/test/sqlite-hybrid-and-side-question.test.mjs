@@ -186,6 +186,98 @@ function encodeSummaryBlob({
   return Buffer.concat(parts);
 }
 
+test('local summary snapshots re-read only the changed product database and preserve cross-product precedence', async (t) => {
+  if (!process.getBuiltinModule?.('node:sqlite')?.DatabaseSync) {
+    t.skip('node:sqlite DatabaseSync unavailable');
+    return;
+  }
+  const root = mkdtempSync(join(tmpdir(), 'agy-summary-product-memo-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const readerUrl = new URL('../backend/cli-sqlite-reader.mjs', import.meta.url).href;
+  const script = `
+    import assert from 'node:assert/strict';
+    import { mkdirSync, rmSync, utimesSync } from 'node:fs';
+    import { basename, dirname, join } from 'node:path';
+    import { DatabaseSync } from 'node:sqlite';
+    const root = ${JSON.stringify(root)};
+    const desktop = join(root, 'antigravity', 'conversation_summaries.db');
+    const cli = join(root, 'antigravity-cli', 'conversation_summaries.db');
+    for (const path of [desktop, cli]) {
+      mkdirSync(dirname(path), { recursive: true });
+      const db = new DatabaseSync(path);
+      db.exec(\`
+        PRAGMA journal_mode = WAL;
+        CREATE TABLE conversation_summaries (
+          conversation_id TEXT PRIMARY KEY, title TEXT, status TEXT, parent_conversation_id TEXT,
+          agent_name TEXT, not_fully_idle INTEGER, killed INTEGER, step_count INTEGER,
+          last_modified_time TEXT, app_data_dir TEXT
+        );
+        CREATE TABLE conversation_parents (conversation_id TEXT PRIMARY KEY, parent_id TEXT);
+      \`);
+      const insert = db.prepare('INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?, 0, 0, 0, ?, ?)');
+      insert.run('shared', path === desktop ? 'Desktop title' : 'Mirror title', 'IDLE', '', '',
+        path === desktop ? '2026-01-01' : '2026-01-02', 'antigravity');
+      if (path === desktop) db.exec("INSERT INTO conversation_parents VALUES ('question', 'shared')");
+      if (path === cli) insert.run('cli', 'CLI title', 'IDLE', '', '', '2026-01-02', 'antigravity-cli');
+      db.close();
+    }
+    const opens = [];
+    let failDesktopRelations = false;
+    globalThis.DatabaseSync = class extends DatabaseSync {
+      constructor(path, options) {
+        super(path, options);
+        this.product = basename(dirname(path));
+        opens.push(this.product);
+      }
+      prepare(sql) {
+        if (failDesktopRelations && this.product === 'antigravity' && sql.includes('FROM conversation_parents')) {
+          throw new Error('database is locked');
+        }
+        return super.prepare(sql);
+      }
+    };
+    const { readLocalSummarySnapshot } = await import(${JSON.stringify(readerUrl)});
+    const initial = readLocalSummarySnapshot();
+    assert.equal(initial.byId.get('shared').title, 'Desktop title');
+    assert.equal(initial.sideQuestionParents.question.parentConversationId, 'shared');
+    assert.deepEqual(opens.splice(0), ['antigravity', 'antigravity-cli']);
+
+    const db = new DatabaseSync(cli);
+    db.exec("UPDATE conversation_summaries SET title = 'Edited CLI title' WHERE conversation_id = 'cli';");
+    db.exec("INSERT INTO conversation_parents VALUES ('question', 'cli')");
+    db.close();
+    const newTime = new Date(Date.now() + 1000);
+    utimesSync(cli, newTime, newTime);
+    const edited = readLocalSummarySnapshot();
+    assert.equal(edited.byId.get('shared').title, 'Desktop title');
+    assert.equal(edited.byId.get('cli').title, 'Edited CLI title');
+    assert.equal(edited.sideQuestionParents.question.parentConversationId, 'cli');
+    assert.deepEqual(opens.splice(0), ['antigravity-cli']);
+    assert.deepEqual(readLocalSummarySnapshot(undefined, { forceRefresh: true }), edited);
+    assert.deepEqual(opens.splice(0), ['antigravity', 'antigravity-cli']);
+
+    failDesktopRelations = true;
+    readLocalSummarySnapshot(undefined, { forceRefresh: true });
+    assert.deepEqual(opens.splice(0), ['antigravity', 'antigravity-cli']);
+    failDesktopRelations = false;
+    rmSync(cli);
+    const removed = readLocalSummarySnapshot();
+    assert.equal(removed.byId.has('cli'), false);
+    assert.equal(removed.sideQuestionParents.question.parentConversationId, 'shared');
+    assert.deepEqual(opens, ['antigravity'], 'a transient parent query error is retried on the next rebuild');
+  `;
+  await promisify(execFile)(process.execPath, ['--input-type=module', '-e', script], {
+    env: {
+      ...process.env,
+      ANTIGRAVITY_GEMINI_DIR: root,
+      ANTIGRAVITY_APP_DATA_DIR: '',
+      USAGE_MONITOR_APP_DATA_DIR: '',
+      USAGE_MONITOR_DATA_DIR: root,
+      ANTIGRAVITY_LS_ADDRESS: 'test.invalid',
+    },
+  });
+});
+
 test('Hybrid SQLite+WAL mode skips trajectory RPCs for local DBs, falls back to RPC when DB is absent, deduplicates cloned Side Question steps, protects mainline context, and renders zh/en badges', async (t) => {
   const sqliteMod =
     typeof process.getBuiltinModule === 'function' ? process.getBuiltinModule('node:sqlite') : null;
@@ -1662,6 +1754,17 @@ test('readLocalSqliteTrajectoryIncremental matches full extraction bit-for-bit o
   const postFull = readLocalSqliteTrajectory(dbPath, { cascadeId: cid, isRunning: true });
   const postFullSteps = extractModelSteps(postFull.steps, postFull.generatorMetadata);
   assert.deepEqual(combinedSteps, postFullSteps, 'incremental extraction matches full scan bit-for-bit');
+
+  const earlyCursor = { ...cursor, stableRawIdx: 2, stableRawRowCount: 3 };
+  const earlyTail = readLocalSqliteTrajectoryIncremental(dbPath, earlyCursor, { cascadeId: cid, isRunning: true });
+  assert.deepEqual(earlyTail?.steps, postFull.steps.filter((step) => step.idx > 2));
+
+  db.prepare('DELETE FROM steps WHERE idx = 3').run();
+  assert.equal(
+    readLocalSqliteTrajectoryIncremental(dbPath, cursor, { cascadeId: cid, isRunning: false }),
+    null,
+    'incremental read detects a missing prefix row even when the boundary and tail remain'
+  );
 
   // Simulate undo/truncation deleting prefix rows -> incremental reader MUST return null for full fallback
   db.prepare('DELETE FROM steps WHERE idx >= 8').run();

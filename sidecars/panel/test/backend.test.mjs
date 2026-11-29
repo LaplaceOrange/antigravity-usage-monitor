@@ -776,6 +776,56 @@ test('telemetry reuses display rows only for a matching revision', async (t) => 
   assert.equal(telemetryStore.getState().telemetry, telemetryBeforeMismatch);
 });
 
+test('display telemetry omits a matching conversation list and resends renamed sessions', async () => {
+  const h = backendHarness({
+    trajectories: { live: raw },
+    summaries: { live: { summary: 'Original session', stepCount: 1, lastModifiedTime: '2026-01-01T00:00:10Z' } },
+  });
+  const get = async (conversationsRevision) => JSON.parse((await h.executeTelemetryAction({
+    conversationId: 'live', stepDetails: 'display', stepRevision: '', conversationsRevision,
+  })).body);
+  const first = await get('');
+  assert.ok(first.conversationsRevision);
+  assert.equal(first.conversationsUnchanged, false);
+  assert.equal(first.conversations[0].title, 'Original session');
+  const unchanged = await get(first.conversationsRevision);
+  assert.equal(unchanged.conversationsRevision, first.conversationsRevision);
+  assert.equal(unchanged.conversationsUnchanged, true);
+  assert.equal(Object.hasOwn(unchanged, 'conversations'), false);
+
+  h.state.summaries.live.summary = 'Renamed session';
+  const renamed = await get(first.conversationsRevision);
+  assert.notEqual(renamed.conversationsRevision, first.conversationsRevision);
+  assert.equal(renamed.conversationsUnchanged, false);
+  assert.equal(renamed.conversations[0].title, 'Renamed session');
+  const legacy = await get();
+  assert.deepEqual(legacy.conversations, renamed.conversations);
+  assert.equal(legacy.conversationsRevision, undefined);
+});
+
+test('the panel restores unchanged conversations and recovers from a list revision mismatch', async (t) => {
+  const { fetchTelemetry, resetTelemetryForEndpointSwitch } = await import('../src/store/telemetryStore.js');
+  resetTelemetryForEndpointSwitch();
+  t.after(resetTelemetryForEndpointSwitch);
+  let response = { conversationsRevision: 'test-list', conversations: [{ cascadeId: 'live', title: 'Session' }] };
+  const requestedRevisions = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    requestedRevisions.push(new URL(url, 'http://localhost').searchParams.get('conversationsRevision'));
+    return { ok: true, json: async () => structuredClone(response) };
+  });
+  const first = await fetchTelemetry();
+  response = { conversationsRevision: 'test-list', conversationsUnchanged: true };
+  const unchanged = await fetchTelemetry();
+  assert.equal(requestedRevisions[1], 'test-list');
+  assert.equal(unchanged.conversations, first.conversations);
+
+  response.conversationsRevision = 'invalid-list';
+  assert.equal(await fetchTelemetry(), null);
+  response = { conversationsRevision: 'next-list', conversations: [] };
+  assert.deepEqual((await fetchTelemetry()).conversations, []);
+  assert.equal(requestedRevisions[3], '');
+});
+
 test('simultaneous ranges share the trajectory scan while keeping their own totals', async () => {
   const h = backendHarness({
     trajectories: { live: raw },
@@ -1891,6 +1941,50 @@ test('Antigravity CLI annotations.pbtxt + SQLite trajectory reader recovers titl
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }
+});
+
+test('CLI snapshot writes only on content changes, heartbeat expiry, or missing disk state', (t) => {
+  const dataDir = mkdtempSync(fileURLToPath(new URL('./.cli-snapshot-', import.meta.url)));
+  t.after(() => rmSync(dataDir, { recursive: true, force: true }));
+  const builderUrl = new URL('../backend/telemetry-builder.mjs', import.meta.url).href;
+  const script = `
+    import assert from 'node:assert/strict';
+    import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+    import { join } from 'node:path';
+    import { persistCliStatusSnapshot } from ${JSON.stringify(builderUrl)};
+
+    const file = join(process.env.USAGE_MONITOR_DATA_DIR, 'cli-status-snapshot.json');
+    const read = () => JSON.parse(readFileSync(file, 'utf8'));
+    const payload = { runningConversations: [], quotas: { activePool: null } };
+    persistCliStatusSnapshot(payload, 1000);
+    persistCliStatusSnapshot(payload, 7500);
+    assert.equal(read().updatedAtMs, 1000);
+    persistCliStatusSnapshot(payload, 9000);
+    assert.equal(read().updatedAtMs, 9000);
+
+    payload.runningConversations.push({ cascadeId: 'background', runningSubagentCount: 1 });
+    persistCliStatusSnapshot(payload, 9001);
+    assert.equal(read().updatedAtMs, 9001);
+    assert.equal(read().runningCount, 1);
+    assert.equal(read().runningSubCount, 1);
+
+    writeFileSync(file, JSON.stringify({ ...read(), runningCount: 3 }));
+    persistCliStatusSnapshot(payload, 9002);
+    assert.equal(read().runningCount, 1);
+    assert.equal(read().updatedAtMs, 9002);
+
+    unlinkSync(file);
+    persistCliStatusSnapshot(payload, 9003);
+    assert.equal(read().updatedAtMs, 9003);
+  `;
+  execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    env: {
+      ...process.env,
+      USAGE_MONITOR_DATA_DIR: dataDir,
+      ANTIGRAVITY_GEMINI_DIR: dataDir,
+      ANTIGRAVITY_LS_ADDRESS: 'test.invalid',
+    },
+  });
 });
 
 test('provisions Antigravity CLI statusLine safely and renders live capsule from stdin + SQLite + quota snapshot', async (t) => {

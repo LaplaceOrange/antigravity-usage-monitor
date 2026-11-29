@@ -587,6 +587,7 @@ function scanJsoncObject(rawText) {
       const valLast = tokens[valLastIdx] || valFirst;
       topProps.set(tok.value, {
         keyStart: tok.start,
+        keyEnd: tok.end,
         valStart: valFirst.start,
         valEnd: valLast.end,
         prevCommaIdx: tokens[idx - 1]?.raw === ',' ? tokens[idx - 1].start : -1,
@@ -607,14 +608,22 @@ function scanJsoncObject(rawText) {
   };
 }
 
+const VSCODE_ARGV_MANAGED_COMMENT = '/* Added by Antigravity Usage Monitor */';
+const VSCODE_ARGV_NUMERIC_PREFIX = '/* Original port before Usage Monitor normalization: ';
+const VSCODE_ARGV_NUMERIC_COMMENT_RE =
+  /^\s*\/\* Original port before Usage Monitor normalization: (-?(?:0|[1-9]\d*)(?:\.\d+)?(?:e[+-]?\d+)?) \*\//i;
+
 /**
- * 在保留全部 JSONC 注释、缩进与既有键的前提下，确保 `argv.json` 包含字符串类型的
- * `"remote-debugging-port"`（Antigravity IDE 主进程仅接受非空字符串值，数值 `0` 会被忽略）。
+ * 保留 JSONC 注释与缩进，并为宿主补齐字符串类型的 `"remote-debugging-port"`。
+ * VS Code 使用归属注释标记新增的键，已有键由用户管理。
  *
  * @param {string} rawText
  * @returns {{ changed: boolean, valid: boolean, alreadyConfigured?: boolean, portValue?: string, reason?: string, text: string }}
  */
-export function ensureRemoteDebuggingInArgvText(rawText, { enabled = true } = {}) {
+export function ensureRemoteDebuggingInArgvText(rawText, { enabled = true, managedVsCode = false } = {}) {
+  const key = managedVsCode
+    ? `"remote-debugging-port" ${VSCODE_ARGV_MANAGED_COMMENT}`
+    : '"remote-debugging-port"';
   if (!enabled) {
     if (typeof rawText !== 'string' || !rawText.trim()) {
       return { changed: false, valid: true, text: String(rawText || '') };
@@ -624,8 +633,24 @@ export function ensureRemoteDebuggingInArgvText(rawText, { enabled = true } = {}
       return { changed: false, valid: false, reason: 'invalid_jsonc', text: rawText };
     }
     const existingVal = scanned.parsed['remote-debugging-port'];
-    const isManagedZero =
-      existingVal === 0 || (typeof existingVal === 'string' && existingVal.trim() === '0');
+    const propSpan = scanned.topProps.get('remote-debugging-port');
+    const keySuffix = propSpan ? rawText.slice(propSpan.keyEnd, propSpan.valStart) : '';
+    const numericComment = managedVsCode ? VSCODE_ARGV_NUMERIC_COMMENT_RE.exec(keySuffix) : null;
+    if (numericComment && existingVal === String(Number(numericComment[1]))) {
+      return {
+        changed: true,
+        valid: true,
+        text:
+          rawText.slice(0, propSpan.keyEnd) +
+          keySuffix.slice(numericComment[0].length) +
+          numericComment[1] +
+          rawText.slice(propSpan.valEnd),
+      };
+    }
+    const isManagedZero = managedVsCode
+      ? existingVal === '0' &&
+        keySuffix.trim().replace(/\s*:\s*$/, '') === VSCODE_ARGV_MANAGED_COMMENT
+      : existingVal === 0 || (typeof existingVal === 'string' && existingVal.trim() === '0');
     if (!isManagedZero) {
       return {
         changed: false,
@@ -639,7 +664,6 @@ export function ensureRemoteDebuggingInArgvText(rawText, { enabled = true } = {}
         text: rawText,
       };
     }
-    const propSpan = scanned.topProps.get('remote-debugging-port');
     if (!propSpan) {
       return { changed: false, valid: true, text: rawText };
     }
@@ -694,8 +718,8 @@ export function ensureRemoteDebuggingInArgvText(rawText, { enabled = true } = {}
   }
 
   if (typeof rawText !== 'string' || !rawText.trim()) {
-    // 新建文件使用纯 JSON（无注释），同时兼容 VS Code/IDE JSONC 解析器与 Electron 严格 JSON.parse()
-    const fresh = '{\n\t"remote-debugging-port": "0"\n}\n';
+    // Antigravity IDE 新建文件保持纯 JSON。VS Code 使用 JSONC 注释记录这个键的归属。
+    const fresh = `{\n\t${key}: "0"\n}\n`;
     return { changed: true, valid: true, portValue: '0', text: fresh };
   }
 
@@ -714,24 +738,27 @@ export function ensureRemoteDebuggingInArgvText(rawText, { enabled = true } = {}
       text: rawText,
     };
   }
+  const propSpan = scanned.topProps.get('remote-debugging-port');
+  const isValidNumericPort = typeof existingVal === 'number' &&
+    Number.isInteger(existingVal) && existingVal >= 0 && existingVal <= 65535;
+  if (managedVsCode && propSpan && !isValidNumericPort) {
+    return { changed: false, valid: true, text: rawText };
+  }
 
-  const desiredPortStr =
-    typeof existingVal === 'number' &&
-    Number.isInteger(existingVal) &&
-    existingVal >= 0 &&
-    existingVal <= 65535
-      ? String(existingVal)
-      : '0';
+  const desiredPortStr = isValidNumericPort ? String(existingVal) : '0';
 
   const eol = rawText.includes('\r\n') ? '\r\n' : '\n';
   const indentMatch = rawText.match(/^[ \t]+(?=")/m);
   const indent = indentMatch ? indentMatch[0] : '\t';
 
   let nextText = '';
-  const propSpan = scanned.topProps.get('remote-debugging-port');
   if (propSpan) {
+    const originalPort = rawText.slice(propSpan.valStart, propSpan.valEnd);
+    const marker = managedVsCode ? ' ' + VSCODE_ARGV_NUMERIC_PREFIX + originalPort + ' */' : '';
     nextText =
-      rawText.slice(0, propSpan.valStart) +
+      rawText.slice(0, propSpan.keyEnd) +
+      marker +
+      rawText.slice(propSpan.keyEnd, propSpan.valStart) +
       JSON.stringify(desiredPortStr) +
       rawText.slice(propSpan.valEnd);
   } else {
@@ -749,8 +776,8 @@ export function ensureRemoteDebuggingInArgvText(rawText, { enabled = true } = {}
     const hasNewlineBeforeClose =
       insertPos > 0 && (working[insertPos - 1] === '\n' || working[insertPos - 1] === '\r');
     const insertion = hasNewlineBeforeClose
-      ? `${indent}"remote-debugging-port": ${JSON.stringify(desiredPortStr)}${eol}`
-      : `${eol}${indent}"remote-debugging-port": ${JSON.stringify(desiredPortStr)}${eol}`;
+      ? `${indent}${key}: ${JSON.stringify(desiredPortStr)}${eol}`
+      : `${eol}${indent}${key}: ${JSON.stringify(desiredPortStr)}${eol}`;
     nextText = working.slice(0, insertPos) + insertion + working.slice(insertPos);
   }
 
@@ -769,7 +796,7 @@ export function ensureRemoteDebuggingInArgvText(rawText, { enabled = true } = {}
 
 function patchSingleHostArgvFile(
   argvPath,
-  { enabled = true, createDir = false, missingReason = 'dir_missing' } = {}
+  { enabled = true, createDir = false, missingReason = 'dir_missing', managedVsCode = false } = {}
 ) {
   try {
     const dirPath = dirname(argvPath);
@@ -783,7 +810,7 @@ function patchSingleHostArgvFile(
       return { checked: true, updated: false, alreadyConfigured: false, argvPath };
     }
     const rawText = existsSync(argvPath) ? readFileSync(argvPath, 'utf8') : '';
-    const patched = ensureRemoteDebuggingInArgvText(rawText, { enabled });
+    const patched = ensureRemoteDebuggingInArgvText(rawText, { enabled, managedVsCode });
     if (!patched.valid) {
       return { checked: true, updated: false, reason: patched.reason || 'invalid_jsonc', argvPath };
     }
@@ -837,7 +864,7 @@ export function ensureIdeRemoteDebuggingArgv({
 /**
  * 独立维护标准 VS Code / VS Code Insiders 的 `~/.vscode/argv.json` 与 `~/.vscode-insiders/argv.json`：
  * - 开启时仅为已安装 Antigravity 扩展 / 本机 `agy` CLI 插件 /（在允许 Remote-SSH 时）Remote-SSH 的目录补齐 `"remote-debugging-port": "0"`；
- * - 关闭（如用户关闭 `autoConfigureLaunch`）时安全剥离受管 `"0"` 端口，保留用户自定义端口与 JSONC 注释；
+ * - 关闭（如用户关闭 `autoConfigureLaunch`）时仅剥离带有归属标记的 `"0"` 端口；
  * - 与 Antigravity IDE / Desktop 状态分离，避免误触发桌面端重拉横幅。
  *
  * @param {{
@@ -873,6 +900,7 @@ export function ensureVsCodeRemoteDebuggingArgv({
       }
       const stripRes = patchSingleHostArgvFile(join(root, 'argv.json'), {
         enabled: false,
+        managedVsCode: true,
         createDir: false,
         missingReason: 'vscode_dir_missing',
       });
@@ -883,6 +911,7 @@ export function ensureVsCodeRemoteDebuggingArgv({
     }
     const res = patchSingleHostArgvFile(join(root, 'argv.json'), {
       enabled,
+      managedVsCode: true,
       createDir: false,
       missingReason: 'vscode_dir_missing',
     });
@@ -966,6 +995,7 @@ export function extractIdeExtensionCascadeId(rawUrl) {
 }
 
 const ALLOWED_IDE_CHAT_EXTENSION_ID_RE = /(?:antigravity|codeium|jetski|gemini)/i;
+const LOOPBACK_HUB_ORIGIN_RE = /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):(\d+)$/i;
 
 function hasStrongIdeChatSignal(rawUrl, lsAddr = '') {
   const url = String(rawUrl || '').trim();
@@ -1100,6 +1130,7 @@ export function associateIdeIframeRoutes(rawTargets, mainTargets, options = unde
 
     let matchedMainId = '';
     let ancestorRemoteAuthority = '';
+    let hasOfficialVsCodeAncestor = false;
     let isRejectedExtensionSubframe = false;
     let curId = String(t.parentId || '').trim();
     const visited = new Set();
@@ -1122,6 +1153,9 @@ export function associateIdeIframeRoutes(rawTargets, mainTargets, options = unde
         if (!ALLOWED_IDE_CHAT_EXTENSION_ID_RE.test(extId)) {
           isRejectedExtensionSubframe = true;
           break;
+        }
+        if (parentUrl.startsWith('vscode-webview://') && extId.toLowerCase() === 'google.google-antigravity') {
+          hasOfficialVsCodeAncestor = true;
         }
       }
       if (!ancestorRemoteAuthority && parentUrl) {
@@ -1174,6 +1208,7 @@ export function associateIdeIframeRoutes(rawTargets, mainTargets, options = unde
         origin,
         remoteKind,
         remoteAuthority: ancestorRemoteAuthority,
+        hasOfficialVsCodeAncestor,
         cascadeId: cascadeId || (fallbackUuidMatch ? fallbackUuidMatch[1] : ''),
         webSocketDebuggerUrl: wsUrl,
         isIdeChatFrame: true,
@@ -1492,7 +1527,7 @@ export function classifyWindowTargetEndpoint({
  * @param {number} [timeoutMs=5000]
  * @returns {string}
  */
-export function buildWindowRemoteRpcExpression(method, body = {}, timeoutMs = 5000) {
+export function buildWindowRemoteRpcExpression(method, body = {}, timeoutMs = 5000, expectedOrigin = '') {
   const safeTimeout = Math.max(1000, Math.min(30000, Number(timeoutMs) || 5000));
   return `(async () => {
     const methodName = ${JSON.stringify(String(method || ''))};
@@ -1503,6 +1538,10 @@ export function buildWindowRemoteRpcExpression(method, body = {}, timeoutMs = 50
     const origin = String(window.location?.origin || '').replace(/\\/+$/, '');
     if (!origin || !/^https?:\\/\\/(127\\.0\\.0\\.1|localhost|\\[::1\\]):\\d+$/i.test(origin)) {
       return { ok: false, status: 0, error: 'Non-loopback window origin' };
+    }
+    const expectedOrigin = ${JSON.stringify(expectedOrigin)};
+    if (expectedOrigin && origin !== expectedOrigin) {
+      return { ok: false, status: 0, error: 'Window hub origin changed' };
     }
     const csrfToken = String(
       window.__APP_CONFIG__?.csrfToken ||
@@ -3332,12 +3371,12 @@ export function createWindowBridgeController(options) {
     const probedByWsUrl = new Map();
     const desktopTargets = targets.filter((t) => !t.isIdeWorkbench && t.webSocketDebuggerUrl);
     const ideTargets = targets.filter((t) => t.isIdeWorkbench && t.webSocketDebuggerUrl);
-    const remoteIdeChatProbeTargets = [];
-    const seenRemoteIdeChatWs = new Set();
+    const ideChatProbeTargets = new Map();
+    const defaultHubPort = Number(LOOPBACK_HUB_ORIGIN_RE.exec(lsRuntimeEndpoint.baseUrl)?.[1]);
     for (const target of ideTargets) {
       const primaryChat = pickPrimaryIdeChatTarget(target);
       const chatWs = String(primaryChat?.webSocketDebuggerUrl || '').trim();
-      if (!chatWs || seenRemoteIdeChatWs.has(chatWs)) continue;
+      if (!chatWs) continue;
       const preliminaryCls = classifyWindowTargetEndpoint({
         target,
         probedInfo: null,
@@ -3346,11 +3385,16 @@ export function createWindowBridgeController(options) {
         enableRemoteSsh: remoteSshEnabled,
       });
       if (preliminaryCls.isRemote && preliminaryCls.isIdeRemoteSsh) {
-        seenRemoteIdeChatWs.add(chatWs);
-        remoteIdeChatProbeTargets.push({
-          webSocketDebuggerUrl: chatWs,
-          url: String(primaryChat?.url || primaryChat?.origin || ''),
-        });
+        ideChatProbeTargets.set(chatWs, primaryChat);
+      }
+      if (target.isVsCodeHost) {
+        for (const chat of target.ideChatTargets) {
+          const port = Number(LOOPBACK_HUB_ORIGIN_RE.exec(chat.origin)?.[1]);
+          if (chat.webSocketDebuggerUrl && port && port !== defaultHubPort &&
+              localHubInfo?.allPorts?.has(port)) {
+            ideChatProbeTargets.set(chat.webSocketDebuggerUrl, chat);
+          }
+        }
       }
     }
 
@@ -3417,7 +3461,7 @@ export function createWindowBridgeController(options) {
           if (cached?.info) probedByWsUrl.set(wsUrl, cached.info);
         }
       }),
-      ...remoteIdeChatProbeTargets.map(async (chatTarget) => {
+      ...Array.from(ideChatProbeTargets.values(), async (chatTarget) => {
         const wsUrl = String(chatTarget.webSocketDebuggerUrl || '');
         const cacheKey = `ide-chat::${wsUrl}::${chatTarget.url}`;
         const cached = targetClassifyCache.get(cacheKey);
@@ -3779,6 +3823,28 @@ export function createWindowBridgeController(options) {
           ct.endpointId = LOCAL_ENDPOINT_ID;
           ct.isRemoteEndpoint = false;
           ct.endpointLabel = '';
+          if (target.skipOverlayInjection || !ct.webSocketDebuggerUrl) continue;
+          const origin = ct.origin;
+          const hubPort = Number(LOOPBACK_HUB_ORIGIN_RE.exec(origin)?.[1]);
+          if (!hubPort || hubPort === defaultHubPort) continue;
+          const isKnownHub = Boolean(localHubInfo?.allPorts?.has(hubPort));
+          if (!isKnownHub && !ct.hasOfficialVsCodeAncestor) continue;
+
+          const probe = probedByWsUrl.get(ct.webSocketDebuggerUrl);
+          const csrfToken = isKnownHub && probe?.origin === origin
+            ? String(probe.csrfToken || probe.observedCsrfToken || '').trim()
+            : '';
+          // 不同本机 Hub 与 SSH 共用隔离缓存和只读 RPC 路径。没有本机守护记录时只走聊天同源 RPC。
+          const ep = registerRemoteEndpoint({
+            id: 'remote:vscode-local-' + origin.split(':')[0] + '-' + hubPort,
+            origin,
+            csrfToken,
+            wsUrl: ct.webSocketDebuggerUrl,
+            label: 'VS Code',
+            isLocalVsCode: true,
+          });
+          ct.endpointId = ep.id;
+          activeRemoteWsUrls.add(ct.webSocketDebuggerUrl);
         }
       } else {
         target.endpointId = LOCAL_ENDPOINT_ID;
@@ -4353,7 +4419,7 @@ export function createWindowBridgeController(options) {
           if (res && !res.error && !res.result?.exceptionDetails && val && typeof val === 'object') {
             const rawCid = typeof val.routeCascadeId === 'string' ? val.routeCascadeId.trim() : '';
             const cid = sanitizeRouteCascadeId(rawCid);
-            if (cid) return { resolved: true, routeId: cid };
+            if (cid) return { resolved: true, routeId: cid, chatWsUrl: probeUrls[0] };
             if (rawCid === '' && val.routeCascadeId === '') {
               return { resolved: true, routeId: '' };
             }
@@ -4372,25 +4438,25 @@ export function createWindowBridgeController(options) {
 
       return new Promise((resolve) => {
         const pickBest = () => {
-          let bestRouteId = '';
+          let best = null;
           let bestRank = 0;
           for (const item of results) {
             if (!item || !item.cid) continue;
             if (item.rank > bestRank) {
               bestRank = item.rank;
-              bestRouteId = item.cid;
+              best = item;
               if (bestRank === 3) break;
             }
           }
-          if (bestRouteId) {
-            return { resolved: true, routeId: bestRouteId };
+          if (best) {
+            return { resolved: true, routeId: best.cid, chatWsUrl: best.chatWsUrl };
           }
           return anyExplicitEmpty
             ? { resolved: true, routeId: '' }
             : { resolved: false, routeId: staticRouteId };
         };
 
-        const finishEarly = (routeId) => {
+        const finishEarly = (routeId, chatWsUrl) => {
           if (resolved) return;
           resolved = true;
           try {
@@ -4398,7 +4464,7 @@ export function createWindowBridgeController(options) {
           } catch {
             // 忽略中止异常
           }
-          resolve({ resolved: true, routeId });
+          resolve({ resolved: true, routeId, chatWsUrl });
         };
 
         probeUrls.forEach((chatWsUrl, idx) => {
@@ -4415,9 +4481,9 @@ export function createWindowBridgeController(options) {
                 const cid = sanitizeRouteCascadeId(rawCid);
                 if (cid) {
                   const rank = val.focused && val.visible ? 3 : val.visible ? 2 : 1;
-                  results[idx] = { cid, rank };
+                  results[idx] = { cid, rank, chatWsUrl };
                   if (rank === 3) {
-                    finishEarly(cid);
+                    finishEarly(cid, chatWsUrl);
                   }
                 } else if (rawCid === '' && val.routeCascadeId === '') {
                   anyExplicitEmpty = true;
@@ -4723,7 +4789,14 @@ export function createWindowBridgeController(options) {
         const routeState = target.isIdeWorkbench
           ? await resolveIdeWorkbenchRouteState(target)
           : { resolved: false, routeId: '' };
-        const syncedState = await syncSingleTarget(target, {
+        let overlayTarget = target;
+        if (target.isVsCodeHost && !target.isRemoteEndpoint) {
+          const chat = target.ideChatTargets?.find(
+            (ct) => routeState.chatWsUrl && ct.webSocketDebuggerUrl === routeState.chatWsUrl
+          ) || pickPrimaryIdeChatTarget(target);
+          if (chat?.endpointId) overlayTarget = { ...target, endpointId: chat.endpointId };
+        }
+        const syncedState = await syncSingleTarget(overlayTarget, {
           ideRouteOverride: routeState.routeId,
           ideRouteResolved: routeState.resolved,
           effectiveMountMode: targetMountMode,
@@ -4788,7 +4861,9 @@ export function createWindowBridgeController(options) {
     if (wsUrls.length === 0) {
       throw new Error(`No live CDP target for remote endpoint ${endpoint?.id || ''}`);
     }
-    const expr = buildWindowRemoteRpcExpression(method, body, timeoutMs);
+    const expr = buildWindowRemoteRpcExpression(
+      method, body, timeoutMs, endpoint.isLocalVsCode ? endpoint.origin : ''
+    );
     const evalTimeoutMs = Math.max(cdpTimeoutMs, (Number(timeoutMs) || 5000) + 1500);
     let lastError = null;
     for (const wsUrl of wsUrls) {

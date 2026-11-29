@@ -10,8 +10,43 @@ import {
   DEFAULT_HOT_SESSION_LRU_LIMIT,
   createTrajectoryCacheStore,
 } from '../backend/trajectory-cache-store.mjs';
+import { createTrajectorySqliteLedger, splitStepForStorage } from '../backend/trajectory-sqlite-ledger.mjs';
 
 const execFileAsync = promisify(execFile);
+
+test('shared ledger entry lists follow local replacements and peer writes', (t) => {
+  if (!process.getBuiltinModule?.('node:sqlite')?.DatabaseSync) {
+    t.skip('node:sqlite unavailable');
+    return;
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'agy-shared-ledger-entries-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const options = { sqliteFilePath: join(dir, 'trajectory_store.sqlite'), enableSqlite: true };
+  const cid = '11111111-1111-4111-8111-111111111111';
+  const store = createTrajectoryCacheStore(options);
+  const shared = { shared: true };
+  const initial = store.listCachedTrajectoryEntries(shared);
+  assert.equal(store.listCachedTrajectoryEntries(shared), initial);
+
+  store.setCachedTrajectory(cid, { title: 'Initial title', steps: [] });
+  assert.equal(store.flushTrajectoryCacheNow(), true);
+  const written = store.listCachedTrajectoryEntries(shared);
+  assert.notEqual(written, initial);
+  assert.equal(written[0][1].title, 'Initial title');
+  store.listCachedTrajectoryEntries().pop();
+  assert.equal(store.listCachedTrajectoryEntries(shared), written);
+
+  const peer = createTrajectoryCacheStore(options);
+  peer.setCachedTrajectory(cid, { title: 'Peer title', steps: [] });
+  assert.equal(peer.flushTrajectoryCacheNow(), true);
+  assert.equal(store.syncExternalChangesNow(), true);
+  const refreshed = store.listCachedTrajectoryEntries(shared);
+  assert.notEqual(refreshed, written);
+  assert.equal(refreshed[0][1].title, 'Peer title');
+
+  store.removeCachedTrajectory(cid);
+  assert.deepEqual(store.listCachedTrajectoryEntries(shared), []);
+});
 
 function loadJsonHelper(filePath, fallback = null) {
   try {
@@ -122,6 +157,104 @@ function encodeStepMeta({ createdSec, finishedSec, stepIndex, originCid, inputTo
     encodeFieldBytes(20, Buffer.concat([encodeFieldVarint(2, stepIndex), encodeFieldBytes(4, originCid)])),
   ]);
 }
+
+test('SQLite startup hydration preserves step ordering and conversation boundaries across pages', (t) => {
+  const sqliteMod = process.getBuiltinModule?.('node:sqlite');
+  if (!sqliteMod?.DatabaseSync) {
+    t.skip('node:sqlite DatabaseSync unavailable');
+    return;
+  }
+  const tmp = mkdtempSync(join(tmpdir(), 'agy-ledger-pages-'));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const sqliteFilePath = join(tmp, 'trajectory_store.sqlite');
+  createTrajectorySqliteLedger({ sqliteFilePath }).openAndHydrateInitial();
+
+  const expected = { a: [1, 3], b: Array.from({ length: 4097 }, (_, i) => i * 2), c: [0] };
+  const db = new sqliteMod.DatabaseSync(sqliteFilePath);
+  try {
+    db.exec('BEGIN');
+    const insertConversation = db.prepare(
+      "INSERT INTO conversations (cascade_id, lower_id, step_count, meta_json) VALUES (?, ?, ?, '{}')"
+    );
+    const insertStep = db.prepare('INSERT INTO steps (cascade_id, pos, accounting_json, detail_json) VALUES (?, ?, ?, ?)');
+    for (const [cid, positions] of Object.entries(expected).reverse()) {
+      insertConversation.run(cid, cid, positions.length);
+      for (let i = positions.length - 1; i >= 0; i -= 1) {
+        const stepIndex = positions[i];
+        const { accountingTuple } = splitStepForStorage({ stepIndex });
+        insertStep.run(cid, stepIndex, JSON.stringify(accountingTuple), JSON.stringify({ turnPrompt: `Prompt ${stepIndex}` }));
+      }
+    }
+    db.exec('COMMIT');
+  } finally {
+    db.close();
+  }
+
+  const ledger = createTrajectorySqliteLedger({ sqliteFilePath });
+  const { cacheObj } = ledger.openAndHydrateInitial();
+  for (const [cid, positions] of Object.entries(expected)) {
+    assert.deepEqual(cacheObj[cid].steps.map((step) => step.stepIndex), positions);
+    const hydrated = ledger.loadHydratedStepsForConversation(cid, cacheObj[cid]);
+    assert.deepEqual(hydrated.map((step) => step.stepIndex), positions);
+    assert.deepEqual(hydrated.map((step) => step.turnPrompt), positions.map((i) => `Prompt ${i}`));
+  }
+});
+
+test('failed RPC refresh keeps historical ledger details cold and available on demand', async (t) => {
+  if (!process.getBuiltinModule?.('node:sqlite')?.DatabaseSync) {
+    t.skip('node:sqlite DatabaseSync unavailable');
+    return;
+  }
+  const tmp = mkdtempSync(join(tmpdir(), 'agy-cold-refresh-'));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const historyCid = 'aaaaaaaa-1111-4111-8111-111111111111';
+  const activeCid = 'bbbbbbbb-2222-4222-8222-222222222222';
+  const ledger = createTrajectorySqliteLedger({ sqliteFilePath: join(tmp, 'trajectory_store.sqlite') });
+  ledger.openAndHydrateInitial();
+  ledger.flushDeltaBatch({
+    upserts: [historyCid, activeCid].map((cascadeId) => ({
+      cascadeId,
+      entry: { title: 'Saved session', subagentRefs: [], steps: [makeRichStep(1)] },
+    })),
+  });
+
+  const scannerUrl = new URL('../backend/local-scanner.mjs', import.meta.url).href;
+  const registryUrl = new URL('../backend/endpoint-registry.mjs', import.meta.url).href;
+  const script = `
+    import assert from 'node:assert/strict';
+    import { enumerateAndSyncConversations } from ${JSON.stringify(scannerUrl)};
+    import { getEndpointCacheStore } from ${JSON.stringify(registryUrl)};
+    const historyCid = ${JSON.stringify(historyCid)};
+    const activeCid = ${JSON.stringify(activeCid)};
+    const store = getEndpointCacheStore();
+    const attempted = new Set();
+    globalThis.fetch = async (_url, options) => {
+      attempted.add(JSON.parse(options.body).cascadeId);
+      throw new Error('isolated RPC failure');
+    };
+    assert.equal(store.isConversationCold(historyCid), true);
+    await enumerateAndSyncConversations({
+      summariesObj: Object.fromEntries([historyCid, activeCid].map((id) => [
+        id, { summary: 'Saved session', status: 'CASCADE_RUN_STATUS_IDLE', stepCount: 1 },
+      ])),
+      requestedConvId: activeCid,
+      forceRefresh: true,
+    });
+    assert.ok(attempted.has(historyCid));
+    assert.equal(store.isConversationCold(historyCid), true);
+    assert.equal(store.getHydratedTrajectory(historyCid).steps[0].turnPrompt, 'Prompt for step 1');
+  `;
+  await execFileAsync(process.execPath, ['--input-type=module', '-e', script], {
+    env: {
+      ...process.env,
+      USAGE_MONITOR_DATA_DIR: tmp,
+      ANTIGRAVITY_GEMINI_DIR: tmp,
+      ANTIGRAVITY_APP_DATA_DIR: '',
+      USAGE_MONITOR_APP_DATA_DIR: '',
+      ANTIGRAVITY_LS_ADDRESS: 'test.invalid',
+    },
+  });
+});
 
 test('SQLite ledger automatically migrates legacy trajectory_usage_cache.json to .sqlite, archives .bak, and preserves lossless details & anomalies', (t) => {
   const sqliteMod =

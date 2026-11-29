@@ -295,13 +295,7 @@ export function computePrecomputedStepFlags(steps) {
   };
 }
 
-/**
- * Splits a full normalized step object into a compact 21-slot accounting tuple and an optional detail object.
- *
- * @param {object} step
- * @returns {{ accountingTuple: any[], detailObj: Record<string, any> | null }}
- */
-export function splitStepForStorage(step) {
+function buildStepAccountingTuple(step) {
   const s = step && typeof step === 'object' ? step : {};
   let flags = 0;
   if (s.isCompactionStep) flags |= TSL_FLAG_COMPACTION;
@@ -312,7 +306,7 @@ export function splitStepForStorage(step) {
   if (s.hasToolCalls) flags |= TSL_FLAG_TOOL_CALLS;
   if (s.isReverted) flags |= TSL_FLAG_REVERTED;
 
-  const accountingTuple = [
+  return [
     s.stepIndex ?? null,
     Number(s.createdAtMs || 0),
     flags,
@@ -337,7 +331,17 @@ export function splitStepForStorage(step) {
     s.accountName ?? null,
     s.anomaly ?? null,
   ];
+}
 
+/**
+ * Splits a full normalized step object into a compact 21-slot accounting tuple and an optional detail object.
+ *
+ * @param {object} step
+ * @returns {{ accountingTuple: any[], detailObj: Record<string, any> | null }}
+ */
+export function splitStepForStorage(step) {
+  const s = step && typeof step === 'object' ? step : {};
+  const accountingTuple = buildStepAccountingTuple(s);
   let detailObj = null;
   for (const key of Object.keys(s)) {
     if (TSL_CORE_STEP_KEYS.has(key)) continue;
@@ -385,8 +389,7 @@ function tslQuarantineCorruptDbFiles(sqliteFilePath) {
 export function buildSlimStepFromAccounting(rawAccounting, internFn = (v) => v || '') {
   if (!Array.isArray(rawAccounting)) {
     if (isPlainObject(rawAccounting)) {
-      const { accountingTuple } = splitStepForStorage(rawAccounting);
-      return buildSlimStepFromAccounting(accountingTuple, internFn);
+      return buildSlimStepFromAccounting(buildStepAccountingTuple(rawAccounting), internFn);
     }
     return {};
   }
@@ -396,12 +399,10 @@ export function buildSlimStepFromAccounting(rawAccounting, internFn = (v) => v |
     stepIndex: t[0] ?? null,
     createdAtMs: Number(t[1] || 0),
     isCompactionStep: Boolean(flags & TSL_FLAG_COMPACTION),
-    ...(flags & TSL_FLAG_IMAGE_GEN ? { isImageGenStep: true } : {}),
     isComplete: Boolean(flags & TSL_FLAG_COMPLETE),
     speedSampleEligible: Boolean(flags & TSL_FLAG_SPEED_ELIGIBLE),
     hasVisibleText: Boolean(flags & TSL_FLAG_VISIBLE_TEXT),
     hasToolCalls: Boolean(flags & TSL_FLAG_TOOL_CALLS),
-    ...(flags & TSL_FLAG_REVERTED ? { isReverted: true } : {}),
     modelKey: internFn(t[3] || ''),
     responseModel: internFn(t[4] || ''),
     apiProvider: internFn(t[5] || ''),
@@ -419,6 +420,12 @@ export function buildSlimStepFromAccounting(rawAccounting, internFn = (v) => v |
     speedReason: t[17] ? internFn(t[17]) : null,
     measurementVersion: t[18] ?? null,
   };
+  if (flags & TSL_FLAG_IMAGE_GEN) {
+    slim.isImageGenStep = true;
+  }
+  if (flags & TSL_FLAG_REVERTED) {
+    slim.isReverted = true;
+  }
   if (t[19]) {
     slim.accountName = internFn(t[19]);
   }
@@ -460,8 +467,7 @@ export function mergeStepFromStorage(accountingOrSlim, detailObj, internFn) {
  * @returns {object}
  */
 export function dehydrateStepForColdMemory(step, internFn) {
-  const { accountingTuple } = splitStepForStorage(step);
-  return buildSlimStepFromAccounting(accountingTuple, internFn);
+  return buildSlimStepFromAccounting(buildStepAccountingTuple(step), internFn);
 }
 
 function tslSerializeEntryHeader(entry) {
@@ -800,19 +806,24 @@ export function createTrajectorySqliteLedger({
       const nextChunkStmt = db.prepare(
         `SELECT cascade_id, pos, accounting_json
          FROM steps
-         WHERE cascade_id > ? OR (cascade_id = ? AND pos > ?)
+         WHERE (cascade_id, pos) > (?, ?)
          ORDER BY cascade_id ASC, pos ASC
          LIMIT ?`
       );
+      const arrayRows = typeof firstChunkStmt.setReturnArrays === 'function';
+      if (arrayRows) {
+        firstChunkStmt.setReturnArrays(true);
+        nextChunkStmt.setReturnArrays(true);
+      }
       let chunk = firstChunkStmt.all(HYDRATE_STEP_CHUNK_SIZE);
       while (chunk.length > 0) {
         for (let i = 0; i < chunk.length; i += 1) {
           const sRow = chunk[i];
-          const target = cacheObj[sRow.cascade_id];
+          const target = cacheObj[arrayRows ? sRow[0] : sRow.cascade_id];
           if (!target) continue;
           let parsedAcc = null;
           try {
-            parsedAcc = JSON.parse(sRow.accounting_json);
+            parsedAcc = JSON.parse(arrayRows ? sRow[2] : sRow.accounting_json);
           } catch {
             continue;
           }
@@ -820,7 +831,11 @@ export function createTrajectorySqliteLedger({
         }
         if (chunk.length < HYDRATE_STEP_CHUNK_SIZE) break;
         const lastRow = chunk[chunk.length - 1];
-        chunk = nextChunkStmt.all(lastRow.cascade_id, lastRow.cascade_id, lastRow.pos, HYDRATE_STEP_CHUNK_SIZE);
+        chunk = nextChunkStmt.all(
+          arrayRows ? lastRow[0] : lastRow.cascade_id,
+          arrayRows ? lastRow[1] : lastRow.pos,
+          HYDRATE_STEP_CHUNK_SIZE
+        );
       }
     });
     lastSeenWalSig = computeSqliteWalSig(sqliteFilePath).sig;
@@ -828,7 +843,7 @@ export function createTrajectorySqliteLedger({
   }
 
   /**
-   * Synchronously hydrates full `detail_json` rows for a single cold conversation (`<1.5ms`).
+   * Synchronously hydrates full `detail_json` rows for a single cold conversation.
    *
    * @param {string} cascadeId
    * @param {object} currentEntry
@@ -840,44 +855,60 @@ export function createTrajectorySqliteLedger({
     if (slimSteps.length === 0) return [];
 
     return tslWithSqliteConnection(sqliteFilePath, { readOnly: true }, (db) => {
+      const pageSize = 256;
+      const paged = slimSteps.length > pageSize;
+      // Read every page from the same snapshot even if another process updates the ledger.
+      if (paged) db.exec('BEGIN');
       const lower = String(cascadeId).toLowerCase();
       const convRow = db
         .prepare('SELECT cascade_id FROM conversations WHERE lower_id = ?')
         .get(lower);
       const dbCid = convRow?.cascade_id || cascadeId;
-      const detailRows = db
-        .prepare(
-          'SELECT pos, accounting_json, detail_json FROM steps WHERE cascade_id = ? ORDER BY pos ASC'
-        )
-        .all(dbCid);
-      if (!detailRows || detailRows.length === 0) {
-        return slimSteps.map((s) => ({ ...s }));
-      }
-      const hydrated = new Array(detailRows.length);
-      const hydratedStepSigs = new Array(detailRows.length);
+      const first = db.prepare(
+        `SELECT pos, accounting_json, detail_json FROM steps WHERE cascade_id = ? ORDER BY pos ASC${paged ? ' LIMIT ?' : ''}`
+      );
+      const arrayRows = paged && typeof first.setReturnArrays === 'function';
+      if (arrayRows) first.setReturnArrays(true);
+      let detailRows = paged ? first.all(dbCid, pageSize) : first.all(dbCid);
+      const hydrated = [];
+      const hydratedStepSigs = [];
       let posAligned = true;
-      for (let i = 0; i < detailRows.length; i += 1) {
-        const r = detailRows[i];
-        if (Number(r.pos) !== i) {
-          posAligned = false;
-        }
-        let acc = null;
-        let det = null;
-        try {
-          acc = JSON.parse(r.accounting_json);
-        } catch {
-          acc = slimSteps[i] || {};
-        }
-        if (r.detail_json) {
+      let nextPage = null;
+      while (detailRows.length > 0) {
+        for (const row of detailRows) {
+          const pos = arrayRows ? row[0] : row.pos;
+          const accounting = arrayRows ? row[1] : row.accounting_json;
+          const detail = arrayRows ? row[2] : row.detail_json;
+          if (Number(pos) !== hydrated.length) posAligned = false;
+          let acc = null;
+          let det = null;
           try {
-            det = JSON.parse(r.detail_json);
+            acc = JSON.parse(accounting);
           } catch {
-            det = null;
+            acc = slimSteps[hydrated.length] || {};
           }
+          if (detail) {
+            try {
+              det = JSON.parse(detail);
+            } catch {
+              det = null;
+            }
+          }
+          hydratedStepSigs.push(tslHashStepStorageSig(accounting, detail));
+          hydrated.push(mergeStepFromStorage(acc, det, internString));
         }
-        hydratedStepSigs[i] = tslHashStepStorageSig(r.accounting_json, r.detail_json);
-        hydrated[i] = mergeStepFromStorage(acc, det, internString);
+        if (!paged || detailRows.length < pageSize) break;
+        const last = detailRows[detailRows.length - 1];
+        if (!nextPage) {
+          nextPage = db.prepare(
+            'SELECT pos, accounting_json, detail_json FROM steps WHERE cascade_id = ? AND pos > ? ORDER BY pos ASC LIMIT ?'
+          );
+          if (arrayRows) nextPage.setReturnArrays(true);
+        }
+        detailRows = nextPage.all(dbCid, arrayRows ? last[0] : last.pos, pageSize);
       }
+      if (paged) db.exec('COMMIT');
+      if (hydrated.length === 0) return slimSteps.map((s) => ({ ...s }));
       if (posAligned) {
         const prevDigest = persistedByLower.get(lower);
         if (prevDigest && prevDigest.cascadeId === dbCid && !prevDigest.stepSigs) {

@@ -28,6 +28,7 @@ const REGEX_PRECEDING_KEYWORDS = new Set([
 ]);
 
 const REGEX_AFTER_PAREN_KEYWORDS = new Set(['if', 'while', 'for', 'with']);
+const WHITESPACE_DELIMITERS = new Set(['(', ')', '[', ']', '{', ',', ';']);
 
 function isIdentStart(ch) {
   if (!ch) return false;
@@ -247,7 +248,12 @@ function recordExportedDeclarationIdent(source, declKeywordIdx, onExport) {
  * @param {(name: string, isClauseExport: boolean) => void} [onExport]
  * @returns {string}
  */
-export function stripModuleSyntax(source, onImport, onExport, { stripComments = false } = {}) {
+export function stripModuleSyntax(
+  source,
+  onImport,
+  onExport,
+  { stripComments = false, compactWhitespace = false } = {}
+) {
   const len = source.length;
   let out = '';
   let i = 0;
@@ -292,8 +298,30 @@ export function stripModuleSyntax(source, onImport, onExport, { stripComments = 
 
     // Whitespace
     if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') {
-      out += ch;
-      i += 1;
+      if (compactWhitespace) {
+        let end = i;
+        let hasLineTerminator = false;
+        while (end < len) {
+          const next = source[end];
+          if (next === '\r' || next === '\n') hasLineTerminator = true;
+          else if (next !== ' ' && next !== '\t') break;
+          end += 1;
+        }
+        // Keep line terminators for ASI and horizontal spaces that can separate tokens.
+        if (hasLineTerminator) {
+          out += '\n';
+        } else if (
+          !WHITESPACE_DELIMITERS.has(source[i - 1]) &&
+          !WHITESPACE_DELIMITERS.has(source[end]) &&
+          source[end] !== '}'
+        ) {
+          out += ' ';
+        }
+        i = end;
+      } else {
+        out += ch;
+        i += 1;
+      }
       continue;
     }
 
@@ -652,7 +680,7 @@ export function buildBundle(panelDir = PANEL_DIR) {
     'src/components/widgets/SafetyMonitorCard.js',
     'src/components/settings/structurePreviewMock.js',
     'src/components/settings/CollapsibleSection.js',
-    'src/components/settings/EditableSlotList.js',
+    'src/components/settings/CanvasSlotMenu.js',
     'src/components/settings/ThemeColorPicker.js',
     'src/components/settings/BridgeStatusNotice.js',
     'src/components/settings/SessionManagerCard.js',
@@ -709,7 +737,7 @@ export function buildBundle(panelDir = PANEL_DIR) {
           }
           moduleLocalExports.set(name, localName);
         },
-        { stripComments: true }
+        { stripComments: true, compactWhitespace: true }
       )
         .replace(/[ \t]+\n/g, '\n')
         .replace(/\n{3,}/g, '\n\n');

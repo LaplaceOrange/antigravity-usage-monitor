@@ -1,7 +1,7 @@
 /**
  * @fileoverview Standalone native-styled Safety Monitor panel for `ConsumptionView` (`SafetyMonitorCard.js`).
- * Reuses `.panel`, `.panel-header`, `SegmentedControl`, `.status-tag`, and `.cons-unified-matrix`
- * so it matches `ConsumptionView` identically in both Classic and Modern UI.
+ * Reuses `ConsumptionView`'s `.cons-unified-matrix` (3 KPI top row + 3 dot-coded breakdown bottom row)
+ * and bottom `.progress-track.cons-seg-bar` so it aligns pixel-for-pixel with sibling cards in both Classic and Modern UI.
  */
 
 import { defineComponent } from '../../core/component.js';
@@ -13,11 +13,23 @@ import {
   patchText,
 } from '../../core/domPatch.js';
 import { formatPctNumber, formatTokens } from '../../core/formatters.js';
+import { scaleBucketsExact } from '../../../shared/telemetry-display-rules.mjs';
 import { createSvgIcon } from '../../icons/SvgIcon.js';
 import { getEffectiveLocale, t } from '../../i18n/index.js';
-import { SegmentedControl } from '../ui/SegmentedControl.js';
 
 const FLASH_LITE_5H_CAP_REF = 4400;
+const DEFAULT_RETENTION_DAYS = 7;
+
+const RANGE_KEY_TO_I18N = Object.freeze({
+  cycle: 'cons.rangeCycle',
+  today: 'cons.rangeToday',
+  '24h': 'cons.range24h',
+  '7d': 'cons.range7d',
+  '14d': 'cons.range14d',
+  '30d': 'cons.range30d',
+  all: 'cons.rangeAll',
+  custom: 'cons.rangeCustom',
+});
 
 /**
  * 解析当前最高优先级的后台安全审查告警类型。
@@ -49,48 +61,101 @@ function getSafetyWindowCalls(win) {
   return Math.max(0, Number(win.flashLiteCalls) || 0) + Math.max(0, Number(win.heavyCalls) || 0);
 }
 
-function getSafetyWindowOptions() {
-  return [
-    { value: '5h', label: t('safety.win5h') },
-    { value: '24h', label: t('safety.win24h') },
-  ];
+/**
+ * 解析当前待展示的安全审查窗口对象：
+ * 优先使用与「消耗统计」时间范围严格对齐的 `safetyRange`，独立调用时平滑回退到 `window5h` / `window24h`。
+ */
+function resolveActiveSafetyWindow({ safetyMonitor, safetyRange, rangeKey }) {
+  if (safetyRange && typeof safetyRange === 'object') {
+    return { win: safetyRange, fallbackWinKey: '' };
+  }
+  if (!safetyMonitor || typeof safetyMonitor !== 'object') {
+    return { win: {}, fallbackWinKey: '' };
+  }
+  if (rangeKey === '24h' && safetyMonitor.window24h) {
+    return { win: safetyMonitor.window24h, fallbackWinKey: '24h' };
+  }
+  if (
+    (rangeKey === '7d' || rangeKey === '14d' || rangeKey === '30d' || rangeKey === 'all') &&
+    safetyMonitor.window7d
+  ) {
+    return { win: safetyMonitor.window7d, fallbackWinKey: '7d' };
+  }
+  const c5h = getSafetyWindowCalls(safetyMonitor.window5h);
+  const c24h = getSafetyWindowCalls(safetyMonitor.window24h);
+  if (c5h === 0 && c24h > 0) {
+    return { win: safetyMonitor.window24h || {}, fallbackWinKey: '24h' };
+  }
+  return { win: safetyMonitor.window5h || {}, fallbackWinKey: '5h' };
 }
 
-function buildSafetyCardSignature({ enabled, winKey, safetyMonitor }) {
+function resolveScopeBadgeText({
+  rangeKey,
+  rangeLabel,
+  dateSpan,
+  fallbackWinKey,
+  isRetentionCapped,
+  retentionDays,
+}) {
+  let base = '';
+  if (rangeKey === 'custom' && dateSpan) {
+    base = dateSpan;
+  } else if (rangeKey && RANGE_KEY_TO_I18N[rangeKey]) {
+    base = t(RANGE_KEY_TO_I18N[rangeKey]);
+  } else if (rangeLabel) {
+    base = String(rangeLabel);
+  } else if (dateSpan) {
+    base = String(dateSpan);
+  } else if (fallbackWinKey) {
+    base = fallbackWinKey;
+  }
+
+  if (isRetentionCapped) {
+    const capText = t('safety.scopeRetentionCap', { days: retentionDays });
+    return base ? `${base} · ${capText}` : capText;
+  }
+  return base;
+}
+
+function buildSafetyCardSignature({
+  enabled,
+  safetyMonitor,
+  safetyRange,
+  rangeKey,
+  rangeLabel,
+  dateSpan,
+}) {
   const locale = getEffectiveLocale();
   if (!enabled) return `${locale}|off`;
-  if (!safetyMonitor || typeof safetyMonitor !== 'object') return `${locale}|on|empty|${winKey}`;
-  const w5 = safetyMonitor.window5h || {};
-  const w24 = safetyMonitor.window24h || {};
-  const al = safetyMonitor.alerts || {};
+  const { win, fallbackWinKey } = resolveActiveSafetyWindow({
+    safetyMonitor,
+    safetyRange,
+    rangeKey,
+  });
+  const w5 = safetyMonitor?.window5h || {};
+  const al = safetyMonitor?.alerts || {};
   return [
     locale,
     'on',
-    winKey,
-    w5.totalStreamGen || 0,
-    w5.hiddenStreamGen || 0,
+    rangeKey || '',
+    rangeLabel || '',
+    dateSpan || '',
+    fallbackWinKey,
+    win.rangeKey || '',
+    win.isRetentionCapped ? 1 : 0,
+    win.retentionDays || safetyMonitor?.retentionDays || DEFAULT_RETENTION_DAYS,
+    win.totalStreamGen || 0,
+    win.hiddenStreamGen || 0,
+    win.flashLiteCalls || 0,
+    win.heavyCalls || 0,
+    win.blockedMs || 0,
+    win.rateLimit429Count || 0,
+    win.fallbackCount || 0,
+    win.estInputTokensLower || 0,
+    win.estInputTokensUpper || 0,
     w5.flashLiteCalls || 0,
-    w5.heavyCalls || 0,
-    w5.heavyTriggered || 0,
-    w5.heavyTrajChars || 0,
-    w5.flashLiteTrajChars || 0,
-    w5.blockedMs || 0,
     w5.rateLimit429Count || 0,
     w5.fallbackCount || 0,
-    w5.estInputTokensLower || 0,
-    w5.estInputTokensUpper || 0,
-    w24.totalStreamGen || 0,
-    w24.hiddenStreamGen || 0,
-    w24.flashLiteCalls || 0,
-    w24.heavyCalls || 0,
-    w24.heavyTriggered || 0,
-    w24.heavyTrajChars || 0,
-    w24.flashLiteTrajChars || 0,
-    w24.blockedMs || 0,
-    w24.rateLimit429Count || 0,
-    w24.fallbackCount || 0,
-    w24.estInputTokensLower || 0,
-    w24.estInputTokensUpper || 0,
     al.has429Fallback ? 1 : 0,
     al.hasHeavyBurst ? 1 : 0,
     al.nearFlashLiteLimit ? 1 : 0,
@@ -100,274 +165,414 @@ function buildSafetyCardSignature({ enabled, winKey, safetyMonitor }) {
 export const SafetyMonitorCard = defineComponent({
   name: 'SafetyMonitorCard',
   setup({ onCleanup }) {
-    let userPickedWin = '';
-    let latestState = { enabled: false, safetyMonitor: null };
+    let latestState = {
+      enabled: false,
+      safetyMonitor: null,
+      safetyRange: null,
+      rangeKey: '',
+      rangeLabel: '',
+      dateSpan: '',
+    };
     let lastSig = '';
 
+    // 1. Header: title + interactive help popover + semantic alert tag + followed range scope
     const titleEl = h('span', { text: t('safety.cardTitle') });
-    const alertTagEl = h('span', { className: 'status-tag', hidden: true });
-    alertTagEl.hidden = true;
-
-    const winSwitch = SegmentedControl({
-      ariaLabel: t('safety.cardTitle'),
-      modelValue: '5h',
-      options: getSafetyWindowOptions(),
-      onUpdateModelValue: (nextWin) => {
-        const clean = nextWin === '24h' ? '24h' : '5h';
-        if (userPickedWin === clean) return;
-        userPickedWin = clean;
-        render();
+    const helpPopMainEl = h('p', { className: 'safety-help-pop-text' });
+    const helpPopCapEl = h('p', { className: 'safety-help-pop-meta text-mono' });
+    const helpPopStatusEl = h('p', { className: 'safety-help-pop-meta text-mono' });
+    const helpPopRetentionEl = h('p', { className: 'safety-help-pop-meta', hidden: true });
+    helpPopRetentionEl.hidden = true;
+    const helpPopoverEl = h(
+      'div',
+      {
+        className: 'safety-help-popover',
+        role: 'tooltip',
+        hidden: true,
       },
+      [helpPopMainEl, helpPopCapEl, helpPopStatusEl, helpPopRetentionEl]
+    );
+    helpPopoverEl.hidden = true;
+
+    let helpPopOpen = false;
+    let helpPopCloseTimer = null;
+
+    const cancelHelpPopClose = () => {
+      if (helpPopCloseTimer) {
+        clearTimeout(helpPopCloseTimer);
+        helpPopCloseTimer = null;
+      }
+    };
+
+    const setHelpPopOpen = (open) => {
+      const next = Boolean(open);
+      helpPopOpen = next;
+      helpPopoverEl.hidden = !next;
+      patchAttr(helpPopoverEl, 'hidden', !next);
+      patchAttr(helpBtnEl, 'aria-expanded', next ? 'true' : 'false');
+      patchClasses(helpBtnEl, { 'is-open': next });
+    };
+
+    const openHelpPop = () => {
+      cancelHelpPopClose();
+      if (!helpPopOpen) setHelpPopOpen(true);
+    };
+
+    const scheduleHelpPopClose = () => {
+      cancelHelpPopClose();
+      helpPopCloseTimer = setTimeout(() => {
+        helpPopCloseTimer = null;
+        setHelpPopOpen(false);
+      }, 130);
+    };
+
+    const helpBtnEl = h(
+      'button',
+      {
+        type: 'button',
+        className: 'safety-help-btn',
+        'aria-label': t('safety.disclaimer'),
+        'aria-haspopup': 'true',
+        'aria-expanded': 'false',
+        onMouseenter: openHelpPop,
+        onMouseleave: scheduleHelpPopClose,
+        onFocus: openHelpPop,
+        onBlur: scheduleHelpPopClose,
+        onClick: (ev) => {
+          ev?.stopPropagation?.();
+          cancelHelpPopClose();
+          setHelpPopOpen(!helpPopOpen);
+        },
+        onKeydown: (ev) => {
+          if (ev?.key === 'Escape' && helpPopOpen) {
+            ev.stopPropagation?.();
+            cancelHelpPopClose();
+            setHelpPopOpen(false);
+          }
+        },
+      },
+      [createSvgIcon('help-circle', { size: 13 })]
+    );
+
+    helpPopoverEl.addEventListener?.('mouseenter', openHelpPop);
+    helpPopoverEl.addEventListener?.('mouseleave', scheduleHelpPopClose);
+
+    const handleDocPointerDown = (ev) => {
+      if (!helpPopOpen) return;
+      const target = ev?.target;
+      if (target && (helpBtnEl.contains?.(target) || helpPopoverEl.contains?.(target))) {
+        return;
+      }
+      cancelHelpPopClose();
+      setHelpPopOpen(false);
+    };
+    const handleDocKeydown = (ev) => {
+      if (ev?.key === 'Escape' && helpPopOpen) {
+        cancelHelpPopClose();
+        setHelpPopOpen(false);
+      }
+    };
+    if (typeof document !== 'undefined') {
+      document.addEventListener?.('pointerdown', handleDocPointerDown, true);
+      document.addEventListener?.('keydown', handleDocKeydown);
+    }
+    onCleanup?.(() => {
+      cancelHelpPopClose();
+      helpPopoverEl.removeEventListener?.('mouseenter', openHelpPop);
+      helpPopoverEl.removeEventListener?.('mouseleave', scheduleHelpPopClose);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener?.('pointerdown', handleDocPointerDown, true);
+        document.removeEventListener?.('keydown', handleDocKeydown);
+      }
     });
 
-    // Top 3 hero columns (matching ConsumptionView overview matrix)
-    const hiddenLabelEl = h('span', { className: 'text-muted', style: 'font-size: var(--fs-md);' });
-    const hiddenHeroEl = h('strong', { className: 'cons-hero-num text-mono', text: '0%' });
-    const hiddenSubEl = h('span', { className: 'text-muted text-mono', style: 'font-size: var(--fs-md);' });
+    const alertTagEl = h('span', { className: 'status-tag', hidden: true });
+    alertTagEl.hidden = true;
+    const scopeBadgeEl = h('span', { className: 'safety-scope-badge text-mono' });
 
-    const callsLabelEl = h('span', { className: 'text-muted', style: 'font-size: var(--fs-md);' });
-    const callsHeroEl = h('strong', { className: 'cons-hero-cost text-mono', text: '0 / 0' });
-    const callsSubEl = h('span', { className: 'text-muted text-mono', style: 'font-size: var(--fs-md);' });
+    // 2. Native ConsumptionView 3+3 metric matrix (uniform typography, zero duplication, zero nested boxes)
+    const shareLabelEl = h('span', { className: 'text-muted', style: 'font-size: var(--fs-md);' });
+    const sharePctEl = h('strong', { className: 'cons-hero-num text-mono', text: '0%' });
+    const shareCallsEl = h('span', { className: 'text-muted text-mono', style: 'font-size: var(--fs-md);' });
 
     const estLabelEl = h('span', { className: 'text-muted', style: 'font-size: var(--fs-md);' });
-    const estHeroEl = h('strong', { className: 'cons-hero-cache text-mono', text: '--' });
-    const estSubEl = h('span', { className: 'text-muted text-mono', style: 'font-size: var(--fs-md);' });
+    const estValEl = h('strong', { className: 'cons-hero-num text-mono', text: '--' });
 
-    // Bottom 3 detail columns (matching `.cons-matrix-bottom`)
-    const flLabelEl = h('span', { className: 'cons-sub-label' });
-    const flValEl = h('span', { className: 'cons-mid-num text-mono', text: '0' });
-    const flMetaEl = h('span', { className: 'text-muted text-mono', style: 'font-size: var(--fs-sm);' });
+    const blockedLabelEl = h('span', { className: 'text-muted', style: 'font-size: var(--fs-md);' });
+    const blockedValEl = h('strong', { className: 'cons-hero-num text-mono', text: '0s' });
 
-    const heavyLabelEl = h('span', { className: 'cons-sub-label' });
-    const heavyValEl = h('span', { className: 'cons-mid-num text-mono', text: '0' });
-    const heavyMetaEl = h('span', { className: 'text-muted text-mono', style: 'font-size: var(--fs-sm);' });
+    const normalLabelEl = h('span');
+    const normalValEl = h('strong', { className: 'cons-hero-num text-mono', text: '0' });
+    const normalPctEl = h('span', { className: 'text-muted text-mono', style: 'font-size: var(--fs-md);' });
 
-    const rate429DotEl = h('span', { className: 'dot-swatch safety-dot-muted' });
-    const rate429LabelEl = h('span', { className: 'cons-sub-label' });
-    const rate429ValEl = h('span', { className: 'cons-mid-num text-mono', text: '0 / 0' });
-    const rate429MetaEl = h('span', { className: 'text-muted text-mono', style: 'font-size: var(--fs-sm);' });
+    const flashLabelEl = h('span');
+    const flashValEl = h('strong', { className: 'cons-hero-num text-mono', text: '0' });
+    const flashPctEl = h('span', { className: 'text-muted text-mono', style: 'font-size: var(--fs-md);' });
 
-    // Sleek 3-segment composition bar
-    const segVisibleEl = h('div', { className: 'safety-share-seg is-visible' });
-    const segFlashEl = h('div', { className: 'safety-share-seg is-flash' });
-    const segHeavyEl = h('div', { className: 'safety-share-seg is-heavy' });
-    const shareBarEl = h('div', { className: 'safety-share-bar', hidden: true }, [
-      segVisibleEl,
-      segFlashEl,
-      segHeavyEl,
-    ]);
-    shareBarEl.hidden = true;
+    const heavyLabelEl = h('span');
+    const heavyValEl = h('strong', { className: 'cons-hero-num text-mono', text: '0' });
+    const heavyPctEl = h('span', { className: 'text-muted text-mono', style: 'font-size: var(--fs-md);' });
 
-    const adviceTextEl = h('span', { className: 'safety-advice-text' });
-    const adviceEl = h('div', { className: 'safety-monitor-advice', hidden: true }, [
-      createSvgIcon('warning', { size: 12, className: 'safety-advice-icon' }),
-      adviceTextEl,
-    ]);
-    adviceEl.hidden = true;
-
-    const noteEl = h('div', { className: 'safety-monitor-note' });
-
-    const matrixEl = h('div', { className: 'cons-box cons-unified-matrix safety-monitor-matrix' }, [
+    const matrixEl = h('div', { className: 'cons-box cons-unified-matrix' }, [
       h('div', { className: 'cons-split-3' }, [
         h('div', { className: 'cons-col' }, [
-          hiddenLabelEl,
-          h('div', { className: 'cons-baseline' }, [hiddenHeroEl, hiddenSubEl]),
-        ]),
-        h('div', { className: 'cons-col is-bordered-col' }, [
-          callsLabelEl,
-          h('div', { className: 'cons-baseline' }, [callsHeroEl, callsSubEl]),
+          shareLabelEl,
+          h('div', { className: 'cons-baseline' }, [sharePctEl, shareCallsEl]),
         ]),
         h('div', { className: 'cons-col is-bordered-col' }, [
           estLabelEl,
-          h('div', { className: 'cons-baseline' }, [estHeroEl, estSubEl]),
+          h('div', { className: 'cons-baseline' }, [estValEl]),
+        ]),
+        h('div', { className: 'cons-col is-bordered-col' }, [
+          blockedLabelEl,
+          h('div', { className: 'cons-baseline' }, [blockedValEl]),
         ]),
       ]),
       h('div', { className: 'cons-split-3 cons-matrix-bottom' }, [
         h('div', { className: 'cons-col' }, [
-          h('div', { className: 'cons-sub-head' }, [
-            h('span', { className: 'safety-sub-title' }, [
-              h('span', { className: 'dot-swatch seg-cached' }),
-              flLabelEl,
-            ]),
+          h('span', { className: 'legend-left text-muted', style: 'font-size: var(--fs-md);' }, [
+            h('span', { className: 'dot-swatch safety-dot-normal' }),
+            normalLabelEl,
           ]),
-          h('div', { className: 'cons-baseline' }, [flValEl, flMetaEl]),
+          h('div', { className: 'cons-baseline' }, [normalValEl, normalPctEl]),
         ]),
         h('div', { className: 'cons-col is-bordered-col' }, [
-          h('div', { className: 'cons-sub-head' }, [
-            h('span', { className: 'safety-sub-title' }, [
-              h('span', { className: 'dot-swatch seg-input' }),
-              heavyLabelEl,
-            ]),
+          h('span', { className: 'legend-left text-muted', style: 'font-size: var(--fs-md);' }, [
+            h('span', { className: 'dot-swatch safety-dot-precheck' }),
+            flashLabelEl,
           ]),
-          h('div', { className: 'cons-baseline' }, [heavyValEl, heavyMetaEl]),
+          h('div', { className: 'cons-baseline' }, [flashValEl, flashPctEl]),
         ]),
         h('div', { className: 'cons-col is-bordered-col' }, [
-          h('div', { className: 'cons-sub-head' }, [
-            h('span', { className: 'safety-sub-title' }, [rate429DotEl, rate429LabelEl]),
+          h('span', { className: 'legend-left text-muted', style: 'font-size: var(--fs-md);' }, [
+            h('span', { className: 'dot-swatch safety-dot-heavy' }),
+            heavyLabelEl,
           ]),
-          h('div', { className: 'cons-baseline' }, [rate429ValEl, rate429MetaEl]),
+          h('div', { className: 'cons-baseline' }, [heavyValEl, heavyPctEl]),
         ]),
       ]),
     ]);
+
+    // 3. Bottom anchor bar (matching FourSegmentBar in overviewPanel)
+    const segVisibleEl = h('div', { className: 'progress-seg safety-seg-normal' });
+    const segFlashEl = h('div', { className: 'progress-seg safety-seg-precheck' });
+    const segHeavyEl = h('div', { className: 'progress-seg safety-seg-heavy' });
+    const shareBarEl = h(
+      'div',
+      { className: 'progress-track cons-seg-bar', hidden: true },
+      [segVisibleEl, segFlashEl, segHeavyEl]
+    );
+    shareBarEl.hidden = true;
+
+    const emptyEl = h('div', { className: 'safety-empty-state', hidden: true });
+    emptyEl.hidden = true;
 
     const rootEl = h('section', { className: 'panel safety-monitor-panel', hidden: true }, [
       h('div', { className: 'panel-header safety-monitor-head' }, [
-        h('span', { className: 'panel-title' }, [
-          createSvgIcon('shield', { size: 13 }),
+        h('span', { className: 'panel-title safety-monitor-title' }, [
           titleEl,
+          helpBtnEl,
           alertTagEl,
         ]),
-        winSwitch.el,
+        scopeBadgeEl,
       ]),
+      helpPopoverEl,
       matrixEl,
       shareBarEl,
-      adviceEl,
-      noteEl,
+      emptyEl,
     ]);
     rootEl.hidden = true;
 
-    function resolveActiveWindowKey(sm) {
-      if (userPickedWin === '5h' || userPickedWin === '24h') return userPickedWin;
-      const c5h = getSafetyWindowCalls(sm?.window5h);
-      const c24h = getSafetyWindowCalls(sm?.window24h);
-      if (c5h === 0 && c24h > 0) return '24h';
-      return '5h';
-    }
-
     function render() {
-      const { enabled, safetyMonitor } = latestState;
-      const winKey = resolveActiveWindowKey(safetyMonitor);
-      const sig = buildSafetyCardSignature({ enabled, winKey, safetyMonitor });
+      const { enabled, safetyMonitor, safetyRange, rangeKey, rangeLabel, dateSpan } = latestState;
+      const sig = buildSafetyCardSignature({
+        enabled,
+        safetyMonitor,
+        safetyRange,
+        rangeKey,
+        rangeLabel,
+        dateSpan,
+      });
       if (sig === lastSig) return;
       lastSig = sig;
 
       const shouldShow = enabled === true;
       rootEl.hidden = !shouldShow;
       patchAttr(rootEl, 'hidden', !shouldShow);
-      if (!shouldShow) return;
+      if (!shouldShow) {
+        if (helpPopOpen) setHelpPopOpen(false);
+        return;
+      }
 
+      const { win: activeWin, fallbackWinKey } = resolveActiveSafetyWindow({
+        safetyMonitor,
+        safetyRange,
+        rangeKey,
+      });
       const alertKind = resolveSafetyMonitorAlert(safetyMonitor?.alerts);
-      const activeWin =
-        winKey === '24h' ? safetyMonitor?.window24h || {} : safetyMonitor?.window5h || {};
+      const retentionDays = Math.max(
+        1,
+        Number(activeWin.retentionDays || safetyMonitor?.retentionDays) || DEFAULT_RETENTION_DAYS
+      );
+      const isRetentionCapped = Boolean(activeWin.isRetentionCapped);
 
       patchText(titleEl, t('safety.cardTitle'));
-      winSwitch.setProps({
-        ariaLabel: t('safety.cardTitle'),
-        modelValue: winKey,
-        options: getSafetyWindowOptions(),
-      });
+      const disclaimerText = t('safety.disclaimer');
+      patchAttr(helpBtnEl, 'aria-label', disclaimerText);
+      patchText(helpPopMainEl, disclaimerText);
 
-      const badgeText =
-        alertKind === 'fallback429'
-          ? t('safety.alert429Badge')
-          : alertKind === 'heavyBurst'
-            ? t('safety.alertBurstBadge')
-            : alertKind === 'nearLimit'
-              ? t('safety.alertLimitBadge')
-              : '';
-      alertTagEl.hidden = !badgeText;
-      patchAttr(alertTagEl, 'hidden', !badgeText);
-      patchText(alertTagEl, badgeText);
-      patchClasses(alertTagEl, {
-        'state-danger': alertKind === 'fallback429',
-        'state-warn': alertKind === 'heavyBurst' || alertKind === 'nearLimit',
+      const scopeText = resolveScopeBadgeText({
+        rangeKey: rangeKey || activeWin.rangeKey || '',
+        rangeLabel,
+        dateSpan,
+        fallbackWinKey,
+        isRetentionCapped,
+        retentionDays,
       });
+      patchText(scopeBadgeEl, scopeText);
 
       const flCalls = Math.max(0, Number(activeWin.flashLiteCalls) || 0);
       const heavyCalls = Math.max(0, Number(activeWin.heavyCalls) || 0);
       const totalStream = Math.max(0, Number(activeWin.totalStreamGen) || 0);
       const hiddenStream = Math.max(0, Number(activeWin.hiddenStreamGen) || 0);
-      const hiddenPctNum = totalStream > 0 ? (hiddenStream / totalStream) * 100 : 0;
-      const hiddenPctStr = totalStream > 0 ? `${formatPctNumber(hiddenPctNum)}%` : '0%';
-      const falseAlarmPct =
-        heavyCalls > 0
-          ? formatPctNumber(
-              ((heavyCalls - Math.max(0, Number(activeWin.heavyTriggered) || 0)) / heavyCalls) * 100
-            )
-          : '';
-      const totalChars =
-        Math.max(0, Number(activeWin.heavyTrajChars) || 0) +
-        Math.max(0, Number(activeWin.flashLiteTrajChars) || 0);
+      const totalMonitorCalls = flCalls + heavyCalls;
+      const effHidden = hiddenStream > 0 ? hiddenStream : totalMonitorCalls;
+      const effTotal = Math.max(totalStream, effHidden, totalMonitorCalls);
+      const normalCalls = Math.max(0, effTotal - totalMonitorCalls);
+      const hiddenPctNum = effTotal > 0 ? (effHidden / effTotal) * 100 : 0;
+
       const lowTok = Math.max(0, Number(activeWin.estInputTokensLower) || 0);
       const highTok = Math.max(0, Number(activeWin.estInputTokensUpper) || 0);
       const r429 = Math.max(0, Number(activeWin.rateLimit429Count) || 0);
       const fb = Math.max(0, Number(activeWin.fallbackCount) || 0);
       const blockedStr = formatSafetyBlockedDuration(activeWin.blockedMs);
+      const fl5h = Math.max(0, Number(safetyMonitor?.window5h?.flashLiteCalls) || 0);
+      const hasLive429 =
+        r429 > 0 || Math.max(0, Number(safetyMonitor?.window5h?.rateLimit429Count) || 0) > 0;
 
-      patchText(hiddenLabelEl, t('safety.metricHiddenRatio'));
-      patchText(hiddenHeroEl, hiddenPctStr);
       patchText(
-        hiddenSubEl,
-        totalStream > 0 ? `${hiddenStream} / ${totalStream}` : `${hiddenStream}`
+        helpPopCapEl,
+        t('safety.legendPrecheckTip', {
+          used: fl5h || flCalls,
+          cap: FLASH_LITE_5H_CAP_REF.toLocaleString('en-US'),
+        })
       );
+      patchText(helpPopStatusEl, t('safety.helpStatusMeta', { r429, fb }));
+      helpPopRetentionEl.hidden = !isRetentionCapped;
+      patchAttr(helpPopRetentionEl, 'hidden', !isRetentionCapped);
+      if (isRetentionCapped) {
+        patchText(helpPopRetentionEl, t('safety.scopeRetentionCapTip', { days: retentionDays }));
+      }
 
-      patchText(callsLabelEl, t('safety.metricCallsSplit'));
-      patchText(callsHeroEl, `${flCalls} / ${heavyCalls}`);
+      // Header tag fires only on genuine 429 throttling, heavy bursts, or 5h cap warnings
+      const isTrue429Alert = alertKind === 'fallback429' && hasLive429;
+      const badgeText = isTrue429Alert
+        ? t('safety.alert429Badge')
+        : alertKind === 'heavyBurst'
+          ? t('safety.alertBurstBadge')
+          : alertKind === 'nearLimit'
+            ? t('safety.alertLimitBadge')
+            : '';
+      alertTagEl.hidden = !badgeText;
+      patchAttr(alertTagEl, 'hidden', !badgeText);
+      patchText(alertTagEl, badgeText);
+      patchClasses(alertTagEl, {
+        'state-danger': isTrue429Alert,
+        'state-warn': alertKind === 'heavyBurst' || alertKind === 'nearLimit',
+      });
+
+      const hasAnyActivity = totalMonitorCalls > 0 || r429 > 0 || fb > 0;
+      patchClasses(rootEl, { 'is-empty': !hasAnyActivity });
+      matrixEl.hidden = !hasAnyActivity;
+      patchAttr(matrixEl, 'hidden', !hasAnyActivity);
+      emptyEl.hidden = hasAnyActivity;
+      patchAttr(emptyEl, 'hidden', hasAnyActivity);
+
+      if (!hasAnyActivity) {
+        shareBarEl.hidden = true;
+        patchAttr(shareBarEl, 'hidden', true);
+        patchText(
+          emptyEl,
+          isRetentionCapped
+            ? t('safety.emptyWindowCapped', { days: retentionDays })
+            : t('safety.emptyWindow')
+        );
+        return;
+      }
+
+      // Row 1: 3 summary KPIs
+      patchText(shareLabelEl, t('safety.metricShareTitle'));
       patchText(
-        callsSubEl,
-        heavyCalls > 0 ? t('safety.falseAlarmSuffix', { pct: falseAlarmPct }) : winKey
+        sharePctEl,
+        totalStream > 0 ? `${formatPctNumber(hiddenPctNum)}%` : `${effHidden}`
       );
+      patchText(shareCallsEl, totalStream > 0 ? t('cons.callsCount', { calls: effHidden }) : '');
 
       patchText(estLabelEl, t('safety.metricEstTokens'));
-      patchText(estHeroEl, highTok > 0 ? `~${formatTokens(lowTok)}–${formatTokens(highTok)}` : '--');
       patchText(
-        estSubEl,
-        totalChars > 0 ? `${formatTokens(totalChars)} ${t('safety.charsUnit')}` : ''
+        estValEl,
+        highTok > 0 ? `~${formatTokens(lowTok)}–${formatTokens(highTok)}` : '--'
       );
 
-      patchText(flLabelEl, t('safety.metricFlashLite'));
-      patchText(flValEl, String(flCalls));
-      patchText(flMetaEl, winKey === '5h' ? `/ ${FLASH_LITE_5H_CAP_REF}` : '');
+      patchText(blockedLabelEl, t('safety.metricBlocked'));
+      patchText(blockedValEl, blockedStr);
 
-      patchText(heavyLabelEl, t('safety.metricHeavy'));
+      // Row 2: 3 mutually-exclusive request buckets matching bottom bar 1-to-1
+      let normalPct = 0;
+      let flashPct = 0;
+      let heavyPct = 0;
+      if (effTotal > 0) {
+        const scaled = scaleBucketsExact(
+          { normal: normalCalls, flash: flCalls, heavy: heavyCalls },
+          ['normal', 'flash', 'heavy'],
+          1000
+        );
+        normalPct = +(scaled.normal / 10).toFixed(1);
+        flashPct = +(scaled.flash / 10).toFixed(1);
+        heavyPct = +(scaled.heavy / 10).toFixed(1);
+      }
+
+      patchText(normalLabelEl, t('safety.legendNormal'));
+      patchText(normalValEl, String(normalCalls));
+      patchText(normalPctEl, effTotal > 0 ? `${normalPct}%` : '');
+
+      patchText(flashLabelEl, t('safety.legendPrecheck'));
+      patchText(flashValEl, String(flCalls));
+      patchText(flashPctEl, effTotal > 0 ? `${flashPct}%` : '');
+
+      patchText(heavyLabelEl, t('safety.legendHeavy'));
       patchText(heavyValEl, String(heavyCalls));
-      patchText(heavyMetaEl, blockedStr !== '0s' ? `· ${blockedStr}` : '');
+      patchText(heavyPctEl, effTotal > 0 ? `${heavyPct}%` : '');
 
-      const hasRateAlert = r429 > 0 || fb > 0;
-      patchClasses(rate429DotEl, {
-        'safety-dot-danger': hasRateAlert,
-        'safety-dot-muted': !hasRateAlert,
-      });
-      patchText(rate429LabelEl, t('safety.metric429Fallback'));
-      patchText(rate429ValEl, `${r429} / ${fb}`);
-      patchClasses(rate429ValEl, { 'is-alert': hasRateAlert });
-      patchText(rate429MetaEl, '');
-
-      const hasBar = totalStream > 0 && (flCalls > 0 || heavyCalls > 0);
+      // Bottom bar
+      const hasBar = effTotal > 0 && totalMonitorCalls > 0;
       shareBarEl.hidden = !hasBar;
       patchAttr(shareBarEl, 'hidden', !hasBar);
       if (hasBar) {
-        const effTotal = Math.max(totalStream, flCalls + heavyCalls);
-        const visPct = Math.max(0, ((effTotal - flCalls - heavyCalls) / effTotal) * 100);
-        const flPct = Math.max(0, (flCalls / effTotal) * 100);
-        const hvPct = Math.max(0, 100 - visPct - flPct);
-        patchStyleVar(segVisibleEl, '--seg-w', `${+visPct.toFixed(2)}%`);
-        patchStyleVar(segFlashEl, '--seg-w', `${+flPct.toFixed(2)}%`);
-        patchStyleVar(segHeavyEl, '--seg-w', `${+hvPct.toFixed(2)}%`);
+        const visW = Math.max(0, (normalCalls / effTotal) * 100);
+        const flW = Math.max(0, (flCalls / effTotal) * 100);
+        const hvW = Math.max(0, 100 - visW - flW);
+        patchStyleVar(segVisibleEl, '--seg-w', `${+visW.toFixed(2)}%`);
+        patchStyleVar(segFlashEl, '--seg-w', `${+flW.toFixed(2)}%`);
+        patchStyleVar(segHeavyEl, '--seg-w', `${+hvW.toFixed(2)}%`);
       }
-
-      const adviceText =
-        alertKind === 'fallback429'
-          ? t('safety.alert429Advice')
-          : alertKind === 'heavyBurst'
-            ? t('safety.alertBurstAdvice')
-            : alertKind === 'nearLimit'
-              ? t('safety.alertLimitAdvice')
-              : '';
-      adviceEl.hidden = !adviceText;
-      patchAttr(adviceEl, 'hidden', !adviceText);
-      patchText(adviceTextEl, adviceText);
-      patchClasses(adviceEl, {
-        'tone-danger': alertKind === 'fallback429',
-        'tone-warn': alertKind === 'heavyBurst' || alertKind === 'nearLimit',
-      });
-
-      const hasAnyCalls = flCalls > 0 || heavyCalls > 0;
-      patchText(noteEl, hasAnyCalls ? t('safety.disclaimer') : t('safety.emptyWindow'));
     }
 
-    function update({ enabled = false, safetyMonitor = null } = {}) {
-      latestState = { enabled: enabled === true, safetyMonitor: safetyMonitor || null };
+    function update({
+      enabled = true,
+      safetyMonitor = null,
+      safetyRange = null,
+      rangeKey = '',
+      rangeLabel = '',
+      dateSpan = '',
+    } = {}) {
+      latestState = {
+        enabled: enabled !== false,
+        safetyMonitor: safetyMonitor || null,
+        safetyRange: safetyRange || null,
+        rangeKey: String(rangeKey || ''),
+        rangeLabel: String(rangeLabel || ''),
+        dateSpan: String(dateSpan || ''),
+      };
       render();
     }
 
@@ -376,18 +581,15 @@ export const SafetyMonitorCard = defineComponent({
       render();
     }
 
-    onCleanup(() => {
-      winSwitch.destroy();
-    });
-
     return {
       el: rootEl,
       refs: {
         update,
         refreshLabels,
-        winSwitch,
         alertTagEl,
-        adviceEl,
+        scopeBadgeEl,
+        helpBtnEl,
+        helpPopoverEl,
         shareBarEl,
       },
     };

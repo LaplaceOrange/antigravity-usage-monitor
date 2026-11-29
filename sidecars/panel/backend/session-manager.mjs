@@ -653,7 +653,7 @@ function buildLedgerTelemetryLookup(cacheStore, warnings = null) {
     const cached = ledgerEntrySummaryMemo.get(entry);
     if (
       cached &&
-      cached.stepsRef === steps &&
+      cached.stepsRef.deref() === steps &&
       cached.stepCount === steps.length &&
       cached.archived === archived
     ) {
@@ -686,7 +686,7 @@ function buildLedgerTelemetryLookup(cacheStore, warnings = null) {
         hasUsage: steps.length > 0 || totalTokens > 0,
       };
       ledgerEntrySummaryMemo.set(entry, {
-        stepsRef: steps,
+        stepsRef: new WeakRef(steps),
         stepCount: steps.length,
         archived,
         summary,

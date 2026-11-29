@@ -48,6 +48,7 @@ export function invalidateOnlineDeleteEndpointCache(clientId, explicitGeminiDir 
   const geminiDir = resolveGeminiDir(explicitGeminiDir);
   const cacheKey = `${geminiDir}|${String(clientId || '').trim().toLowerCase()}`;
   endpointCache.delete(cacheKey);
+  endpointInFlight.delete(cacheKey);
 }
 
 function parseConnectErrorCode(status, parsedJson, rawText) {
@@ -350,38 +351,32 @@ export async function resolveClientOnlineDeleteEndpoint(clientId, options = {}) 
   const rawGeminiOverride = String(options.geminiDir || '').trim();
   const geminiDir = resolveGeminiDir(options.geminiDir);
   const cacheKey = `${geminiDir}|${def.id}`;
-  const bypassCache = Boolean(options.forceRefresh || typeof options.fetchFn === 'function' || typeof options.isPidAliveFn === 'function');
+  const hasInjectedProbe = typeof options.fetchFn === 'function' || typeof options.isPidAliveFn === 'function';
+  const bypassCache = Boolean(options.forceRefresh || hasInjectedProbe);
 
   if (!bypassCache) {
+    const existing = endpointInFlight.get(cacheKey);
+    if (existing) return existing;
     const cached = endpointCache.get(cacheKey);
     if (cached && Date.now() - cached.ts < ENDPOINT_CACHE_TTL_MS) {
       return cached.endpoint;
     }
-    const existing = endpointInFlight.get(cacheKey);
-    if (existing) return existing;
   }
 
   const task = (async () => {
     const candidates = buildClientEndpointCandidates(def.id, geminiDir, rawGeminiOverride, options);
-    let resolved = null;
     for (const cand of candidates) {
-      const alive = await probeConversationServiceEndpoint(cand, options);
-      if (alive) {
-        resolved = cand;
-        break;
-      }
+      if (await probeConversationServiceEndpoint(cand, options)) return cand;
     }
-    if (!bypassCache) {
-      setCachedEndpoint(cacheKey, resolved);
-    }
-    return resolved;
+    return null;
   })();
 
-  if (!bypassCache) {
-    endpointInFlight.set(cacheKey, task);
-  }
+  if (hasInjectedProbe) return task;
+  endpointInFlight.set(cacheKey, task);
   try {
-    return await task;
+    const resolved = await task;
+    if (endpointInFlight.get(cacheKey) === task) setCachedEndpoint(cacheKey, resolved);
+    return resolved;
   } finally {
     if (endpointInFlight.get(cacheKey) === task) {
       endpointInFlight.delete(cacheKey);

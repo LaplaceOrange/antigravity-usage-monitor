@@ -159,6 +159,7 @@ export function createTrajectoryCacheStore({
     : null;
 
   let cacheObj = Object.create(null);
+  let sharedEntries = null;
   const byLower = new Map();
   // Map<lowerId, true> preserving insertion order (oldest -> newest) for hot hydrated sessions
   const hotLru = new Map();
@@ -294,6 +295,7 @@ export function createTrajectoryCacheStore({
       return false;
     }
     if (!res || !res.changed) return false;
+    sharedEntries = null;
     if (res.fullReset && res.cacheObj) {
       for (const [cid, entry] of Object.entries(res.cacheObj)) {
         const lower = cid.toLowerCase();
@@ -528,6 +530,7 @@ export function createTrajectoryCacheStore({
     cancelFlushTimer();
     loadedOnce = true;
     cacheObj = retainedEntries;
+    sharedEntries = null;
     byLower.clear();
     for (const key of Object.keys(cacheObj)) {
       const lower = key.toLowerCase();
@@ -606,13 +609,16 @@ export function createTrajectoryCacheStore({
         entry: hydrateEntryInPlaceIfNeeded(hit.id, hit.entry),
       };
     },
-    listCachedTrajectoryEntries() {
+    listCachedTrajectoryEntries(options) {
       ensureLoaded();
       syncExternalIfDue();
+      // 只读扫描可共享条目对；普通调用者仍得到独立的数组。
+      if (options?.shared === true) return (sharedEntries ??= Object.entries(cacheObj));
       return Object.entries(cacheObj);
     },
     setCachedTrajectory(cascadeId, entry) {
       ensureLoaded();
+      sharedEntries = null;
       const lower = String(cascadeId || '').toLowerCase();
       const prevCanon = lower ? byLower.get(lower) : undefined;
       const prevEntry = prevCanon ? cacheObj[prevCanon] : cacheObj[cascadeId];
@@ -647,6 +653,7 @@ export function createTrajectoryCacheStore({
     },
     removeCachedTrajectory(cascadeId) {
       ensureLoaded();
+      sharedEntries = null;
       const lower = String(cascadeId || '').toLowerCase();
       const canon = lower ? byLower.get(lower) : undefined;
       if (canon && Object.prototype.hasOwnProperty.call(cacheObj, canon)) {
@@ -746,6 +753,7 @@ export function createTrajectoryCacheStore({
           }
           tcsAssignNextAccountingRev(nextEntry);
           cacheObj[canon] = nextEntry;
+          sharedEntries = null;
           dirtyUpserts.delete(lower);
           memConvsChanged += 1;
           memStepsChanged += entryStepsChanged;
@@ -868,6 +876,7 @@ export function createTrajectoryCacheStore({
         const dstStepsLen = Array.isArray(existingDstEntry?.steps) ? existingDstEntry.steps.length : 0;
 
         delete cacheObj[fromCanon];
+        sharedEntries = null;
         byLower.delete(fromLower);
         const wasHot = hotLru.has(fromLower);
         hotLru.delete(fromLower);

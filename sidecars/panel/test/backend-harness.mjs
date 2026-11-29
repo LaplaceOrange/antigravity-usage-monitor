@@ -72,6 +72,7 @@ const BACKEND_MODULE_FILES = [
   '../backend/safety-monitor-scanner.mjs',
   '../backend/quota-reservation.mjs',
   '../backend/transcript-fallback.mjs',
+  '../backend/local-conversation-file-snapshot.mjs',
   '../backend/local-scanner.mjs',
   '../backend/usage-aggregator.mjs',
   '../backend/telemetry-builder.mjs',

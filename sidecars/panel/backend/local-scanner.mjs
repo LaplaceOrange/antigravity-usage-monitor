@@ -12,6 +12,7 @@ import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, s
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { extractShortPromptTitle } from '../shared/prompt-clean.mjs';
+import { createLocalConversationFileSnapshot } from './local-conversation-file-snapshot.mjs';
 import {
   extractActiveBackgroundTasks,
   extractLatestTaskSteps,
@@ -64,18 +65,19 @@ const TRANSCRIPT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 
 const brainDirListingMemo = new Map();
 const knownExistingTranscriptPaths = new Set();
-let knownBrainCascadeSet = null;
-let knownBrainCascadeSetRootsKey = '';
+const localConversationFileSnapshot = createLocalConversationFileSnapshot();
+const localSummaryIndexes = new WeakMap();
 
 /**
  * 联合扫描本地多端（Desktop / CLI / IDE）的 `conversations` 与 `brain/<id>/.system_generated/logs/transcript.jsonl`，
  * 按小写 `cascadeId` 归并关联磁盘文件路径，并汇报目录可读性与扫描完整性。
  *
- * @returns {{ map: Map<string, string[]>, complete: boolean, readableDirs: Set<string> }}
+ * @returns {{ map: Map<string, string[]>, complete: boolean, readableDirs: Set<string>, readableConversationDirs: Set<string>, brainCascadeIdsByDir: Map<string, Set<string> | null> }}
  */
 function scanLocalConversationFiles() {
   const map = new Map();
   const readableDirs = new Set();
+  const readableConversationDirs = new Set();
   let complete = true;
   const convDirs =
     Array.isArray(CONVERSATION_DIRS) && CONVERSATION_DIRS.length > 0
@@ -86,6 +88,7 @@ function scanLocalConversationFiles() {
     try {
       const names = readdirSync(dir);
       readableDirs.add(dir);
+      readableConversationDirs.add(dir);
       for (const rawName of names) {
         const name = String(rawName || '');
         const m = name.match(CONV_FILE_RE);
@@ -103,29 +106,36 @@ function scanLocalConversationFiles() {
 
   const brainDirs =
     Array.isArray(BRAIN_DIRS) && BRAIN_DIRS.length > 0 ? BRAIN_DIRS : [BRAIN_DIR];
-  const nextBrainUuidSet = new Set();
+  const brainCascadeIdsByDir = new Map();
   for (const dir of brainDirs) {
-    if (!dir || !existsSync(dir)) continue;
+    if (!dir) continue;
     try {
-      const dirSt = statSync(dir);
-      const dirMtimeMs = Math.floor(dirSt?.mtimeMs || 0);
+      const dirSt = statSync(dir, { throwIfNoEntry: false });
+      if (!dirSt) {
+        brainCascadeIdsByDir.set(dir, null);
+        brainDirListingMemo.delete(dir);
+        continue;
+      }
+      const dirMtimeMs = dirSt.mtimeMs || 0;
       let cachedListing = dirMtimeMs > 0 ? brainDirListingMemo.get(dir) : null;
       if (!cachedListing || cachedListing.mtimeMs !== dirMtimeMs) {
         const uuidItems = [];
+        const cascadeIds = new Set();
         for (const rawName of readdirSync(dir)) {
           const name = String(rawName || '').trim();
           const cascadeId = name.toLowerCase();
           if (!TRANSCRIPT_UUID_RE.test(cascadeId)) continue;
           uuidItems.push({ name, cascadeId });
+          cascadeIds.add(cascadeId);
         }
-        cachedListing = { mtimeMs: dirMtimeMs, uuidItems };
+        cachedListing = { mtimeMs: dirMtimeMs, uuidItems, cascadeIds };
         if (dirMtimeMs > 0) {
           brainDirListingMemo.set(dir, cachedListing);
         }
       }
+      brainCascadeIdsByDir.set(dir, cachedListing.cascadeIds);
       readableDirs.add(dir);
       for (const { name, cascadeId } of cachedListing.uuidItems) {
-        nextBrainUuidSet.add(cascadeId);
         const transcriptPath = join(dir, name, '.system_generated', 'logs', 'transcript.jsonl');
         if (!knownExistingTranscriptPaths.has(transcriptPath)) {
           if (!existsSync(transcriptPath)) continue;
@@ -142,8 +152,6 @@ function scanLocalConversationFiles() {
       }
     }
   }
-  knownBrainCascadeSet = nextBrainUuidSet.size > 0 ? nextBrainUuidSet : null;
-  knownBrainCascadeSetRootsKey = brainDirs.join('|');
 
   const annotationDirs = Array.isArray(ANNOTATION_DIRS) ? ANNOTATION_DIRS : [];
   if (annotationDirs.length > 0 && map.size > 0) {
@@ -164,21 +172,21 @@ function scanLocalConversationFiles() {
       }
     }
   }
-  return { map, complete, readableDirs };
+  return { map, complete, readableDirs, readableConversationDirs, brainCascadeIdsByDir };
 }
 
 function discoverLocalConversationFiles() {
   return scanLocalConversationFiles().map;
 }
 
-function readConversationMtime(files = []) {
+function readConversationMtime(files = [], statSyncFn = statSync) {
   let mtimeMs = 0;
   for (const nameOrPath of files) {
     try {
       const fullPath = /[\\/]|^[a-zA-Z]:/.test(nameOrPath)
         ? nameOrPath
         : join(CONVERSATIONS_DIR, nameOrPath);
-      const st = statSync(fullPath);
+      const st = statSyncFn(fullPath, { throwIfNoEntry: false });
       if (/\.db-wal$/i.test(fullPath) && Number(st?.size || 0) <= 0) continue;
       mtimeMs = Math.max(mtimeMs, Number(st?.mtimeMs || 0));
     } catch {
@@ -308,9 +316,14 @@ export function loadExternalDeepStatsCache({ coveredByLive = null, targetCascade
 
     for (const item of Object.values(raw.perConvo)) {
       for (const e of item?.entries || []) {
+        const runtimeId = e?.modelRuntimeId;
+        const model = e?.model;
+        const needsRuntimeLabel = runtimeId && !runtimeDisplayMap.has(runtimeId);
+        const needsModelLabel = model && !runtimeDisplayMap.has(model);
+        if (!needsRuntimeLabel && !needsModelLabel) continue;
         const intrinsicDisplay =
-          PLACEHOLDER_MAP[e?.modelRuntimeId]?.label ||
-          formatGenericModelSlug(e?.modelCanonicalId || e?.model);
+          PLACEHOLDER_MAP[runtimeId]?.label ||
+          formatGenericModelSlug(e?.modelCanonicalId || model);
         const isSessionDisplayAgg = /^session-display:/i.test(String(e?.modelAggregationId || ''));
         const usableDisplayHint =
           e?.modelDisplayName &&
@@ -327,12 +340,8 @@ export function loadExternalDeepStatsCache({ coveredByLive = null, targetCascade
           formatGenericModelSlug(e?.modelAggregationId);
         if (!display) continue;
         const base = internExtStr(getBaseModelLabel(display));
-        if (e?.modelRuntimeId && !runtimeDisplayMap.has(e.modelRuntimeId)) {
-          runtimeDisplayMap.set(e.modelRuntimeId, base);
-        }
-        if (e?.model && !runtimeDisplayMap.has(e.model)) {
-          runtimeDisplayMap.set(e.model, base);
-        }
+        if (needsRuntimeLabel) runtimeDisplayMap.set(runtimeId, base);
+        if (needsModelLabel) runtimeDisplayMap.set(model, base);
       }
     }
 
@@ -1024,6 +1033,7 @@ export async function stopLocalBackgroundCacheRebuild() {
       // Ignore background drain cancellation errors during shutdown
     }
   }
+  localConversationFileSnapshot.clear();
 }
 
 /**
@@ -1045,6 +1055,7 @@ export function collectAuthoritativeLiveCascadeIds(endpoint = null) {
   const hasAnyLocalConvDir = convDirs.some((d) => Boolean(d && existsSync(d)));
   localSummaryMemo.sig = '';
   localSummaryMemo.byRootsKey.clear();
+  localSummaryMemo.byDbPath.clear();
   brainDirListingMemo.clear();
   knownExistingTranscriptPaths.clear();
   const diskConvMap = discoverLocalConversationFiles();
@@ -1112,7 +1123,7 @@ export function clearScannerRuntimeMemos(endpointId = null, { totalHint = 0, arm
   swarmManifestMemo.clear();
   brainDirListingMemo.clear();
   knownExistingTranscriptPaths.clear();
-  knownBrainCascadeSet = null;
+  localConversationFileSnapshot.clear();
   lastKnownLocalLiveCascadeIds = null;
 }
 
@@ -1330,7 +1341,7 @@ function buildSqliteIncrementalCursor({
       const nextTaskSteps = resolveTurnTaskStepsFromRaw(rawSteps, prevCursor.lastTaskSteps || null);
       return {
         ...prevCursor,
-        stepsRef: mergedSteps,
+        stepsRef: new WeakRef(mergedSteps),
         ...(nextTaskSteps ? { lastTaskSteps: nextTaskSteps } : { lastTaskSteps: null }),
       };
     }
@@ -1392,7 +1403,7 @@ function buildSqliteIncrementalCursor({
   );
 
   return {
-    stepsRef: mergedSteps,
+    stepsRef: new WeakRef(mergedSteps),
     stableRawIdx,
     stableRawRowCount,
     stableModelStepsCount,
@@ -1417,22 +1428,15 @@ function buildSqliteIncrementalCursor({
   };
 }
 
-function findSwarmMembersPath(cascadeId) {
-  if (!cascadeId) return '';
-  const normId = String(cascadeId).trim().toLowerCase();
-  if (!UUID_RE.test(normId)) return '';
+function findSwarmMembersPath(normId, brainCascadeIdsByDir) {
   const dirs = Array.isArray(BRAIN_DIRS) && BRAIN_DIRS.length > 0 ? BRAIN_DIRS : [BRAIN_DIR];
-  if (
-    knownBrainCascadeSet &&
-    knownBrainCascadeSetRootsKey === dirs.join('|') &&
-    !knownBrainCascadeSet.has(normId)
-  ) {
-    return '';
-  }
   let bestPath = '';
   let bestMtime = -1;
   for (const dir of dirs) {
     if (!dir) continue;
+    // 根目录不可读时仍尝试直接读取，只有确认缺失时才跳过。
+    const knownIds = brainCascadeIdsByDir?.get(dir);
+    if (knownIds === null || (knownIds && !knownIds.has(normId))) continue;
     const candidate = join(dir, normId, '.system_generated', 'swarm', 'members.json');
     if (!existsSync(candidate)) continue;
     if (dirs.length === 1) return candidate;
@@ -1453,6 +1457,7 @@ function findSwarmMembersPath(cascadeId) {
  * 按会话 ID 精确读取本地 `brain/<cascadeId>/.system_generated/swarm/members.json` 蜂群花名册（O(1) 定点读取 + `mtimeMs + size` 缓存）。
  *
  * @param {string} cascadeId
+ * @param {Map<string, Set<string> | null>} [brainCascadeIdsByDir]
  * @returns {{
  *   title: string,
  *   coordinator: object|null,
@@ -1461,11 +1466,11 @@ function findSwarmMembersPath(cascadeId) {
  *   workerRefs: Array<object>
  * } | null}
  */
-export function readSwarmManifestForCascade(cascadeId) {
+export function readSwarmManifestForCascade(cascadeId, brainCascadeIdsByDir) {
   if (!cascadeId) return null;
   const normId = String(cascadeId).trim().toLowerCase();
   if (!UUID_RE.test(normId)) return null;
-  const membersPath = findSwarmMembersPath(normId);
+  const membersPath = findSwarmMembersPath(normId, brainCascadeIdsByDir);
   if (!membersPath) {
     swarmManifestMemo.delete(normId);
     return null;
@@ -1699,9 +1704,10 @@ function hasLocalPbFile(diskFiles = []) {
  * 确保主 `.db` 因 `database is locked` 沦为空壳而实际数据写入 `.pb` + `transcript.jsonl` 时仍能实时感知变更。
  *
  * @param {string[]} [diskFiles=[]]
+ * @param {typeof statSync} [statSyncFn]
  * @returns {{ mtimeMs: number, sig: string }}
  */
-function computeFallbackDiskInfo(diskFiles = []) {
+function computeFallbackDiskInfo(diskFiles = [], statSyncFn = statSync) {
   if (!Array.isArray(diskFiles) || diskFiles.length === 0) {
     return { mtimeMs: 0, sig: '' };
   }
@@ -1714,7 +1720,7 @@ function computeFallbackDiskInfo(diskFiles = []) {
     if (!isPb && !isTranscript) continue;
     try {
       const fullPath = /[\\/]|^[a-zA-Z]:/.test(p) ? p : join(CONVERSATIONS_DIR, p);
-      const st = statSync(fullPath, { throwIfNoEntry: false });
+      const st = statSyncFn(fullPath, { throwIfNoEntry: false });
       if (!st) continue;
       const m = Number(st.mtimeMs || 0);
       const sz = Number(st.size || 0);
@@ -1728,7 +1734,10 @@ function computeFallbackDiskInfo(diskFiles = []) {
   return { mtimeMs, sig: parts.join(',') };
 }
 
-function resolveBestSqliteDbInfo(diskFiles = [], { skipMissingWalFromListing = false } = {}) {
+function resolveBestSqliteDbInfo(diskFiles = [], {
+  skipMissingWalFromListing = false,
+  statSyncFn = statSync,
+} = {}) {
   if (!Array.isArray(diskFiles) || diskFiles.length === 0) return null;
   let walPathsLower = null;
   if (skipMissingWalFromListing) {
@@ -1749,7 +1758,7 @@ function resolveBestSqliteDbInfo(diskFiles = [], { skipMissingWalFromListing = f
     const skipWalCheck =
       skipMissingWalFromListing &&
       (!walPathsLower || !walPathsLower.has(`${fullPath.toLowerCase()}-wal`));
-    const walInfo = computeSqliteWalSig(fullPath, { skipWalCheck });
+    const walInfo = computeSqliteWalSig(fullPath, { skipWalCheck, statSyncFn });
     if (!walInfo.exists) continue;
     if (!best || walInfo.mtimeMs > best.mtimeMs) {
       best = {
@@ -2894,6 +2903,55 @@ function extractTrajectorySubagentMeta(trajRes, fallback = {}) {
   };
 }
 
+function indexScanSummaries(summariesObj, sideQuestionParents) {
+  const mergedSideQuestionParents = { ...(sideQuestionParents || {}) };
+  const canonicalIds = new Map();
+  const summariesByLower = new Map();
+  for (const [rawId, summary] of Object.entries(summariesObj || {})) {
+    const lower = String(rawId || '').trim().toLowerCase();
+    if (!lower) continue;
+    canonicalIds.set(lower, rawId);
+    summariesByLower.set(lower, summary);
+
+    const sqIds = summary?.annotations?.sideQuestionCascadeIds;
+    const sqTitles = summary?.annotations?.sideQuestionTitles;
+    if (Array.isArray(sqIds)) {
+      for (const sqId of sqIds) {
+        const sqLower = String(sqId || '').trim().toLowerCase();
+        if (!sqLower) continue;
+        mergedSideQuestionParents[sqLower] = {
+          parentConversationId: lower,
+          title: String(sqTitles?.[sqLower] || mergedSideQuestionParents[sqLower]?.title || ''),
+        };
+      }
+    }
+    if (sqTitles && typeof sqTitles === 'object') {
+      for (const [sqKey, sqTitle] of Object.entries(sqTitles)) {
+        const sqLower = String(sqKey || '').trim().toLowerCase();
+        if (!sqLower) continue;
+        const prevSq = mergedSideQuestionParents[sqLower];
+        mergedSideQuestionParents[sqLower] = {
+          parentConversationId: prevSq?.parentConversationId || lower,
+          title: String(sqTitle || prevSq?.title || ''),
+        };
+      }
+    }
+    const isSummarySideQ =
+      Boolean(summary?.isSideQuestion) ||
+      Number(summary?.trajectoryType) === 22 ||
+      summary?.trajectoryType === 'CORTEX_TRAJECTORY_TYPE_SIDE_QUESTION';
+    const forkParent = String(summary?.forkParentConversationId || '').trim().toLowerCase();
+    if (isSummarySideQ && forkParent) {
+      const prevSq = mergedSideQuestionParents[lower];
+      mergedSideQuestionParents[lower] = {
+        parentConversationId: prevSq?.parentConversationId || forkParent,
+        title: String(prevSq?.title || summary?.annotations?.title || ''),
+      };
+    }
+  }
+  return { canonicalIds, summariesByLower, mergedSideQuestionParents, sideQuestionParents };
+}
+
 /**
  * 枚举所有会话（合并 LS `trajectorySummaries`、本地磁盘文件与 `trajectoryCache`），
  * 选定当前活跃会话，并以最多 4 路并发增量同步更新了的会话轨迹。
@@ -2914,6 +2972,7 @@ export async function enumerateAndSyncConversations({
   summariesObj = {},
   summariesFromLocalDb = false,
   summariesAvailable = false,
+  localSummaryIndex = null,
   sideQuestionParents = {},
   currentAccountName = '',
   requestedConvId = '',
@@ -2991,56 +3050,28 @@ export async function enumerateAndSyncConversations({
   const diskScan = isRemote
     ? { map: new Map(), complete: true, readableDirs: new Set() }
     : scanLocalConversationFiles();
+  if (!isRemote) {
+    const hasActiveWatchers = localConversationFileSnapshot.updateDirectories(
+      diskScan.readableConversationDirs
+    );
+    // 先处理已就绪的文件监听事件，再使用历史会话的文件元数据。
+    if (!forceRefresh && hasActiveWatchers) await lsScanYieldMacrotask();
+  }
   const diskConvMap = diskScan.map;
 
   // 构建大小写不敏感索引，将同一会话的不同大小写键合并至唯一规范键（优先保留 summariesObj 中的原始键以兼容 RPC）
-  const mergedSideQuestionParents = { ...(sideQuestionParents || {}) };
-  const canonicalIdByLower = new Map();
-  const summariesByLower = new Map();
-  for (const [rawId, summary] of Object.entries(summariesObj || {})) {
-    const lower = String(rawId || '').trim().toLowerCase();
-    if (!lower) continue;
-    canonicalIdByLower.set(lower, rawId);
-    summariesByLower.set(lower, summary);
-
-    const sqIds = summary?.annotations?.sideQuestionCascadeIds;
-    const sqTitles = summary?.annotations?.sideQuestionTitles || {};
-    if (Array.isArray(sqIds)) {
-      for (const sqId of sqIds) {
-        const sqLower = String(sqId || '').trim().toLowerCase();
-        if (!sqLower) continue;
-        mergedSideQuestionParents[sqLower] = {
-          parentConversationId: lower,
-          title: String(sqTitles[sqLower] || mergedSideQuestionParents[sqLower]?.title || ''),
-        };
-      }
-    }
-    if (sqTitles && typeof sqTitles === 'object') {
-      for (const [sqKey, sqTitle] of Object.entries(sqTitles)) {
-        const sqLower = String(sqKey || '').trim().toLowerCase();
-        if (!sqLower) continue;
-        const prevSq = mergedSideQuestionParents[sqLower];
-        mergedSideQuestionParents[sqLower] = {
-          parentConversationId: prevSq?.parentConversationId || lower,
-          title: String(sqTitle || prevSq?.title || ''),
-        };
-      }
-    }
-    const isSummarySideQ =
-      Boolean(summary?.isSideQuestion) ||
-      Number(summary?.trajectoryType) === 22 ||
-      summary?.trajectoryType === 'CORTEX_TRAJECTORY_TYPE_SIDE_QUESTION';
-    const forkParent = String(summary?.forkParentConversationId || '').trim().toLowerCase();
-    if (isSummarySideQ && forkParent) {
-      const prevSq = mergedSideQuestionParents[lower];
-      mergedSideQuestionParents[lower] = {
-        parentConversationId: prevSq?.parentConversationId || forkParent,
-        title: String(prevSq?.title || summary?.annotations?.title || ''),
-      };
-    }
+  // SQLite 摘要快照在来源更新时整体替换，同一快照可复用规范 ID 和旁路提问索引。
+  const stableLocalSummary = !isRemote && summariesFromLocalDb && localSummaryIndex &&
+    summariesObj && typeof summariesObj === 'object';
+  let summaryIndex = stableLocalSummary ? localSummaryIndexes.get(summariesObj) : null;
+  if (!summaryIndex || summaryIndex.sideQuestionParents !== sideQuestionParents) {
+    summaryIndex = indexScanSummaries(summariesObj, sideQuestionParents);
+    if (stableLocalSummary) localSummaryIndexes.set(summariesObj, summaryIndex);
   }
+  const { canonicalIds, summariesByLower, mergedSideQuestionParents } = summaryIndex;
+  const canonicalIdByLower = stableLocalSummary ? new Map(canonicalIds) : canonicalIds;
 
-  for (const [rawCacheKey] of listEntries()) {
+  for (const [rawCacheKey] of listEntries({ shared: true })) {
     const lower = String(rawCacheKey || '').trim().toLowerCase();
     if (!lower) continue;
     const existingCanon = canonicalIdByLower.get(lower);
@@ -3076,7 +3107,7 @@ export async function enumerateAndSyncConversations({
   }
 
   // 从未归档的本地缓存会话收集 subagentRefs，确保跨账号切换时活跃历史会话与派生子代理均不丢失
-  for (const [, entry] of listEntries()) {
+  for (const [, entry] of listEntries({ shared: true })) {
     if (!isRemote && entry?.archived) continue;
     for (const ref of entry?.subagentRefs || []) {
       const refCid = String(ref?.cascadeId || '').trim().toLowerCase();
@@ -3086,13 +3117,13 @@ export async function enumerateAndSyncConversations({
     }
   }
 
-  const localSummaryByLower = isRemote ? new Map() : readLocalSummaryIndex();
+  const localSummaryByLower = isRemote ? new Map() : localSummaryIndex ?? readLocalSummaryIndex();
   const sqliteAvailable = isRemote ? false : hasBuiltinNodeSqlite();
   const observedLiveIds = new Set();
   for (const k of summariesByLower.keys()) observedLiveIds.add(k);
   for (const k of localSummaryByLower.keys()) observedLiveIds.add(k);
   for (const k of diskConvMap.keys()) observedLiveIds.add(k);
-  for (const [rawKey, entry] of listEntries()) {
+  for (const [rawKey, entry] of listEntries({ shared: true })) {
     const lower = String(rawKey || '').toLowerCase();
     if (!observedLiveIds.has(lower)) continue;
     for (const ref of entry?.subagentRefs || []) {
@@ -3139,8 +3170,20 @@ export async function enumerateAndSyncConversations({
     const localSum = localSummaryByLower.get(cidLower) || null;
     let cached = getEntry(cascadeId);
     const diskFiles = diskConvMap.get(cidLower) || [];
+    const needsFreshDiskInfo =
+      forceRefresh ||
+      cidLower === reqLower ||
+      Boolean(cached?.wasRunning || item?.notFullyIdle || localSum?.notFullyIdle) ||
+      item?.status === 'CASCADE_RUN_STATUS_RUNNING' ||
+      localSum?.status === 'CASCADE_RUN_STATUS_RUNNING';
+    const readDiskStat = needsFreshDiskInfo
+      ? localConversationFileSnapshot.readFresh
+      : localConversationFileSnapshot.read;
     const sqliteDbInfo = sqliteAvailable
-      ? resolveBestSqliteDbInfo(diskFiles, { skipMissingWalFromListing: true })
+      ? resolveBestSqliteDbInfo(diskFiles, {
+          skipMissingWalFromListing: !needsFreshDiskInfo,
+          statSyncFn: readDiskStat,
+        })
       : null;
     const dbPath = sqliteDbInfo?.dbPath || '';
     const diskFileSig = sqliteDbInfo?.sig || '';
@@ -3149,11 +3192,11 @@ export async function enumerateAndSyncConversations({
       !isRemote &&
       diskFiles.length > 0 &&
       (!sqliteDbInfo || hasPbFile || Boolean(cached?.offlineTranscriptFallback));
-    const fallbackDiskInfo = needFallbackDiskInfo ? computeFallbackDiskInfo(diskFiles) : null;
+    const fallbackDiskInfo = needFallbackDiskInfo ? computeFallbackDiskInfo(diskFiles, readDiskStat) : null;
     const fallbackDiskSig = fallbackDiskInfo?.sig || '';
     const lastModifiedTime = item?.lastModifiedTime || item?.createdTime || '';
     const summaryMtimeMs = parseIsoMs(lastModifiedTime);
-    const rawDiskMtimeMs = summaryMtimeMs ? null : readConversationMtime(diskFiles);
+    const rawDiskMtimeMs = summaryMtimeMs ? null : readConversationMtime(diskFiles, readDiskStat);
     const baseDiskMtimeMs = sqliteDbInfo
       ? Math.max(rawDiskMtimeMs || 0, sqliteDbInfo.mtimeMs || 0)
       : rawDiskMtimeMs;
@@ -3504,7 +3547,7 @@ export async function enumerateAndSyncConversations({
     if (isRemote || !cascadeId) return null;
     const key = String(cascadeId).trim().toLowerCase();
     if (pollSwarmManifestByCid.has(key)) return pollSwarmManifestByCid.get(key);
-    const val = readSwarmManifestForCascade(key);
+    const val = readSwarmManifestForCascade(key, diskScan.brainCascadeIdsByDir);
     pollSwarmManifestByCid.set(key, val);
     return val;
   };
@@ -3541,7 +3584,13 @@ export async function enumerateAndSyncConversations({
           const cooldownKey = `${conv.cascadeId.toLowerCase()}::${sig}`;
           const isRunning = conv.status === 'CASCADE_RUN_STATUS_RUNNING';
           const isReq = Boolean(reqLower && conv.cascadeId.toLowerCase() === reqLower);
-          const prev = getHydratedEntry(conv.cascadeId);
+          // 无本地 SQLite 来源的历史会话可能 RPC 失败，等拿到替换数据再加载旧详情。
+          const deferDetails =
+            !isRemote && !conv.dbPath && !isRunning && !isReq && cacheStore.isSqliteBacked &&
+            typeof cacheStore.getCachedTrajectoryEntryByLower === 'function';
+          let prev = deferDetails
+            ? cacheStore.getCachedTrajectoryEntryByLower(conv.cascadeId)?.entry
+            : getHydratedEntry(conv.cascadeId);
           let partialTailSteps = [];
           let hasTailStepInfo = false;
           let sqliteNotReady = false;
@@ -3564,7 +3613,7 @@ export async function enumerateAndSyncConversations({
                 const canUseIncremental = Boolean(
                   candCursor &&
                     prev &&
-                    prev.steps === candCursor.stepsRef &&
+                    prev.steps === candCursor.stepsRef.deref() &&
                     !prev.offlineTranscriptFallback &&
                     prev.contextLimitTelemetry &&
                     prev.speedClearedTelemetry &&
@@ -3715,6 +3764,9 @@ export async function enumerateAndSyncConversations({
               !conv.dbPath
             ) {
               throw new Error('Empty orphan trajectory; retaining cached usage');
+            }
+            if (deferDetails && prev) {
+              prev = getHydratedEntry(conv.cascadeId) || prev;
             }
             const nextLast = steps[steps.length - 1];
 
@@ -4032,6 +4084,9 @@ export async function enumerateAndSyncConversations({
                 localSummaryByLower.get(cidLower) || null,
                 { skipSqlite: sqliteProbedEmpty || sqliteNotReady }
               );
+              if (offlineFallback && deferDetails && prev) {
+                prev = getHydratedEntry(conv.cascadeId) || prev;
+              }
               if (
                 offlineFallback &&
                 coveredMinSteps > 0 &&
@@ -4156,17 +4211,16 @@ export async function enumerateAndSyncConversations({
                     : FAILED_RPC_COOLDOWN_MS;
               activeCooldownMap.set(cooldownKey, { failedAt: Date.now(), cooldownMs });
             }
-            const tailStepsOnErr =
-              partialTailSteps.length > 0
+            let parkedOnErr = false;
+            if (isRunning && !offlineRecovered) {
+              const tailStepsOnErr = partialTailSteps.length > 0 || isRemote
                 ? partialTailSteps
-                : isRemote
-                  ? []
-                  : readTranscriptTailSteps(conv.cascadeId);
-            const parkedOnErr =
-              tailStepsOnErr.length > 0
+                : readTranscriptTailSteps(conv.cascadeId);
+              parkedOnErr = tailStepsOnErr.length > 0
                 ? isParkedOnSwarmWait(tailStepsOnErr)
                 : Boolean(prev?.parkedOnSwarmWait) && prev.signature === sig;
-            if (!isRunning || (!offlineRecovered && parkedOnErr)) {
+            }
+            if (!isRunning || parkedOnErr) {
               if (isRunning) {
                 conv.status = 'IDLE';
                 conv.liveActivity = null;
@@ -4602,16 +4656,23 @@ export async function enumerateAndSyncConversations({
           const subCached = getEntry(subConv?.cascadeId || canonSubId);
           if (!subConv) {
             const subDiskFiles = diskConvMap.get(subCid) || [];
-            const subDbInfo = sqliteAvailable ? resolveBestSqliteDbInfo(subDiskFiles) : null;
+            const readSubDiskStat =
+              forceRefresh || subCid === reqLower || subCached?.wasRunning ||
+              rootId === selectedRootId || parentConv.status === 'CASCADE_RUN_STATUS_RUNNING'
+                ? localConversationFileSnapshot.readFresh
+                : localConversationFileSnapshot.read;
+            const subDbInfo = sqliteAvailable
+              ? resolveBestSqliteDbInfo(subDiskFiles, { statSyncFn: readSubDiskStat })
+              : null;
             const subNeedFb =
               !isRemote &&
               subDiskFiles.length > 0 &&
               (!subDbInfo ||
                 hasLocalPbFile(subDiskFiles) ||
                 Boolean(subCached?.offlineTranscriptFallback));
-            const subFallbackInfo = subNeedFb ? computeFallbackDiskInfo(subDiskFiles) : null;
+            const subFallbackInfo = subNeedFb ? computeFallbackDiskInfo(subDiskFiles, readSubDiskStat) : null;
             const diskMtimeMs = Math.max(
-              readConversationMtime(subDiskFiles),
+              readConversationMtime(subDiskFiles, readSubDiskStat),
               subDbInfo?.mtimeMs || 0,
               subFallbackInfo?.mtimeMs || 0
             );

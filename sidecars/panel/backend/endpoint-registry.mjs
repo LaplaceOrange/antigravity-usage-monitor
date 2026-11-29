@@ -163,6 +163,7 @@ const LOOPBACK_HTTP_ORIGIN_RE = /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):
  *   clearRpcTargets?: boolean,
  *   tier1Verified?: boolean,
  *   tier1Only?: boolean,
+ *   isLocalVsCode?: boolean,
  *   clearConnection?: boolean,
  *   onDisposeKey?: string,
  *   onDispose?: (() => void)|null,
@@ -203,6 +204,7 @@ export function registerRemoteEndpoint(info = {}) {
       id: identity.id,
       instanceId: ++nextEndpointInstanceId,
       isRemote: true,
+      isLocalVsCode: info.isLocalVsCode === true,
       label: identity.label,
       stableHostKey: identity.stableHostKey,
       hasStableHostKey: identity.hasStableHostKey,
@@ -261,7 +263,7 @@ export function registerRemoteEndpoint(info = {}) {
           entry.preferTier2UntilMs = 0;
         }
         entry.csrfToken = cleanCsrf;
-      } else if (existingTarget && baseUrlChanged && !isAlreadyKnownPair) {
+      } else if (entry.isLocalVsCode || (existingTarget && baseUrlChanged && !isAlreadyKnownPair)) {
         entry.csrfToken = '';
       }
     }

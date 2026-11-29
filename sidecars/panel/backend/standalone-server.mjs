@@ -10,17 +10,10 @@
 
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import http from 'node:http';
-import {
-  dispatchBridgeApiRequest,
-  isLocalHostRequest,
-  readLocalAsync,
-} from './api-actions.mjs';
-import { loadSettings, lsRuntimeEndpoint, setLsRuntimeEndpoint } from './config.mjs';
-import { flushAllEndpointCachesNow } from './endpoint-registry.mjs';
-import { stopLocalBackgroundCacheRebuild } from './local-scanner.mjs';
+import { SETTINGS_FILE, loadJson, loadSettings, lsRuntimeEndpoint, setLsRuntimeEndpoint } from './config.mjs';
+import { isLocalHostRequest, readLocalAsync } from './http-helpers.mjs';
 import { ensureLsEndpointDiscovered } from './ls-discovery.mjs';
 import { ensureCliStatusLineConfigured } from './cli-statusline-config.mjs';
-import { syncCloudCatalog } from './plugin-updater.mjs';
 import { syncFxRates } from './fx-rates.mjs';
 import {
   normalizeLanguageSetting,
@@ -469,7 +462,7 @@ function isSameOriginPostRequest(req) {
  *   token?: string,
  *   lsAddr?: string,
  *   csrfToken?: string,
- *   handleApiRequest?: typeof dispatchBridgeApiRequest,
+ *   handleApiRequest?: typeof import('./api-actions.mjs').dispatchBridgeApiRequest,
  *   readAssetFn?: typeof readLocalAsync,
  *   onRestart?: (() => void) | null,
  *   skipStartupDiscovery?: boolean
@@ -495,10 +488,14 @@ export function createStandaloneWebServer(options = {}) {
   const onRestart = typeof options.onRestart === 'function' ? options.onRestart : () => {};
   const handleApi =
     options.handleApiRequest ||
-    ((pathname, method, data) =>
-      dispatchBridgeApiRequest(pathname, method, data, { onRestart }));
+    (async (pathname, method, data) => {
+      const { dispatchBridgeApiRequest } = await import('./api-actions.mjs');
+      return dispatchBridgeApiRequest(pathname, method, data, { onRestart });
+    });
   const readAsset = options.readAssetFn || readLocalAsync;
-  const getSettings = typeof options.getSettingsFn === 'function' ? options.getSettingsFn : loadSettings;
+  const getSettings = typeof options.getSettingsFn === 'function'
+    ? options.getSettingsFn
+    : () => loadJson(SETTINGS_FILE, null);
 
   function resolveReqLocale(req) {
     try {
@@ -839,15 +836,14 @@ export function createStandaloneWebServer(options = {}) {
     }
     if (!options.skipStartupDiscovery && lsRuntimeEndpoint.addr !== 'test.invalid') {
       ensureCliStatusLineConfigured({ enabled: loadSettings().enableCliStatusLine !== false });
-      if (lsRuntimeEndpoint.baseUrl) {
-        syncCloudCatalog({ force: false }).catch(() => {});
-      } else {
-        ensureLsEndpointDiscovered({ force: false })
-          .then((ok) => {
-            if (ok) syncCloudCatalog({ force: false }).catch(() => {});
-          })
-          .catch(() => {});
-      }
+      const endpointReady = lsRuntimeEndpoint.baseUrl
+        ? Promise.resolve(true)
+        : ensureLsEndpointDiscovered({ force: false });
+      endpointReady.then(async (ok) => {
+        if (!ok) return;
+        const { syncCloudCatalog } = await import('./plugin-updater.mjs');
+        await syncCloudCatalog({ force: false });
+      }).catch(() => {});
       syncFxRates({ force: false }).catch(() => {});
     }
 
@@ -876,6 +872,10 @@ export function createStandaloneWebServer(options = {}) {
   }
 
   async function stop() {
+    const [{ stopLocalBackgroundCacheRebuild }, { flushAllEndpointCachesNow }] = await Promise.all([
+      import('./local-scanner.mjs'),
+      import('./endpoint-registry.mjs'),
+    ]);
     try {
       await stopLocalBackgroundCacheRebuild();
     } catch {
