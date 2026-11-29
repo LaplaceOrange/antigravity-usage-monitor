@@ -383,6 +383,49 @@ export function summarizeSafetyMonitorWindow(minuteBuckets, recentHeavyEvents, s
 }
 
 /**
+ * 按「消耗统计」当前选中的时间区间聚合后台安全审查统计，并标注是否受 7 天本地日志保留窗口截断。
+ *
+ * @param {object | null | undefined} snapshot
+ * @param {{ key?: string, startMs?: number, endMs?: number }} [rangeMeta]
+ * @param {number} [nowMs]
+ */
+export function summarizeSafetyMonitorForRange(
+  snapshot,
+  { key = '', startMs = 0, endMs = 0 } = {},
+  nowMs = Date.now()
+) {
+  if (!snapshot || typeof snapshot !== 'object') return null;
+  const safeNow = Number.isFinite(Number(nowMs)) && Number(nowMs) > 0 ? Number(nowMs) : Date.now();
+  const retentionStartMs = Math.max(0, safeNow - SM_RETENTION_MS);
+  const rangeKey = String(key || '');
+  const rawStart = Number(startMs) || 0;
+  const rawEnd = Number(endMs) || 0;
+  const effectiveEndMs = rawEnd > 0 ? Math.min(safeNow, rawEnd) : safeNow;
+  const isAllRange = rangeKey === 'all';
+  const isRetentionCapped =
+    isAllRange || rawStart <= 0 || rawStart < retentionStartMs - 60_000;
+  const effectiveStartMs =
+    isAllRange || rawStart <= 0 ? retentionStartMs : Math.max(retentionStartMs, rawStart);
+  const summary =
+    effectiveEndMs < effectiveStartMs
+      ? summarizeSafetyMonitorWindow(null, null, effectiveStartMs, effectiveStartMs)
+      : summarizeSafetyMonitorWindow(
+          snapshot.minuteBuckets,
+          snapshot.recentHeavyEvents,
+          effectiveStartMs,
+          effectiveEndMs
+        );
+  return {
+    ...summary,
+    rangeKey,
+    startMs: effectiveStartMs,
+    endMs: Math.max(effectiveStartMs, effectiveEndMs),
+    retentionDays: Math.round(SM_RETENTION_MS / SM_DAY_MS),
+    isRetentionCapped,
+  };
+}
+
+/**
  * 创建独立的安全审查日志扫描器实例（支持依赖注入与单元测试隔离）。
  */
 export function createSafetyMonitorScanner({

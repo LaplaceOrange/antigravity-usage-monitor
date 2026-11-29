@@ -2967,7 +2967,7 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
   assert.equal(latestQuery, '');
   assert.equal(sBox.clearBtnEl.hasAttribute('hidden'), true);
 
-  // 4. Declarative settingsBackup round-trips all 47 portable keys + coupled legacy flags
+  // 4. Declarative settingsBackup round-trips all 46 portable keys + coupled legacy flags
   const exported = buildExportableSettingsJson({
     language: 'en-US',
     displayCurrency: 'MYR',
@@ -2976,7 +2976,6 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
     pluginUpdateMode: 'auto',
     windowMountMode: 'composer',
     vsCodeMountMode: 'dual',
-    enableSafetyMonitor: true,
     topbarMultiSessionMode: 'running_only',
     hoverSyncOverviewMetrics: false,
     hoverMetricRows: 2,
@@ -2992,8 +2991,8 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
     accountQuotaRefreshMinutes: 180,
   });
   const parsedExport = JSON.parse(exported);
-  assert.equal(Object.keys(parsedExport.settings).length, 47);
-  assert.equal(parsedExport.settings.enableSafetyMonitor, true);
+  assert.equal(Object.keys(parsedExport.settings).length, 46);
+  assert.equal('enableSafetyMonitor' in parsedExport.settings, false);
   assert.equal(parsedExport.settings.displayCurrency, 'MYR');
   assert.equal(parsedExport.settings.quotaDisplayMode, 'remaining');
   assert.equal(parsedExport.settings.vsCodeMountMode, 'dual');
@@ -3068,7 +3067,7 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
   assert.equal(reimported.patch.enableWindowOverlay, true);
   assert.equal(reimported.patch.showStepFilterToolbar, true);
   assert.equal(reimported.patch.experimentalQuotaReservation, true);
-  assert.equal(reimported.patch.enableSafetyMonitor, true);
+  assert.equal('enableSafetyMonitor' in reimported.patch, false);
   assert.equal(reimported.patch.accountQuotaRefreshMinutes, 180);
 });
 
@@ -3308,32 +3307,20 @@ test('Issue #62: accountQuotaRefreshMinutes supports 0 (Off) after 24h, preserve
   }
 });
 
-test('Issue #60: enableSafetyMonitor defaults off, mounts native SafetyMonitorCard in ConsumptionView, and persists opt-in toggle', async (t) => {
+test('Issue #60: background safety monitor is always-on without a settings toggle, follows ConsumptionView range, and surfaces quota tooltip suffix', async (t) => {
   const [
-    { DEFAULT_ENABLE_SAFETY_MONITOR, normalizeEnableSafetyMonitor },
     { DEFAULT_SETTINGS_SCHEMA, normalizeFullSettings },
     { QuotaPoolsWidget },
     { SafetyMonitorCard, resolveSafetyMonitorAlert },
   ] = await Promise.all([
-    import('../shared/settings-normalization.mjs'),
     import('../backend/settings-schema.mjs'),
     import('../src/components/widgets/QuotaPoolsWidget.js'),
     import('../src/components/widgets/SafetyMonitorCard.js'),
   ]);
 
-  assert.equal(DEFAULT_ENABLE_SAFETY_MONITOR, false);
-  assert.equal(DEFAULT_SETTINGS_SCHEMA.enableSafetyMonitor, false);
-  assert.equal(normalizeEnableSafetyMonitor(undefined), false);
-  assert.equal(normalizeEnableSafetyMonitor(null), false);
-  assert.equal(normalizeEnableSafetyMonitor(''), false);
-  assert.equal(normalizeEnableSafetyMonitor(false), false);
-  assert.equal(normalizeEnableSafetyMonitor('false'), false);
-  assert.equal(normalizeEnableSafetyMonitor('0'), false);
-  assert.equal(normalizeEnableSafetyMonitor('off'), false);
-  assert.equal(normalizeEnableSafetyMonitor('on'), true);
-  assert.equal(normalizeEnableSafetyMonitor(true), true);
-  assert.equal(normalizeFullSettings({ enableSafetyMonitor: true }).enableSafetyMonitor, true);
-  assert.equal(normalizeFullSettings({}).enableSafetyMonitor, false);
+  assert.equal('enableSafetyMonitor' in DEFAULT_SETTINGS_SCHEMA, false);
+  assert.equal('enableSafetyMonitor' in normalizeFullSettings({ enableSafetyMonitor: false }), false);
+  assert.equal('enableSafetyMonitor' in normalizeFullSettings({}), false);
 
   assert.equal(resolveSafetyMonitorAlert({ has429Fallback: true, hasHeavyBurst: true }), 'fallback429');
   assert.equal(resolveSafetyMonitorAlert({ hasHeavyBurst: true, nearFlashLiteLimit: true }), 'heavyBurst');
@@ -3345,7 +3332,6 @@ test('Issue #60: enableSafetyMonitor defaults off, mounts native SafetyMonitorCa
   const prevFetch = globalThis.fetch;
   const prevLocale = i18nStore.getState().locale;
   const { document } = createMockDom();
-  const savedPatches = [];
   globalThis.document = document;
   globalThis.window = {
     innerWidth: 1024,
@@ -3356,28 +3342,13 @@ test('Issue #60: enableSafetyMonitor defaults off, mounts native SafetyMonitorCa
     requestAnimationFrame: (cb) => setTimeout(cb, 0),
     cancelAnimationFrame: (id) => clearTimeout(id),
   };
-  globalThis.fetch = async (url, opts = {}) => {
-    const urlStr = String(url);
-    const body = opts?.body ? JSON.parse(opts.body) : {};
-    if (urlStr.includes('/api/settings') && opts?.method === 'POST') {
-      savedPatches.push(body);
-      const merged = normalizeFullSettings({ enableSafetyMonitor: body.enableSafetyMonitor });
-      return {
-        ok: true,
-        status: 200,
-        headers: { get: () => 'application/json' },
-        json: async () => merged,
-        text: async () => JSON.stringify(merged),
-      };
-    }
-    return {
-      ok: true,
-      status: 200,
-      headers: { get: () => 'application/json' },
-      json: async () => ({ ok: true }),
-      text: async () => JSON.stringify({ ok: true }),
-    };
-  };
+  globalThis.fetch = async () => ({
+    ok: true,
+    status: 200,
+    headers: { get: () => 'application/json' },
+    json: async () => ({ ok: true }),
+    text: async () => JSON.stringify({ ok: true }),
+  });
   t.after(() => {
     setI18nLanguage(prevLocale);
     globalThis.document = prevDoc;
@@ -3451,7 +3422,7 @@ test('Issue #60: enableSafetyMonitor defaults off, mounts native SafetyMonitorCa
   const consView = ConsumptionView();
   const otherTab = SettingsOtherTab({});
   try {
-    // 1. QuotaPoolsWidget stays clean (no embedded safety bar) while honoring opt-in tooltip suffix
+    // 1. QuotaPoolsWidget stays clean (no embedded safety bar) while always surfacing safetyReviewUsedPct tooltip suffix
     quotaWidget.refs.update({
       data: {
         settings: { experimentalQuotaReservation: true },
@@ -3462,71 +3433,97 @@ test('Issue #60: enableSafetyMonitor defaults off, mounts native SafetyMonitorCa
     });
     assert.equal(quotaWidget.el.querySelector('.safety-monitor-panel'), null);
     const firstTrack = quotaWidget.el.querySelector('.progress-track');
-    assert.equal(firstTrack.getAttribute('title'), null);
-
-    quotaWidget.refs.update({
-      data: {
-        settings: { enableSafetyMonitor: true, experimentalQuotaReservation: true },
-        quotas: sampleQuotas,
-        safetyMonitor: sampleSafetyMonitor,
-        account: { tierName: 'Pro' },
-      },
-    });
     assert.match(firstTrack.getAttribute('title') || '', /1\.5%/);
 
-    // 2. SafetyMonitorCard hidden by default when disabled, visible when enabled (including ConsumptionView mount)
+    // 2. SafetyMonitorCard hides on remote endpoints (enabled=false) and shows by default on local endpoints
     assert.ok(consView.refs.safetyMonitorCard, 'ConsumptionView mounts SafetyMonitorCard');
     safetyCard.refs.update({ enabled: false, safetyMonitor: sampleSafetyMonitor });
-    assert.equal(safetyCard.el.hidden, true, 'SafetyMonitorCard hides when enableSafetyMonitor is false');
+    assert.equal(safetyCard.el.hidden, true, 'SafetyMonitorCard hides when explicitly disabled (remote endpoint)');
 
-    safetyCard.refs.update({ enabled: true, safetyMonitor: sampleSafetyMonitor });
-    assert.equal(safetyCard.el.hidden, false, 'SafetyMonitorCard shows when opted in');
+    safetyCard.refs.update({
+      safetyMonitor: sampleSafetyMonitor,
+      safetyRange: {
+        ...sampleSafetyMonitor.window5h,
+        rangeKey: 'today',
+        retentionDays: 7,
+        isRetentionCapped: false,
+      },
+      rangeKey: 'today',
+    });
+    assert.equal(safetyCard.el.hidden, false, 'SafetyMonitorCard shows by default without opt-in flag');
     assert.equal(safetyCard.refs.shareBarEl.hidden, false);
-    assert.equal(safetyCard.refs.adviceEl.hidden, true);
+    assert.equal(safetyCard.el.querySelector('.safety-monitor-advice'), null, 'No noisy advice callout strip');
+    assert.equal(safetyCard.el.querySelector('.segmented'), null, 'No standalone 5h/24h switcher');
+    assert.equal(safetyCard.refs.scopeBadgeEl.textContent, '今天');
+    assert.equal(safetyCard.el.querySelector('.safety-tile-sub'), null, 'No noisy third-line subtitles');
     assert.match(safetyCard.el.textContent, /46\.1%/);
-    assert.match(safetyCard.el.textContent, /123 \/ 7/);
-    assert.match(safetyCard.el.textContent, /100%/);
+    assert.match(safetyCard.el.textContent, /130 次/);
+    assert.match(safetyCard.el.textContent, /2m 53s/);
 
-    // Switch 5h -> 24h via native SegmentedControl
-    const btn24h = safetyCard.refs.winSwitch.el.querySelector('button[data-seg-value="24h"]');
-    assert.ok(btn24h, 'SafetyMonitorCard exposes 24h SegmentedControl button');
-    btn24h.dispatchEvent({ type: 'click', stopPropagation() {} });
-    assert.match(safetyCard.el.textContent, /170 \/ 10/);
+    // Interactive ? help button opens popover with disclaimer + 5h pre-check cap + throttle stats and closes on Escape
+    assert.equal(safetyCard.refs.helpPopoverEl.hidden, true);
+    safetyCard.refs.helpBtnEl.dispatchEvent({ type: 'click', stopPropagation() {} });
+    assert.equal(safetyCard.refs.helpPopoverEl.hidden, false);
+    assert.match(safetyCard.refs.helpPopoverEl.textContent, /本地日志实测/);
+    assert.match(safetyCard.refs.helpPopoverEl.textContent, /4,400/);
+    safetyCard.refs.helpBtnEl.dispatchEvent({ type: 'keydown', key: 'Escape', stopPropagation() {} });
+    assert.equal(safetyCard.refs.helpPopoverEl.hidden, true);
 
-    // 3. Alert state surfaces status-tag + soft borderless advice banner
+    // Following a >7d range surfaces transparent retention cap badge and updates metrics
+    safetyCard.refs.update({
+      enabled: true,
+      safetyMonitor: sampleSafetyMonitor,
+      safetyRange: {
+        ...sampleSafetyMonitor.window24h,
+        rangeKey: '14d',
+        retentionDays: 7,
+        isRetentionCapped: true,
+      },
+      rangeKey: '14d',
+    });
+    assert.match(safetyCard.refs.scopeBadgeEl.textContent, /14天.*近 7 天日志/);
+    assert.match(safetyCard.el.textContent, /3m 30s/);
+
+    // 3a. Non-429 pre-check fallback stays quiet on header while recording count inside ? help popover
+    const fallbackOnlySafety = {
+      ...sampleSafetyMonitor,
+      window5h: { ...sampleSafetyMonitor.window5h, rateLimit429Count: 0, fallbackCount: 1 },
+      alerts: { has429Fallback: true, hasHeavyBurst: false, nearFlashLiteLimit: false },
+    };
+    safetyCard.refs.update({
+      enabled: true,
+      safetyMonitor: fallbackOnlySafety,
+      safetyRange: { ...fallbackOnlySafety.window5h, rangeKey: 'today', isRetentionCapped: false },
+      rangeKey: 'today',
+    });
+    assert.equal(safetyCard.refs.alertTagEl.hidden, true);
+    assert.match(safetyCard.refs.helpPopoverEl.textContent, /降级复审 1 次/);
+
+    // 3b. Genuine 429 fallback surfaces danger status-tag without bottom callout strip
     const alertSafety = {
       ...sampleSafetyMonitor,
       window5h: { ...sampleSafetyMonitor.window5h, rateLimit429Count: 2, fallbackCount: 1 },
       alerts: { has429Fallback: true, hasHeavyBurst: false, nearFlashLiteLimit: false },
     };
-    safetyCard.refs.update({ enabled: true, safetyMonitor: alertSafety });
+    safetyCard.refs.update({
+      enabled: true,
+      safetyMonitor: alertSafety,
+      safetyRange: { ...alertSafety.window5h, rangeKey: 'today', isRetentionCapped: false },
+      rangeKey: 'today',
+    });
     assert.equal(safetyCard.refs.alertTagEl.hidden, false);
     assert.equal(safetyCard.refs.alertTagEl.classList.contains('state-danger'), true);
-    assert.equal(safetyCard.refs.adviceEl.hidden, false);
-    assert.equal(safetyCard.refs.adviceEl.classList.contains('tone-danger'), true);
+    assert.equal(safetyCard.el.querySelector('.safety-monitor-advice'), null);
 
     // 4. Empty window when opted in displays clean zero-state message
-    safetyCard.refs.update({ enabled: true, safetyMonitor: null });
+    safetyCard.refs.update({ enabled: true, safetyMonitor: null, safetyRange: null, rangeKey: 'today' });
     assert.equal(safetyCard.el.hidden, false);
     assert.equal(safetyCard.refs.shareBarEl.hidden, true);
     assert.match(safetyCard.el.textContent, /暂未观测到/);
 
-    // 5. SettingsOtherTab defaults safetyMonitorToggle to off and persists opt-in patch
+    // 5. SettingsOtherTab no longer renders a redundant safetyMonitorToggle
     otherTab.refs.renderSettings({});
-    const onBtn = otherTab.refs.safetyMonitorToggle.el.querySelector('button[data-seg-value="on"]');
-    assert.ok(onBtn, 'SettingsOtherTab mounts safetyMonitorToggle with on button');
-    assert.equal(
-      otherTab.refs.safetyMonitorToggle.el
-        .querySelector('button[data-seg-value="off"]')
-        ?.getAttribute('aria-pressed'),
-      'true'
-    );
-    onBtn.dispatchEvent({ type: 'click', stopPropagation() {} });
-    await new Promise((r) => setTimeout(r, 30));
-    assert.ok(
-      savedPatches.some((p) => p.enableSafetyMonitor === true),
-      'Clicking safetyMonitorToggle persists enableSafetyMonitor=true'
-    );
+    assert.equal(otherTab.refs.safetyMonitorToggle, undefined, 'safetyMonitorToggle removed from SettingsOtherTab');
   } finally {
     quotaWidget.destroy();
     safetyCard.destroy();

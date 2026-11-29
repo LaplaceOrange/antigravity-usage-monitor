@@ -74,7 +74,6 @@ import {
   normalizeContextAgentMode,
   normalizeDeveloperModeEnabled,
   normalizeEnableRemoteSshTelemetry,
-  normalizeEnableSafetyMonitor,
   normalizeExperimentalQuotaReservation,
   normalizeHoverMetricRows,
   normalizeHoverMetricSizes,
@@ -256,7 +255,6 @@ const TELEMETRY_RECOMPUTE_SETTING_KEYS = new Set([
   'enableWindowOverlay',
   'autoConfigureLaunch',
   'enableRemoteSshTelemetry',
-  'enableSafetyMonitor',
 ]);
 
 function makeConsumptionRangeCacheKey(
@@ -474,6 +472,7 @@ function recordConsumptionSliceToCache(
     sourcesBreakdown: Array.isArray(cons.sourcesBreakdown) ? cons.sourcesBreakdown : [],
     topConversations: Array.isArray(cons.topConversations) ? cons.topConversations : [],
     topWorkspaces: Array.isArray(cons.topWorkspaces) ? cons.topWorkspaces : [],
+    safetyRange: cons.safetyRange ?? null,
     modelBreakdown: Array.isArray(modelBreakdown) ? modelBreakdown : [],
   });
 }
@@ -495,6 +494,11 @@ function applyCachedConsumptionSlice(baseTelemetry, cachedEntry, targetRevision 
         ? cachedEntry.topConversations
         : [],
       topWorkspaces: Array.isArray(cachedEntry.topWorkspaces) ? cachedEntry.topWorkspaces : [],
+      ...(cachedEntry.safetyRange !== undefined
+        ? { safetyRange: cachedEntry.safetyRange }
+        : prevCons.safetyRange !== undefined
+          ? { safetyRange: prevCons.safetyRange }
+          : {}),
     },
     modelBreakdown: cachedEntry.modelBreakdown,
   };
@@ -837,12 +841,6 @@ export function isEquivalentTelemetry(prev, next) {
   ) {
     return false;
   }
-  if (
-    normalizeEnableSafetyMonitor(pSet?.enableSafetyMonitor) !==
-    normalizeEnableSafetyMonitor(nSet?.enableSafetyMonitor)
-  ) {
-    return false;
-  }
   if (!sameArr(pSet?.topbarCapsuleSlots, nSet?.topbarCapsuleSlots)) return false;
   if (!sameArr(pSet?.hoverModules, nSet?.hoverModules)) return false;
   if (
@@ -960,6 +958,28 @@ export function isEquivalentTelemetry(prev, next) {
       Boolean(pSm.alerts?.has429Fallback) !== Boolean(nSm.alerts?.has429Fallback) ||
       Boolean(pSm.alerts?.hasHeavyBurst) !== Boolean(nSm.alerts?.hasHeavyBurst) ||
       Boolean(pSm.alerts?.nearFlashLiteLimit) !== Boolean(nSm.alerts?.nearFlashLiteLimit)
+    ) {
+      return false;
+    }
+  }
+  const pSr = prev.consumption?.safetyRange;
+  const nSr = next.consumption?.safetyRange;
+  if (Boolean(pSr) !== Boolean(nSr)) {
+    return false;
+  }
+  if (pSr && nSr) {
+    if (
+      String(pSr.rangeKey || '') !== String(nSr.rangeKey || '') ||
+      Boolean(pSr.isRetentionCapped) !== Boolean(nSr.isRetentionCapped) ||
+      Number(pSr.totalStreamGen || 0) !== Number(nSr.totalStreamGen || 0) ||
+      Number(pSr.hiddenStreamGen || 0) !== Number(nSr.hiddenStreamGen || 0) ||
+      Number(pSr.flashLiteCalls || 0) !== Number(nSr.flashLiteCalls || 0) ||
+      Number(pSr.heavyCalls || 0) !== Number(nSr.heavyCalls || 0) ||
+      Number(pSr.heavyTriggered || 0) !== Number(nSr.heavyTriggered || 0) ||
+      Number(pSr.heavyTrajChars || 0) !== Number(nSr.heavyTrajChars || 0) ||
+      Number(pSr.blockedMs || 0) !== Number(nSr.blockedMs || 0) ||
+      Number(pSr.rateLimit429Count || 0) !== Number(nSr.rateLimit429Count || 0) ||
+      Number(pSr.fallbackCount || 0) !== Number(nSr.fallbackCount || 0)
     ) {
       return false;
     }
@@ -1760,6 +1780,9 @@ async function requestTelemetry(params, force) {
             sourcesBreakdown: latestSt.telemetry.consumption.sourcesBreakdown,
             topConversations: latestSt.telemetry.consumption.topConversations,
             topWorkspaces: latestSt.telemetry.consumption.topWorkspaces,
+            ...(latestSt.telemetry.consumption.safetyRange !== undefined
+              ? { safetyRange: latestSt.telemetry.consumption.safetyRange }
+              : {}),
           },
           modelBreakdown: latestSt.telemetry.modelBreakdown,
         };
@@ -2466,9 +2489,6 @@ export async function saveSettingsPatch(patch) {
       safePatch.enableRemoteSshTelemetry
     );
   }
-  if (Object.prototype.hasOwnProperty.call(safePatch, 'enableSafetyMonitor')) {
-    safePatch.enableSafetyMonitor = normalizeEnableSafetyMonitor(safePatch.enableSafetyMonitor);
-  }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'windowMountMode')) {
     const normMount = normalizeClientWindowMountMode(
       safePatch.windowMountMode,
@@ -2686,7 +2706,6 @@ export async function triggerFxSync() {
 
 export const normalizeClientAutoConfigureLaunch = normalizeAutoConfigureLaunch;
 export const normalizeClientEnableRemoteSshTelemetry = normalizeEnableRemoteSshTelemetry;
-export const normalizeClientEnableSafetyMonitor = normalizeEnableSafetyMonitor;
 
 export async function triggerBridgeHostRelaunch(options = {}) {
   const payload =

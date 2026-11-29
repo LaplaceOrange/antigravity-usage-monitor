@@ -7,6 +7,7 @@ import {
   createSafetyMonitorScanner,
   discoverSafetyMonitorLogSources,
   smIsStrictRateLimit429Line,
+  summarizeSafetyMonitorForRange,
   summarizeSafetyMonitorWindow,
 } from '../backend/safety-monitor-scanner.mjs';
 import { createQuotaReservationTracker } from '../backend/quota-reservation.mjs';
@@ -537,4 +538,52 @@ test('quota-reservation retroactively heals pre-upgrade false externalUsage when
     gem.rateEstimate?.eqFull5hUsd >= 28 && gem.rateEstimate?.eqFull5hUsd <= 33,
     `cycle_ratio 5h estimate must subtract safetyReviewUsedPct instead of skewing lower, got $${gem.rateEstimate?.eqFull5hUsd}`
   );
+});
+
+test('summarizeSafetyMonitorForRange aligns with ConsumptionView time windows and flags >7d retention capping', () => {
+  const nowMs = Date.parse('2026-11-29T12:00:00Z');
+  const minNow = Math.floor(nowMs / 60_000);
+  const minuteBuckets = {
+    [String(minNow - 120)]: { s: 10, h: 4, fl: 3, flTrig: 1, sn: 1, snTrig: 0, ch: 120_000, flCh: 10_000, blMs: 8000, r429: 0, fb: 1 },
+    [String(minNow - 3 * 24 * 60)]: { s: 20, h: 8, fl: 6, flTrig: 2, sn: 2, snTrig: 1, ch: 240_000, flCh: 20_000, blMs: 12_000, r429: 1, fb: 0 },
+  };
+  const snap = { minuteBuckets, recentHeavyEvents: [] };
+
+  const win24h = summarizeSafetyMonitorForRange(
+    snap,
+    { key: '24h', startMs: nowMs - 24 * 3600 * 1000, endMs: nowMs },
+    nowMs
+  );
+  assert.equal(win24h.isRetentionCapped, false);
+  assert.equal(win24h.flashLiteCalls, 3);
+  assert.equal(win24h.heavyCalls, 1);
+  assert.equal(win24h.fallbackCount, 1);
+  assert.equal(win24h.rateLimit429Count, 0);
+
+  const win7d = summarizeSafetyMonitorForRange(
+    snap,
+    { key: '7d', startMs: nowMs - 7 * 24 * 3600 * 1000, endMs: nowMs },
+    nowMs
+  );
+  assert.equal(win7d.isRetentionCapped, false);
+  assert.equal(win7d.flashLiteCalls, 9);
+  assert.equal(win7d.heavyCalls, 3);
+
+  const win14d = summarizeSafetyMonitorForRange(
+    snap,
+    { key: '14d', startMs: nowMs - 14 * 24 * 3600 * 1000, endMs: nowMs },
+    nowMs
+  );
+  assert.equal(win14d.isRetentionCapped, true);
+  assert.equal(win14d.retentionDays, 7);
+  assert.equal(win14d.flashLiteCalls, 9);
+
+  const expiredCustom = summarizeSafetyMonitorForRange(
+    snap,
+    { key: 'custom', startMs: nowMs - 20 * 24 * 3600 * 1000, endMs: nowMs - 10 * 24 * 3600 * 1000 },
+    nowMs
+  );
+  assert.equal(expiredCustom.isRetentionCapped, true);
+  assert.equal(expiredCustom.flashLiteCalls, 0);
+  assert.equal(expiredCustom.heavyCalls, 0);
 });

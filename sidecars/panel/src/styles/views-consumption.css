@@ -1514,7 +1514,11 @@
   color: var(--text-secondary);
 }
 
-/* --- 6. 后台安全审查审计卡片（可选，与用量概览 3+3 矩阵视觉同源） --- */
+/* --- 6. 后台安全审查审计卡片（与用量概览 3+3 矩阵及底部比例条完全同源） --- */
+.safety-monitor-panel {
+  position: relative;
+}
+
 .safety-monitor-panel[hidden] {
   display: none;
 }
@@ -1523,111 +1527,124 @@
   gap: 8px;
 }
 
-.safety-monitor-head .segmented {
-  gap: 1px;
+.safety-monitor-title {
+  gap: 6px;
 }
 
-.safety-monitor-head .seg-btn {
-  padding: 2px 7px;
+.safety-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin-left: -1px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: help;
+  flex-shrink: 0;
+  transition:
+    color var(--dur-instant) var(--ease-fast),
+    background-color var(--dur-instant) var(--ease-fast);
 }
 
-.safety-monitor-panel .status-tag[hidden] {
+.safety-help-btn:hover,
+.safety-help-btn:focus-visible,
+.safety-help-btn.is-open {
+  color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+  outline: none;
+}
+
+.safety-help-popover {
+  position: absolute;
+  top: 38px;
+  left: 12px;
+  width: min(352px, calc(100% - 24px));
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--surface-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-popover);
+  color: var(--text-primary);
+}
+
+.safety-monitor-panel.is-empty .safety-help-popover {
+  top: auto;
+  bottom: calc(100% - 4px);
+}
+
+.safety-help-popover[hidden] {
+  display: none;
+}
+
+.safety-help-pop-text {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.safety-help-pop-meta {
+  margin: 0;
+  padding-top: 5px;
+  border-top: 1px solid var(--border-hairline);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.safety-help-pop-meta[hidden] {
+  display: none;
+}
+
+.safety-monitor-panel .status-tag[hidden],
+.safety-monitor-panel .cons-unified-matrix[hidden] {
   display: none;
 }
 
 .safety-monitor-panel .status-tag.state-danger {
   color: var(--metric-danger);
   background: var(--metric-danger-soft);
-  border-color: color-mix(in srgb, var(--metric-danger) 30%, transparent);
+  border-color: color-mix(in srgb, var(--metric-danger) 28%, transparent);
 }
 
-.safety-sub-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
+.safety-scope-badge {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.safety-dot-muted {
-  background: var(--text-muted);
-  opacity: 0.55;
+.safety-dot-normal,
+.safety-seg-normal {
+  background: var(--metric-ok);
 }
 
-.safety-dot-danger {
+.safety-dot-precheck,
+.safety-seg-precheck {
+  background: var(--metric-warn);
+}
+
+.safety-dot-heavy,
+.safety-seg-heavy {
   background: var(--metric-danger);
 }
 
-.safety-monitor-matrix .cons-mid-num.is-alert {
-  color: var(--metric-danger);
-}
-
-.safety-share-bar {
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
-  height: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-track);
-  overflow: hidden;
-}
-
-.safety-share-bar[hidden] {
-  display: none;
-}
-
-.safety-share-seg {
-  width: var(--seg-w, 0%);
-  height: 100%;
-  transition: width var(--dur-normal) var(--ease-fast);
-}
-
-.safety-share-seg.is-visible {
-  background: color-mix(in srgb, var(--text-primary) 16%, var(--surface-panel));
-}
-
-.safety-share-seg.is-flash {
-  background: var(--ctx-cached);
-}
-
-.safety-share-seg.is-heavy {
-  background: var(--ctx-input);
-}
-
-.safety-monitor-advice {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 6px 9px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  font-size: var(--fs-xs);
-  line-height: 1.45;
-  color: var(--text-secondary);
-}
-
-.safety-monitor-advice[hidden] {
-  display: none;
-}
-
-.safety-monitor-advice.tone-warn {
-  background: var(--metric-warn-soft);
-  border-color: color-mix(in srgb, var(--metric-warn) 26%, transparent);
-  color: var(--metric-warn);
-}
-
-.safety-monitor-advice.tone-danger {
-  background: var(--metric-danger-soft);
-  border-color: color-mix(in srgb, var(--metric-danger) 28%, transparent);
-  color: var(--metric-danger);
-}
-
-.safety-advice-icon {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.safety-monitor-note {
-  font-size: var(--fs-xs);
-  line-height: 1.45;
+.safety-empty-state {
+  font-size: var(--fs-sm);
+  line-height: 1.5;
   color: var(--text-muted);
+  padding: 2px 0;
+}
+
+.safety-empty-state[hidden] {
+  display: none;
 }
