@@ -1855,12 +1855,12 @@ const DEFAULT_MAX_DIR_WALK_ENTRIES = 20000;
  * - 对最大深度与最大遍历条目数做安全上界，防止畸形目录树拖死扫描。
  *
  * @param {string} rootDir
- * @param {{ maxDepth?: number, maxEntries?: number }} [options={}]
+ * @param {{ maxDepth?: number, maxEntries?: number, onFile?: (path: string, stat: import('node:fs').Stats) => void }} [options={}]
  * @returns {{ sizeBytes: number, truncated: boolean }}
  */
 export function sumVerifiedDirTreeBytes(
   rootDir,
-  { maxDepth = DEFAULT_MAX_DIR_WALK_DEPTH, maxEntries = DEFAULT_MAX_DIR_WALK_ENTRIES } = {}
+  { maxDepth = DEFAULT_MAX_DIR_WALK_DEPTH, maxEntries = DEFAULT_MAX_DIR_WALK_ENTRIES, onFile } = {}
 ) {
   const cleanRoot = String(rootDir || '').trim();
   if (!cleanRoot) return { sizeBytes: 0, truncated: false };
@@ -1909,6 +1909,7 @@ export function sumVerifiedDirTreeBytes(
       if (!st || st.isSymbolicLink()) continue;
       if (st.isFile()) {
         sizeBytes += Number(st.size || 0);
+        onFile?.(childPath, st);
       } else if (st.isDirectory()) {
         if (depth < depthLimit) {
           stack.push({ dirPath: childPath, depth: depth + 1 });
