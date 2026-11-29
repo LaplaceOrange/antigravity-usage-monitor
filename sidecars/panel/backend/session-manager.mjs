@@ -69,6 +69,7 @@ import {
   resolveNoFollowPath,
   resolveScopedTrajectoryCacheStore,
   sumVerifiedDirTreeBytes,
+  walkVerifiedDirBytes,
 } from './session-store.mjs';
 import {
   computeSqliteWalSig,
@@ -205,7 +206,7 @@ function lstatMtimeAndSizeSig(filePath) {
   }
 }
 
-function inspectBrainDirInfo(brainPath) {
+function* inspectBrainDirInfoChunks(brainPath) {
   const logsDir = join(brainPath, '.system_generated', 'logs');
   const full = join(logsDir, 'transcript_full.jsonl');
   const short = join(logsDir, 'transcript.jsonl');
@@ -213,7 +214,7 @@ function inspectBrainDirInfo(brainPath) {
   const shortKey = process.platform === 'win32' ? short.toLowerCase() : short;
   let transcriptPath = '';
   let transcriptStat;
-  const size = sumVerifiedDirTreeBytes(brainPath, {
+  const size = yield* walkVerifiedDirBytes(brainPath, {
     onFile(path, stat) {
       const key = process.platform === 'win32' ? path.toLowerCase() : path;
       if (key === fullKey || (key === shortKey && !transcriptPath)) {
@@ -631,6 +632,91 @@ function readClientMetadataCache(clientRoot) {
   }, map);
 }
 
+function* sumSessionTelemetry(steps, archived, resolveStepModel) {
+  let totalTokens = 0;
+  let costUsd = 0;
+  for (let i = 0; i < steps.length; i++) {
+    if (i && i % 128 === 0) yield;
+    const st = steps[i];
+    if (!st || typeof st !== 'object') continue;
+    const inTok = Math.max(0, Number(st.inputTokens || 0));
+    const cacheTok = Math.max(0, Number(st.cacheReadTokens || 0));
+    const outTok = Math.max(0, Number(st.outputTokens || 0));
+    totalTokens += inTok + cacheTok + outTok;
+    if (resolveStepModel) {
+      try {
+        const mInfo = resolveStepModel(st);
+        const c = computeStepCost(st, mInfo?.pricing);
+        if (Number.isFinite(c) && c > 0) costUsd += c;
+      } catch {
+        // ignore
+      }
+    }
+  }
+  return {
+    recorded: true,
+    stepCount: steps.length,
+    totalTokens,
+    costUsd: +costUsd.toFixed(4),
+    archived,
+    hasUsage: steps.length > 0 || totalTokens > 0,
+  };
+}
+
+function* cachedSessionTelemetry(entry, resolveStepModel, phase) {
+  const steps = Array.isArray(entry.steps) ? entry.steps : [];
+  const archived = Boolean(entry.archived);
+  const revision = pricingCatalogRevision;
+  const cached = ledgerEntrySummaryMemo.get(entry);
+  if (cached && cached.stepsRef.deref() === steps && cached.stepCount === steps.length &&
+      cached.archived === archived && cached.revision === revision && cached.phase === phase) {
+    return cached.summary;
+  }
+  const summary = yield* sumSessionTelemetry(steps, archived, resolveStepModel);
+  ledgerEntrySummaryMemo.set(entry, {
+    stepsRef: new WeakRef(steps), stepCount: steps.length, archived, revision, phase, summary,
+  });
+  return summary;
+}
+
+// Keep unflushed live usage from the service's ledger without sending step arrays
+// through postMessage. Slice long accounting runs before they can monopolize a turn.
+export async function prepareSessionScanOverlay(options) {
+  const store = resolveScopedTrajectoryCacheStore(options, getLocalTrajectoryCacheStore);
+  if (!store) return options.cacheStore === null ? { replace: true, totals: new Map() } : undefined;
+  // An injected store may use a different ledger path. Its snapshot is authoritative.
+  const overlay = options.cacheStore === undefined && typeof store.getSessionScanOverlay === 'function'
+    ? store.getSessionScanOverlay()
+    : { replace: true, entries: store.listCachedTrajectoryEntries?.({ shared: true }) || [] };
+  if (!overlay || (!overlay.replace && !overlay.entries.length)) return;
+  const totals = new Map();
+  const resolver = createStepModelResolver();
+  const phase = getPricingPhaseEpoch();
+  let deadline = performance.now() + 5;
+  for (const [id, entry] of overlay.entries) {
+    const cid = normalizeSessionUuid(id);
+    if (!cid) continue;
+    let summary = null;
+    if (entry) {
+      const chunks = cachedSessionTelemetry(entry, resolver, phase);
+      for (;;) {
+        const part = chunks.next();
+        if (part.done) { summary = part.value; break; }
+        if (performance.now() >= deadline) {
+          await yieldMacrotask();
+          deadline = performance.now() + 5;
+        }
+      }
+    }
+    totals.set(cid, summary);
+    if (performance.now() >= deadline) {
+      await yieldMacrotask();
+      deadline = performance.now() + 5;
+    }
+  }
+  return { replace: overlay.replace, totals };
+}
+
 function buildLedgerTelemetryLookup(cacheStore, warnings = null) {
   const map = new Map();
   if (!cacheStore || typeof cacheStore.listCachedTrajectoryEntries !== 'function') {
@@ -661,56 +747,13 @@ function buildLedgerTelemetryLookup(cacheStore, warnings = null) {
   function get(cid) {
     const entry = byId.get(cid);
     if (!entry) return null;
-    const steps = Array.isArray(entry.steps) ? entry.steps : [];
-    const archived = Boolean(entry.archived);
-    let summary = null;
-    const cached = ledgerEntrySummaryMemo.get(entry);
-    if (
-      cached &&
-      cached.stepsRef.deref() === steps &&
-      cached.stepCount === steps.length &&
-      cached.archived === archived && cached.revision === pricingCatalogRevision && cached.phase === phase
-    ) {
-      summary = cached.summary;
-    } else {
-      if (resolveStepModel === undefined) {
-        try { resolveStepModel = createStepModelResolver(); } catch { resolveStepModel = null; }
-      }
-      let totalTokens = 0;
-      let costUsd = 0;
-      for (const st of steps) {
-        if (!st || typeof st !== 'object') continue;
-        const inTok = Math.max(0, Number(st.inputTokens || 0));
-        const cacheTok = Math.max(0, Number(st.cacheReadTokens || 0));
-        const outTok = Math.max(0, Number(st.outputTokens || 0));
-        totalTokens += inTok + cacheTok + outTok;
-        if (resolveStepModel) {
-          try {
-            const mInfo = resolveStepModel(st);
-            const c = computeStepCost(st, mInfo?.pricing);
-            if (Number.isFinite(c) && c > 0) costUsd += c;
-          } catch {
-            // ignore
-          }
-        }
-      }
-      summary = {
-        recorded: true,
-        stepCount: steps.length,
-        totalTokens,
-        costUsd: +costUsd.toFixed(4),
-        archived,
-        hasUsage: steps.length > 0 || totalTokens > 0,
-      };
-      ledgerEntrySummaryMemo.set(entry, {
-        revision: pricingCatalogRevision, phase,
-        stepsRef: new WeakRef(steps),
-        stepCount: steps.length,
-        archived,
-        summary,
-      });
+    if (resolveStepModel === undefined) {
+      try { resolveStepModel = createStepModelResolver(); } catch { resolveStepModel = null; }
     }
-    return summary;
+    const chunks = cachedSessionTelemetry(entry, resolveStepModel, phase);
+    let part = chunks.next();
+    while (!part.done) part = chunks.next();
+    return part.value;
   }
   return { get };
 }
@@ -732,6 +775,32 @@ function readVerifiedSessionFile(dir, name) {
   return child.ok && child.exists ? child : null;
 }
 
+function readClientSessionArtifacts(clientRoot) {
+  const convCheck = resolveNoFollowPath(clientRoot, ['conversations']);
+  const verifiedConvDir = convCheck.ok && convCheck.stat?.isDirectory() ? convCheck.path : '';
+  const convFiles = readSessionArtifactDirectory(convCheck, {
+    classify: (name) => classifySessionArtifact(name, ['db', 'db-wal', 'db-shm', 'pb']),
+    read: readVerifiedSessionFile,
+  });
+  const brainDirs = readSessionArtifactDirectory(resolveNoFollowPath(clientRoot, ['brain']), {
+    recursive: true,
+    classify: (name) => classifySessionArtifact(name, ['brain']),
+    read(dir, name) {
+      const child = lstatVerifiedChild(dir, name, { expectDir: true });
+      return child.ok && child.exists ? child : null;
+    },
+  });
+  const annotations = readSessionArtifactDirectory(resolveNoFollowPath(clientRoot, ['annotations']), {
+    classify: (name) => classifySessionArtifact(name, ['pbtxt']),
+    read(dir, name) {
+      const file = readVerifiedSessionFile(dir, name);
+      return file ? { ...file, title: readAnnotationTitleCached(file.path, file.stat) } : null;
+    },
+  });
+
+  return { verifiedConvDir, convFiles, brainDirs, annotations };
+}
+
 function scanSingleClientSessions(
   def,
   {
@@ -741,6 +810,7 @@ function scanSingleClientSessions(
     runningClients,
     onlineDeleteClients,
     telemetryLookup,
+    artifactSnapshot,
     options,
     warnings,
   }
@@ -807,28 +877,8 @@ function scanSingleClientSessions(
       (bytes) => parseSummaryProtoIndexIds(bytes, { isDesktop: Boolean(def.isDesktopProto), strict: false }), new Set())
     : new Set();
 
-  const convCheck = resolveNoFollowPath(clientRoot, ['conversations']);
-  const verifiedConvDir = convCheck.ok && convCheck.stat?.isDirectory() ? convCheck.path : '';
-  const convFiles = readSessionArtifactDirectory(convCheck, {
-    classify: (name) => classifySessionArtifact(name, ['db', 'db-wal', 'db-shm', 'pb']),
-    read: readVerifiedSessionFile,
-  });
-  const brainDirs = readSessionArtifactDirectory(resolveNoFollowPath(clientRoot, ['brain']), {
-    recursive: true,
-    classify: (name) => classifySessionArtifact(name, ['brain']),
-    read(dir, name) {
-      const child = lstatVerifiedChild(dir, name, { expectDir: true });
-      return child.ok && child.exists ? { ...child, info: inspectBrainDirInfo(child.path) } : null;
-    },
-  });
-  const annotations = readSessionArtifactDirectory(resolveNoFollowPath(clientRoot, ['annotations']), {
-    classify: (name) => classifySessionArtifact(name, ['pbtxt']),
-    read(dir, name) {
-      const file = readVerifiedSessionFile(dir, name);
-      return file ? { ...file, title: readAnnotationTitleCached(file.path, file.stat) } : null;
-    },
-  });
-
+  const { verifiedConvDir, convFiles, brainDirs, annotations } =
+    artifactSnapshot || readClientSessionArtifacts(clientRoot);
   const candidateIds = new Set([...summaryMap.keys(), ...metadataCacheMap.keys(), ...protoIds,
     ...convFiles.keys(), ...brainDirs.keys(), ...annotations.keys()]);
   const previousRows = sessionRowsByClient.get(clientRoot);
@@ -859,8 +909,20 @@ function scanSingleClientSessions(
       continue;
     }
 
+    if (brain && !brain.info && options.deferBrainSize) options.pendingBrains?.push(brain);
+    if (brain && !brain.info && !options.deferBrainSize) {
+      // Revalidate ancestry before using an entry retained across directory notifications.
+      const verified = resolveNoFollowPath(clientRoot, ['brain', basename(brain.path)]);
+      if (verified.ok && verified.stat?.isDirectory()) {
+        const chunks = inspectBrainDirInfoChunks(verified.path);
+        let result = chunks.next();
+        while (!result.done) result = chunks.next();
+        brain.info = result.value;
+      }
+    }
+    const brainInfo = brain?.info;
     const previous = previousRows?.get(cid);
-    if (previous && previous.dbFiles === dbFiles && previous.brain === brain &&
+    if (previous && previous.dbFiles === dbFiles && previous.brain === brain && previous.brainInfo === brainInfo &&
         previous.annotation === annotation && previous.summary === summary && previous.metaCache === metaCache &&
         previous.hasIndex === hasIndex && previous.protection === protection) {
       prelimCandidates.push(previous);
@@ -875,7 +937,6 @@ function scanSingleClientSessions(
     const walStat = db && wal ? wal.stat : null;
     const hasNonEmptyWal = Number(walStat?.size || 0) > 0;
     const dbSizeBytes = db ? dbStat.size + (walStat?.size || 0) + (shm?.stat.size || 0) : 0;
-    const brainInfo = brain?.info;
     const brainSizeBytes = brainInfo?.sizeBytes || 0;
     const sizeBytes = dbSizeBytes + (pb?.stat.size || 0) + brainSizeBytes + (annotation?.stat.size || 0);
     const primaryFilePath = db?.path || pb?.path || brain?.path || annotation?.path || '';
@@ -1116,6 +1177,8 @@ function scanSingleClientSessions(
       dbSizeBytes,
       brainSizeBytes,
       subagentSizeBytes: 0,
+      ...(hasBrain && !brainInfo ? { sizePending: true } : {}),
+      ...(brainInfo?.truncated ? { sizeTruncated: true } : {}),
       lastModifiedMs: effectiveLastModMs,
       stepCount: Math.max(
         0,
@@ -1180,6 +1243,8 @@ function scanSingleClientSessions(
     }
     if (rootParent) {
       const subBytes = Number(rec.sizeBytes || 0);
+      if (rec.sizePending) rootParent.sizePending = true;
+      if (rec.sizeTruncated) rootParent.sizeTruncated = true;
       rootParent.subagentCount += 1;
       rootParent.sizeBytes += subBytes;
       rootParent.dbSizeBytes += Number(rec.dbSizeBytes || 0);
@@ -1195,6 +1260,7 @@ function scanSingleClientSessions(
     const rec = rawRecords.get(migItem.cascadeId);
     if (rec) {
       migItem.sizeBytes = Number(rec.sizeBytes || 0);
+      if (rec.sizeTruncated) migItem.sizeTruncated = true;
     }
   }
 
@@ -1228,6 +1294,11 @@ function scanSingleClientSessions(
       totalSizeBytes,
     },
     sessions: clientSessions,
+    // Pin the membership of this preview while the worker yields to attachment I/O.
+    // Watcher reconciliation and concurrent readers still update the shared index.
+    artifactSnapshot: options.pendingBrains?.length ? {
+      verifiedConvDir, convFiles: new Map(convFiles), brainDirs: new Map(brainDirs), annotations: new Map(annotations),
+    } : undefined,
     migrationInfo: {
       clientInfo: {
         id: def.id,
@@ -1259,10 +1330,10 @@ function finalizeLocalSessionsScan(
     cli: clients.find((c) => c.id === 'cli')?.totalSizeBytes || 0,
     ide_legacy: clients.find((c) => c.id === 'ide_legacy')?.totalSizeBytes || 0,
   };
-  const totalSizeBytes = allSessions.reduce((sum, s) => sum + Number(s.sizeBytes || 0), 0);
+  const totalSizeBytes = clients.reduce((sum, client) => sum + client.totalSizeBytes, 0);
   const counts = {
-    total: allSessions.length,
-    indexOnly: allSessions.filter((s) => s.indexOnly).length,
+    total: clients.reduce((sum, client) => sum + client.sessionCount, 0),
+    indexOnly: clients.reduce((sum, client) => sum + client.indexOnlyCount, 0),
     totalSizeBytes,
     byClient: {
       desktop: clients.find((c) => c.id === 'desktop')?.sessionCount || 0,
@@ -1358,7 +1429,7 @@ const yieldMacrotask = () => new Promise((resolve) => setImmediate(resolve));
  * 异步非阻塞版三端扫描（专供 Worker HTTP API 使用）：异步探测运行态进程与在线删除端点，
  * 并在各客户端间让出事件循环，避免同步进程枚举或大规模本地扫描阻塞 `/api/telemetry` 与 RPC 心跳。
  */
-export async function scanLocalSessionsAsync(options = {}) {
+async function prepareAsyncSessionScan(options) {
   const rawGeminiOverride = String(options.geminiDir || '').trim();
   const geminiDir = resolveGeminiDir(options.geminiDir);
   const backupDir = resolveMigrationBackupRoot(options.backupDir, rawGeminiOverride);
@@ -1367,7 +1438,7 @@ export async function scanLocalSessionsAsync(options = {}) {
   const warnings = [];
   await yieldMacrotask();
   const telemetryLookup = buildLedgerTelemetryLookup(
-    resolveScopedTrajectoryCacheStore(options, getLocalTrajectoryCacheStore),
+    options.telemetryOverlay?.replace ? null : resolveScopedTrajectoryCacheStore(options, getLocalTrajectoryCacheStore),
     warnings
   );
   const runningClients = await runningClientsPromise;
@@ -1375,34 +1446,97 @@ export async function scanLocalSessionsAsync(options = {}) {
     warnings.push(`process_detection_unavailable: ${runningClients.error || 'unknown'}`);
   }
   const onlineDeleteClients = await detectOnlineDeleteClientsAsync(runningClients, options);
+  const overlay = options.telemetryOverlay;
+  const usage = overlay ? {
+    get: (cid) => overlay.totals.has(cid) ? overlay.totals.get(cid) : telemetryLookup.get(cid),
+  } : telemetryLookup;
+  return { geminiDir, rawGeminiOverride, backupDir, runningClients, onlineDeleteClients,
+    telemetryLookup: usage, options, warnings };
+}
+
+export async function scanLocalSessionsAsync(options = {}) {
+  const ctx = await prepareAsyncSessionScan(options);
   const clients = [];
-  const allSessions = [];
-  const migrationParts = [];
-  const ctx = {
-    geminiDir,
-    rawGeminiOverride,
-    backupDir,
-    runningClients,
-    onlineDeleteClients,
-    telemetryLookup,
-    options,
-    warnings,
-  };
+  const sessions = [];
+  const migration = [];
   for (const def of SESSION_CLIENT_DEFS) {
     await yieldMacrotask();
     const out = scanSingleClientSessions(def, ctx);
     clients.push(out.clientInfo);
-    if (out.migrationInfo) migrationParts.push(out.migrationInfo);
-    for (const s of out.sessions) allSessions.push(s);
+    migration.push(out.migrationInfo);
+    for (const row of out.sessions) sessions.push(row);
   }
-  return finalizeLocalSessionsScan(
-    clients,
-    allSessions,
-    runningClients,
-    onlineDeleteClients,
-    warnings,
-    migrationParts
-  );
+  return finalizeLocalSessionsScan(clients, sessions, ctx.runningClients, ctx.onlineDeleteClients, ctx.warnings, migration);
+}
+
+const SESSION_PAGE_SIZE = 96;
+
+// The worker advances only when the consumer requests another page. Resolve roots
+// and child visibility first, then measure attachments after the preview is visible.
+export async function* streamSessionPages(options = {}) {
+  const ctx = await prepareAsyncSessionScan(options);
+  const clients = [];
+  const migration = [];
+  const pending = [];
+  function* clientPages(def, out, preview) {
+    const rows = out.sessions;
+    const moves = preview ? [] : out.migrationInfo.sessions;
+    const projects = preview ? [] : out.migrationInfo.desktopProjects || [];
+    const count = Math.max(1, rows.length, moves.length, projects.length);
+    for (let offset = 0; offset < count; offset += SESSION_PAGE_SIZE) {
+      const end = offset + SESSION_PAGE_SIZE;
+      yield { clientId: def.id, preview,
+        sessions: rows.slice(offset, end), moves: moves.slice(offset, end), projects: projects.slice(offset, end) };
+    }
+  }
+  function finish(out) {
+    clients.push(out.clientInfo);
+    migration.push({ clientInfo: out.migrationInfo.clientInfo });
+  }
+  for (const def of SESSION_CLIENT_DEFS) {
+    options.signal?.throwIfAborted();
+    const pendingBrains = [];
+    const out = scanSingleClientSessions(def, { ...ctx, options: { ...options, deferBrainSize: true, pendingBrains } });
+    const needsSizes = out.sessions.some((row) => row.sizePending);
+    if (needsSizes) pending.push({ def, pendingBrains, artifactSnapshot: out.artifactSnapshot });
+    else finish(out);
+    if (!needsSizes || options.includePreview !== false) yield* clientPages(def, out, needsSizes);
+  }
+  for (const { def, pendingBrains, artifactSnapshot } of pending) {
+    const root = join(ctx.geminiDir, def.dirName);
+    let deadline = performance.now() + 8;
+    for (const brain of pendingBrains) {
+      if (brain.info) continue;
+      const path = resolveNoFollowPath(root, ['brain', basename(brain.path)]);
+      if (!path.ok || !path.stat?.isDirectory()) {
+        brain.info = { sizeBytes: 0, truncated: true };
+        continue;
+      }
+      const chunks = inspectBrainDirInfoChunks(path.path);
+      try {
+        for (;;) {
+          if (performance.now() >= deadline) {
+            await yieldMacrotask();
+            options.signal?.throwIfAborted();
+            deadline = performance.now() + 8;
+          }
+          const result = chunks.next();
+          if (result.done) { brain.info = result.value; break; }
+        }
+      } finally {
+        chunks.return();
+      }
+    }
+    const out = scanSingleClientSessions(def, { ...ctx, artifactSnapshot, options: { ...options, skipRecovery: true } });
+    finish(out);
+    yield* clientPages(def, out, false);
+  }
+  const order = (a, b) => SESSION_CLIENT_DEFS.findIndex((def) => def.id === a.id) -
+    SESSION_CLIENT_DEFS.findIndex((def) => def.id === b.id);
+  clients.sort(order);
+  migration.sort((a, b) => order(a.clientInfo, b.clientInfo));
+  const catalog = finalizeLocalSessionsScan(clients, [], ctx.runningClients, ctx.onlineDeleteClients, ctx.warnings, migration);
+  yield { done: true, catalog };
 }
 
 /**
