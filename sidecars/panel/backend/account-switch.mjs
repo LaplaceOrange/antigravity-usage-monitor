@@ -38,8 +38,12 @@ import {
   setUnlockedVaultSessionKey,
   verifyVaultPassword,
 } from './account-vault-crypto.mjs';
-import { HERE } from './config.mjs';
+import { HERE, loadSettings, lsRuntimeEndpoint } from './config.mjs';
 import { callLsRpc } from './ls-rpc.mjs';
+import {
+  NETWORK_PROXY_MANAGED_ENV_KEY,
+  resolveHostLaunchProxyProfileForSettings,
+} from './network-proxy.mjs';
 
 const ACCOUNT_ERRORS = new Set([
   'unsupported', 'invalidEmail', 'invalidCredential', 'credentialTooLarge', 'notFound',
@@ -1004,12 +1008,25 @@ export async function handleAccountCredentialAction(
       fallbackEmail: email,
       maxBytes: platform === 'darwin' ? 1900 : 2560,
     });
+    let switchProxyProfile = null;
+    if (lsRuntimeEndpoint.addr !== 'test.invalid' || !store) {
+      const savedSettings = loadSettings();
+      const { profile: candidateProfile } = await resolveHostLaunchProxyProfileForSettings(
+        savedSettings,
+        { platform, forceRefresh: true }
+      );
+      const hadManagedInEnv = Boolean(String(process.env?.[NETWORK_PROXY_MANAGED_ENV_KEY] || '').trim());
+      if (candidateProfile.active || hadManagedInEnv) {
+        switchProxyProfile = candidateProfile;
+      }
+    }
     const updated = await runStore({
       action: 'scheduleSwitch',
       email,
       credential: hostSwitchCredential,
       vaultCredential: sealedCurrent.stored,
       expectedCredential: saved.credential,
+      ...(switchProxyProfile ? { proxyProfile: switchProxyProfile } : {}),
       ...(sealedCurrent.vaultUnlocked
         ? { vaultUnlocked: true, expectedSecuritySalt: sealedCurrent.expectedSecuritySalt }
         : {}),

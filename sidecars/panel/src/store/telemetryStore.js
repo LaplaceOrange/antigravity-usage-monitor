@@ -62,6 +62,10 @@ import {
   normalizeHoverModules,
   normalizeHoverSyncOverviewMetrics,
   normalizeModelDisplayMode,
+  normalizeNetworkProxyBypass,
+  normalizeNetworkProxyForceHttp1,
+  normalizeNetworkProxyMode,
+  normalizeNetworkProxyUrl,
   normalizeOverviewMetricStyle,
   normalizeOverviewMetrics,
   normalizeOverviewModules,
@@ -624,6 +628,22 @@ export function isEquivalentTelemetry(prev, next) {
     Number(prev.cloudCodeProxy?.ruleCount || 0) !== Number(next.cloudCodeProxy?.ruleCount || 0) ||
     String(prev.cloudCodeProxy?.error || '') !== String(next.cloudCodeProxy?.error || '') ||
     Number(prev.cloudCodeProxy?.syncedAtMs || 0) !== Number(next.cloudCodeProxy?.syncedAtMs || 0)
+  ) {
+    return false;
+  }
+  if (
+    String(pSet?.networkProxyMode || 'off') !== String(nSet?.networkProxyMode || 'off') ||
+    String(pSet?.networkProxyUrl || '') !== String(nSet?.networkProxyUrl || '') ||
+    String(pSet?.networkProxyBypass || '') !== String(nSet?.networkProxyBypass || '') ||
+    Boolean(pSet?.networkProxyForceHttp1) !== Boolean(nSet?.networkProxyForceHttp1) ||
+    String(prev.networkProxy?.state || 'disabled') !== String(next.networkProxy?.state || 'disabled') ||
+    String(prev.networkProxy?.configuredUrl || '') !== String(next.networkProxy?.configuredUrl || '') ||
+    String(prev.networkProxy?.activeUrl || '') !== String(next.networkProxy?.activeUrl || '') ||
+    Boolean(prev.networkProxy?.activeForceHttp1) !== Boolean(next.networkProxy?.activeForceHttp1) ||
+    Boolean(prev.networkProxy?.canRelaunch) !== Boolean(next.networkProxy?.canRelaunch) ||
+    String(prev.networkProxy?.systemProxyDetected || '') !==
+      String(next.networkProxy?.systemProxyDetected || '') ||
+    Boolean(prev.networkProxy?.mismatch) !== Boolean(next.networkProxy?.mismatch)
   ) {
     return false;
   }
@@ -2063,7 +2083,27 @@ export async function saveSettingsPatch(patch) {
       safePatch.accountSwitchRiskAccepted = false;
       safePatch.contextWindowRiskAccepted = false;
       safePatch.contextWindowSwarmEnabled = false;
+      safePatch.networkProxyMode = 'off';
     }
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyMode')) {
+    const effectiveDevMode = Object.prototype.hasOwnProperty.call(safePatch, 'developerModeEnabled')
+      ? safePatch.developerModeEnabled
+      : telemetryStore.getState().telemetry?.settings?.developerModeEnabled === true;
+    safePatch.networkProxyMode = effectiveDevMode
+      ? normalizeNetworkProxyMode(safePatch.networkProxyMode)
+      : 'off';
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyUrl')) {
+    safePatch.networkProxyUrl = normalizeNetworkProxyUrl(safePatch.networkProxyUrl);
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyBypass')) {
+    safePatch.networkProxyBypass = normalizeNetworkProxyBypass(safePatch.networkProxyBypass);
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'networkProxyForceHttp1')) {
+    safePatch.networkProxyForceHttp1 = normalizeNetworkProxyForceHttp1(
+      safePatch.networkProxyForceHttp1
+    );
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'riskyFeaturesEnabled')) {
     const effectiveDevMode = Object.prototype.hasOwnProperty.call(safePatch, 'developerModeEnabled')
@@ -2267,6 +2307,7 @@ export async function saveSettingsPatch(patch) {
     inFlightTelemetryPoll = null;
     void fetchTelemetry({ force: false });
   }
+  return serverSettings || safePatch;
 }
 
 export async function saveModelContextWindow(modelId, option) {
@@ -2454,6 +2495,55 @@ export async function fetchQuotaReservationLog() {
       body: { __quotaReservationAction: 'log' },
     });
   }
+}
+
+async function callNetworkProxyEndpoint(path, method, fallbackAction, payload = undefined) {
+  try {
+    return await callSidecarApi(path, {
+      method,
+      ...(method === 'POST' ? { body: payload || {} } : {}),
+    });
+  } catch (err) {
+    if (!isUnregisteredSessionRouteError(err)) {
+      if (err?.data && typeof err.data === 'object' && err.data.ok === false) {
+        return err.data;
+      }
+      throw err;
+    }
+    return callSidecarApi('/api/settings', {
+      method: 'POST',
+      body: { __networkProxyAction: fallbackAction, payload: payload || {} },
+    });
+  }
+}
+
+export async function fetchNetworkProxyStatus({ refresh = false } = {}) {
+  const res = await callNetworkProxyEndpoint(
+    refresh ? '/api/network-proxy?refresh=1' : '/api/network-proxy',
+    'GET',
+    'get',
+    { refresh: Boolean(refresh) }
+  );
+  if (res && typeof res === 'object' && res.state) {
+    const cur = telemetryStore.getState().telemetry;
+    if (cur) {
+      telemetryStore.setState({
+        telemetry: { ...cur, networkProxy: res },
+      });
+    }
+  }
+  return res;
+}
+
+export async function testNetworkProxyConnectivity(payload = {}) {
+  const body = { action: 'test', ...(payload && typeof payload === 'object' ? payload : {}) };
+  return callNetworkProxyEndpoint('/api/network-proxy', 'POST', 'test', body);
+}
+
+export async function relaunchHostWithNetworkProxy(payload = {}) {
+  const action = payload?.action === 'restore_direct' ? 'restore_direct' : 'relaunch';
+  const body = { ...(payload && typeof payload === 'object' ? payload : {}), action };
+  return callNetworkProxyEndpoint('/api/network-proxy', 'POST', action, body);
 }
 
 export async function executeSessionMigration(payload) {

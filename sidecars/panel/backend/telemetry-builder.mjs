@@ -55,6 +55,7 @@ import { buildOfficialQuotaPools } from './quota-pools.mjs';
 import { recordAccountQuotaSnapshot } from './account-quota-history.mjs';
 import { updatePoolQuotaReservationEstimates } from './quota-reservation.mjs';
 import { getDefaultCloudCodeProxyStatus } from './cloudcode-proxy.mjs';
+import { getCachedOsSystemProxyUrl, inspectNetworkProxyRuntime } from './network-proxy.mjs';
 import { getEffectiveHostTheme } from './host-theme-store.mjs';
 import { getDefaultWindowBridgeStatus } from './window-bridge.mjs';
 import {
@@ -2437,6 +2438,10 @@ export async function buildTelemetryPayloadInternal(
     windowBridge: getDefaultWindowBridgeStatus(),
     hostTheme: getEffectiveHostTheme(),
     cloudCodeProxy: getDefaultCloudCodeProxyStatus(),
+    networkProxy: inspectNetworkProxyRuntime(settings, {
+      systemProxyUrl: getCachedOsSystemProxyUrl(),
+      isRemote,
+    }),
     cliStatusLine: getCliStatusLineRuntimeStatus(),
     settings,
     contextWindowModels: getContextWindowGroups(getContextWindowModels(clientConfigs, contextModelCatalog)).map((group) => {

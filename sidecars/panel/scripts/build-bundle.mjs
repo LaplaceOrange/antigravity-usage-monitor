@@ -662,6 +662,7 @@ export function buildBundle(panelDir = PANEL_DIR) {
     'src/components/settings/SessionManagerCard.js',
     'src/components/settings/SessionMigrationCard.js',
     'src/components/settings/HostI18nCard.js',
+    'src/components/settings/NetworkProxyCard.js',
     'src/views/settings/SettingsGeneralTab.js',
     'src/views/settings/SettingsStructureTab.js',
     'src/views/settings/SettingsSessionsTab.js',

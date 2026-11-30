@@ -10,6 +10,10 @@ import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { BRIDGE_API_ROUTE_DEFS, LOCAL_ENDPOINT_ID } from '../shared/window-bridge-protocol.mjs';
 import {
+  isValidNetworkProxyBypass,
+  isValidNetworkProxyUrl,
+} from '../shared/settings-normalization.mjs';
+import {
   getAccountQuotaHistoryPayload,
   getLatestRecordedHostEmail,
 } from './account-quota-history.mjs';
@@ -42,16 +46,31 @@ import {
   inFlightRequests,
   isAccountSwitchFeatureActive,
   isContextWindowFeatureActive,
+  isNetworkProxyGateOpen,
   isPlainObject,
   loadSettings,
   lsRuntimeEndpoint,
   normalizeFullSettings,
   normalizeModelDisplayMode,
   normalizeModernUi,
+  normalizeNetworkProxyBypass,
+  normalizeNetworkProxyForceHttp1,
+  normalizeNetworkProxyMode,
+  normalizeNetworkProxyUrl,
   normalizePluginUpdateMode,
   normalizeWindowMountMode,
   saveJson,
 } from './config.mjs';
+import { invalidateDefaultCloudCodeProxyUpstreamCache } from './cloudcode-proxy.mjs';
+import {
+  NETWORK_PROXY_MANAGED_ENV_KEY,
+  checkNetworkProxyPortOpen,
+  clearOsSystemProxyCache,
+  detectOsSystemProxySnapshot,
+  inspectNetworkProxyRuntime,
+  probeNetworkProxyDiagnostics,
+  resolveHostLaunchProxyProfileForSettings,
+} from './network-proxy.mjs';
 import {
   getContextWindowModels,
   getContextWindowGroups,
@@ -442,6 +461,11 @@ export function executeSettingsAction(data) {
   const bridgeAuxChanged =
     (updated.autoConfigureLaunch !== false) !== (current.autoConfigureLaunch !== false) ||
     (updated.enableRemoteSshTelemetry !== false) !== (current.enableRemoteSshTelemetry !== false);
+  const networkProxyChanged =
+    String(updated.networkProxyMode || 'off') !== String(current.networkProxyMode || 'off') ||
+    String(updated.networkProxyUrl || '') !== String(current.networkProxyUrl || '') ||
+    String(updated.networkProxyBypass || '') !== String(current.networkProxyBypass || '') ||
+    Boolean(updated.networkProxyForceHttp1) !== Boolean(current.networkProxyForceHttp1);
   const affectsBackendTelemetry =
     updated.weeklyLimitMode !== current.weeklyLimitMode ||
     updated.weeklyTokenBudget !== current.weeklyTokenBudget ||
@@ -450,8 +474,12 @@ export function executeSettingsAction(data) {
     updated.windowMountMode !== prevMountMode ||
     bridgeAuxChanged ||
     riskyGateChanged ||
-    contextWindowScopeChanged;
+    contextWindowScopeChanged ||
+    networkProxyChanged;
   inFlightRequests.clear();
+  if (networkProxyChanged || riskyGateChanged) {
+    invalidateDefaultCloudCodeProxyUpstreamCache();
+  }
   if (affectsBackendTelemetry) {
     clearTelemetryBuilderMemo();
   }
@@ -579,6 +607,8 @@ export function executeResetSettingsAction() {
     };
   }
   inFlightRequests.clear();
+  invalidateDefaultCloudCodeProxyUpstreamCache();
+  clearOsSystemProxyCache();
   clearTelemetryBuilderMemo();
   const prevMountMode = normalizeWindowMountMode(
     current.windowMountMode,
@@ -1037,6 +1067,295 @@ export async function executeHostI18nPostAction(data = {}, opts = {}) {
   };
 }
 
+let networkProxyRelaunchCooldownUntil = 0;
+
+export async function executeNetworkProxyGetAction(data = undefined, opts = {}) {
+  const epCtx = resolveActionEndpoint(data, opts);
+  if (!epCtx.ok) {
+    return buildEndpointErrorResponse(epCtx);
+  }
+  const settings = loadSettings();
+  if (!isNetworkProxyGateOpen(settings)) {
+    return {
+      status: 403,
+      contentType: 'application/json',
+      headers: { 'Cache-Control': 'no-store' },
+      body: JSON.stringify({
+        ok: false,
+        error: 'developer_mode_required',
+        errorCode: 'developer_mode_required',
+      }),
+    };
+  }
+  const forceRefresh =
+    data?.refresh === true || data?.refresh === '1' || data?.refresh === 'true';
+  const env = opts?.env || process.env;
+  const platform = opts?.platform || process.platform;
+  let systemProxyUrl = '';
+  if (!epCtx.isRemote) {
+    const canProbeOs =
+      typeof opts?.detectSystemProxyFn === 'function' ||
+      typeof opts?.execFileFn === 'function' ||
+      lsRuntimeEndpoint.addr !== 'test.invalid';
+    if (canProbeOs) {
+      const snap =
+        typeof opts?.detectSystemProxyFn === 'function'
+          ? await opts.detectSystemProxyFn({ platform, env, forceRefresh })
+          : await detectOsSystemProxySnapshot({
+              platform,
+              env,
+              execFileFn: opts?.execFileFn || null,
+              forceRefresh,
+            }).catch(() => ({ url: '' }));
+      systemProxyUrl = typeof snap === 'string' ? snap : String(snap?.url || '');
+    }
+  }
+  const runtime = inspectNetworkProxyRuntime(settings, {
+    env,
+    platform,
+    systemProxyUrl,
+    isRemote: epCtx.isRemote,
+  });
+  return {
+    status: 200,
+    contentType: 'application/json',
+    headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify({
+      ok: true,
+      ...runtime,
+      relaunching: Date.now() < networkProxyRelaunchCooldownUntil,
+    }),
+  };
+}
+
+export async function executeNetworkProxyPostAction(data = undefined, opts = {}) {
+  const epCtx = resolveActionEndpoint(data, opts);
+  if (!epCtx.ok) {
+    return buildEndpointErrorResponse(epCtx);
+  }
+  const respond = (status, payload) => ({
+    status,
+    contentType: 'application/json',
+    headers: { 'Cache-Control': 'no-store' },
+    body: JSON.stringify(payload),
+  });
+  if (epCtx.isRemote) {
+    return respond(400, { ok: false, error: 'unsupported_remote' });
+  }
+
+  const cleanData = isPlainObject(data) ? stripEndpointField(data) : {};
+  const action = String(cleanData.action || '').trim().toLowerCase();
+  const env = opts?.env || process.env;
+  const platform = opts?.platform || process.platform;
+  const currentSettings = loadSettings();
+  const gateOpen = isNetworkProxyGateOpen(currentSettings);
+  const hadManagedInEnv = Boolean(String(env?.[NETWORK_PROXY_MANAGED_ENV_KEY] || '').trim());
+
+  if (!gateOpen && !(action === 'restore_direct' && hadManagedInEnv)) {
+    return respond(403, {
+      ok: false,
+      error: 'developer_mode_required',
+      errorCode: 'developer_mode_required',
+    });
+  }
+
+  const resolveLiveSystemProxyUrl = async (forceRefresh = true) => {
+    if (typeof opts?.detectSystemProxyFn === 'function') {
+      const snap = await opts.detectSystemProxyFn({ platform, env, forceRefresh });
+      return typeof snap === 'string' ? snap : String(snap?.url || '');
+    }
+    if (lsRuntimeEndpoint.addr === 'test.invalid' && !opts?.execFileFn) {
+      return '';
+    }
+    const snap = await detectOsSystemProxySnapshot({
+      platform,
+      env,
+      execFileFn: opts?.execFileFn || null,
+      forceRefresh,
+    }).catch(() => ({ url: '' }));
+    return String(snap?.url || '');
+  };
+
+  if (action === 'test') {
+    const mode =
+      cleanData.mode !== undefined
+        ? normalizeNetworkProxyMode(cleanData.mode)
+        : normalizeNetworkProxyMode(currentSettings.networkProxyMode);
+    let targetProxyUrl = '';
+    if (mode === 'system') {
+      targetProxyUrl = await resolveLiveSystemProxyUrl(true);
+      if (!targetProxyUrl) {
+        return respond(200, {
+          ok: false,
+          stage: 'system',
+          tcpOk: false,
+          tunnelOk: false,
+          errorCode: 'system_proxy_unavailable',
+          error: 'No OS system proxy detected',
+        });
+      }
+    } else {
+      targetProxyUrl =
+        typeof cleanData.proxyUrl === 'string'
+          ? cleanData.proxyUrl
+          : String(currentSettings.networkProxyUrl || '');
+    }
+    const probeFn =
+      typeof opts?.probeProxyFn === 'function' ? opts.probeProxyFn : probeNetworkProxyDiagnostics;
+    const probed = await probeFn(targetProxyUrl, {
+      ...(opts?.targetHost ? { targetHost: String(opts.targetHost) } : {}),
+      ...(opts?.targetPort ? { targetPort: Number(opts.targetPort) } : {}),
+    });
+    return respond(200, probed);
+  }
+
+  if (action === 'relaunch' || action === 'restore_direct') {
+    const nowMs = Date.now();
+    if (opts?.skipCooldown !== true && nowMs < networkProxyRelaunchCooldownUntil) {
+      return respond(429, {
+        ok: false,
+        error: 'relaunch_cooldown',
+        errorCode: 'relaunch_cooldown',
+      });
+    }
+
+    if (action === 'restore_direct') {
+      const saved = executeSettingsAction({ networkProxyMode: 'off' });
+      if (!saved.ok) return respond(saved.status || 500, { ok: false, error: 'save_failed' });
+    } else if (isPlainObject(cleanData.settingsPatch)) {
+      const allowedPatch = {};
+      if (cleanData.settingsPatch.networkProxyMode !== undefined) {
+        allowedPatch.networkProxyMode = normalizeNetworkProxyMode(
+          cleanData.settingsPatch.networkProxyMode
+        );
+      }
+      if (cleanData.settingsPatch.networkProxyUrl !== undefined) {
+        const rawUrl = cleanData.settingsPatch.networkProxyUrl;
+        if (!isValidNetworkProxyUrl(rawUrl)) {
+          return respond(400, {
+            ok: false,
+            error: 'invalid_proxy_url',
+            errorCode: 'invalid_proxy_url',
+          });
+        }
+        allowedPatch.networkProxyUrl = normalizeNetworkProxyUrl(rawUrl);
+      }
+      if (cleanData.settingsPatch.networkProxyBypass !== undefined) {
+        const rawBypass = cleanData.settingsPatch.networkProxyBypass;
+        if (!isValidNetworkProxyBypass(rawBypass)) {
+          return respond(400, {
+            ok: false,
+            error: 'invalid_proxy_bypass',
+            errorCode: 'invalid_proxy_bypass',
+          });
+        }
+        allowedPatch.networkProxyBypass = normalizeNetworkProxyBypass(rawBypass);
+      }
+      if (cleanData.settingsPatch.networkProxyForceHttp1 !== undefined) {
+        allowedPatch.networkProxyForceHttp1 = normalizeNetworkProxyForceHttp1(
+          cleanData.settingsPatch.networkProxyForceHttp1
+        );
+      }
+      if (Object.keys(allowedPatch).length > 0) {
+        const saved = executeSettingsAction(allowedPatch);
+        if (!saved.ok) return respond(saved.status || 500, { ok: false, error: 'save_failed' });
+      }
+    }
+
+    const nextSettings = loadSettings();
+    const effectiveMode =
+      action === 'restore_direct'
+        ? 'off'
+        : normalizeNetworkProxyMode(nextSettings.networkProxyMode);
+    const { profile } = await resolveHostLaunchProxyProfileForSettings(
+      action === 'restore_direct' ? { ...nextSettings, networkProxyMode: 'off' } : nextSettings,
+      {
+        platform,
+        env,
+        forceRefresh: true,
+        detectSystemProxyFn: () => resolveLiveSystemProxyUrl(true),
+      }
+    );
+
+    if (effectiveMode === 'system' && !profile.active && cleanData.force !== true) {
+      return respond(200, {
+        ok: false,
+        systemProxyUnavailable: true,
+        errorCode: 'system_proxy_unavailable',
+        error: 'No OS system proxy detected',
+      });
+    }
+
+    if (profile.active && cleanData.force !== true) {
+      const checkPortFn =
+        typeof opts?.checkPortFn === 'function' ? opts.checkPortFn : checkNetworkProxyPortOpen;
+      const portCheck = await checkPortFn(profile.url, 900);
+      if (!portCheck?.ok) {
+        return respond(200, {
+          ok: false,
+          portUnreachable: true,
+          host: portCheck?.host || '',
+          port: portCheck?.port || 0,
+          errorCode: portCheck?.errorCode || 'port_error',
+          error: portCheck?.error || 'Proxy port is not reachable',
+        });
+      }
+    }
+
+    const bridgeSnap = getDefaultWindowBridgeStatus();
+    const rawProduct = String(cleanData.product || 'auto').trim().toLowerCase();
+    const preferredProduct =
+      rawProduct === 'ide' || rawProduct === 'desktop'
+        ? rawProduct
+        : String(bridgeSnap?.targetProduct || 'auto').trim().toLowerCase() || 'auto';
+
+    const needsBridgeCdp =
+      nextSettings.windowMountMode !== 'sidebar' ||
+      isContextWindowFeatureActive(nextSettings) ||
+      Boolean(bridgeSnap?.active);
+    const shouldProvisionLaunchers = nextSettings.autoConfigureLaunch !== false && needsBridgeCdp;
+
+    let readOnlyShortcutPaths = [];
+    if (
+      shouldProvisionLaunchers &&
+      typeof opts?.relaunchFn !== 'function' &&
+      lsRuntimeEndpoint.addr !== 'test.invalid'
+    ) {
+      if (preferredProduct !== 'desktop') {
+        ensureIdeRemoteDebuggingArgv({ enabled: true });
+      }
+      const launchProduct =
+        preferredProduct === 'ide' ? 'ide' : preferredProduct === 'desktop' ? 'desktop' : 'both';
+      const launchConfig = await ensureDesktopLaunchEntriesConfigured({
+        enabled: true,
+        product: launchProduct,
+      }).catch(() => null);
+      readOnlyShortcutPaths = launchConfig?.readOnlyPaths || [];
+    }
+
+    const relaunchFn =
+      typeof opts?.relaunchFn === 'function' ? opts.relaunchFn : triggerDesktopHostRelaunch;
+    const launched = await relaunchFn({
+      env,
+      platform,
+      preferredProduct,
+      stalePortFiles: resolveDevToolsPortCandidates(),
+      readOnlyShortcutPaths,
+      includeDebugPort: needsBridgeCdp,
+      proxyProfile: profile,
+    });
+    if (launched?.ok) {
+      networkProxyRelaunchCooldownUntil = Date.now() + 10_000;
+    }
+    return respond(launched?.ok ? 200 : Number(launched?.status || 500), {
+      ...launched,
+      proxyActive: Boolean(profile.active),
+    });
+  }
+
+  return respond(400, { ok: false, error: 'unsupported_action' });
+}
+
 export function executeRevealFileAction(data, opts = {}) {
   const result = revealLocalExportFile(data?.filePath, {
     ...(opts?.platform ? { platform: opts.platform } : {}),
@@ -1289,6 +1608,15 @@ export async function dispatchBridgeApiRequest(pathname, method, data, opts = un
           opts
         );
       }
+      if (isPlainObject(data) && typeof data.__networkProxyAction === 'string') {
+        if (data.__networkProxyAction === 'get') {
+          return executeNetworkProxyGetAction(data.payload || data, opts);
+        }
+        return executeNetworkProxyPostAction(
+          { ...(isPlainObject(data.payload) ? data.payload : {}), action: data.__networkProxyAction },
+          opts
+        );
+      }
       if (isPlainObject(data) && data.__fxAction === 'sync') {
         return executeFxSyncAction(opts);
       }
@@ -1337,6 +1665,10 @@ export async function dispatchBridgeApiRequest(pathname, method, data, opts = un
       return executeHostI18nGetAction(opts);
     case 'host_i18n_action':
       return executeHostI18nPostAction(data, opts);
+    case 'network_proxy_get':
+      return executeNetworkProxyGetAction(data, opts);
+    case 'network_proxy_action':
+      return executeNetworkProxyPostAction(data, opts);
     case 'sessions_list':
       return executeSessionsListAction(data, opts);
     case 'sessions_cleanup_preview':

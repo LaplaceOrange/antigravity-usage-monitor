@@ -1769,6 +1769,7 @@ export async function runPosixCredentialStore(
             expectedCredential: request.expectedCredential,
             vaultUnlocked: Boolean(request.vaultUnlocked),
             expectedSecuritySalt: String(request.expectedSecuritySalt || ''),
+            ...(request.proxyProfile ? { proxyProfile: request.proxyProfile } : {}),
             vault: paths.vault,
             statusFile: paths.statusFile,
             fallbacks: paths.fallbacks,

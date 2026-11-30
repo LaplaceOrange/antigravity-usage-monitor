@@ -2401,8 +2401,10 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(otherPane.hasAttribute('hidden'), false);
     assert.equal(thirdNavBar.hasAttribute('hidden'), true, '3rd-level menu hidden when switching to Other tab');
     const otherSelects = otherPane.querySelectorAll('.custom-select');
-    assert.equal(otherSelects.length, 3);
+    assert.equal(otherSelects.length, 4);
     const modelFormatSelectEl = otherSelects[0];
+    assert.ok(otherSelects[1].classList.contains('proxy-protocol-select'));
+    assert.equal(otherPane.querySelector('.settings-proxy-panel').hasAttribute('hidden'), false);
 
     // Toggle stepModelSelect: short -> upstream -> upstream_compact
     assert.ok(modelFormatSelectEl.querySelector('.select-label').textContent.includes('精简代号'));
@@ -2419,7 +2421,7 @@ test('Compiled app.js mounts dual Shadow DOM hosts, tracks /c/<uuid> routes, pro
     assert.equal(mockSettings.showUpstreamModel, true);
     assert.ok(modelFormatSelectEl.querySelector('.select-label').textContent.includes('去前缀原始 ID'));
 
-    const [contextModel, contextWindow] = otherSelects.slice(1);
+    const [contextModel, contextWindow] = otherSelects.slice(2);
     const selectOption = (select, index) => {
       select.querySelector('.select-trigger').dispatchEvent({ type: 'click', stopPropagation() {} });
       select.querySelectorAll('.select-option')[index].dispatchEvent({ type: 'click', stopPropagation() {} });

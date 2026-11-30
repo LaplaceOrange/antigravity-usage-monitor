@@ -21,6 +21,7 @@
  *    - macOS / Linux 通过独立后台会话关闭旧实例、清理陈旧 `DevToolsActivePort` 并追加 `--remote-debugging-port=0` 重开。
  */
 
+import { randomBytes } from 'node:crypto';
 import {
   existsSync,
   lstatSync,
@@ -36,9 +37,15 @@ import {
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, win32 as pathWin32 } from 'node:path';
-import { DATA_DIR, HERE, lsRuntimeEndpoint } from './config.mjs';
+import { DATA_DIR, HERE, loadSettings, lsRuntimeEndpoint } from './config.mjs';
 import { classifyDevToolsPortProduct } from './devtools-port-probe.mjs';
 import { writeTextFileAtomicSync } from './fs-atomic.mjs';
+import {
+  MANAGED_PROXY_ENV_KEYS,
+  NETWORK_PROXY_MANAGED_ENV_KEY,
+  applyOrClearManagedProxyEnv,
+  resolveHostLaunchProxyProfileForSettings,
+} from './network-proxy.mjs';
 
 export const REMOTE_DEBUG_LAUNCH_FLAG = '--remote-debugging-port=0';
 export const MACOS_MANAGED_WRAPPER_KEY = 'com.yuhuan.usageMonitor.managedWrapper';
@@ -1590,6 +1597,10 @@ export function buildWindowsRelaunchInnerScript(
 ) {
   const procName = kind === 'ide' ? 'Antigravity IDE' : 'Antigravity';
   const psExe = String(extra?.psExePath || 'powershell.exe').trim() || 'powershell.exe';
+  const proxyProfile = extra?.proxyProfile && typeof extra.proxyProfile === 'object' ? extra.proxyProfile : null;
+  const hasActiveProxy = Boolean(proxyProfile?.active && proxyProfile?.url);
+  const clearManagedProxy = Boolean(extra?.clearManagedProxy || (proxyProfile && !hasActiveProxy && proxyProfile.clearManaged));
+  const includeDebugPort = extra?.includeDebugPort !== false;
   const { fnLines, quotedLines } = buildReadonlyShortcutPatchPsBlock(kind);
   const portLiterals = (Array.isArray(stalePortFiles) ? stalePortFiles : [])
     .map((p) => String(p || '').trim())
@@ -1602,12 +1613,62 @@ export function buildWindowsRelaunchInnerScript(
     .map(psSingleQuote)
     .join(', ');
 
+  const launchArgParts = [];
+  if (includeDebugPort) launchArgParts.push(REMOTE_DEBUG_LAUNCH_FLAG);
+  if (hasActiveProxy && proxyProfile.chromiumServer) {
+    launchArgParts.push(`"--proxy-server=${proxyProfile.chromiumServer}"`);
+    if (proxyProfile.chromiumBypass) {
+      launchArgParts.push(`"--proxy-bypass-list=${proxyProfile.chromiumBypass}"`);
+    }
+  }
+  const launchArgLine = launchArgParts.join(' ');
+  const launchArgPsLiteral = psSingleQuote(launchArgLine);
+
+  const psGodebugMerge = (enable) => [
+    "$gdTokens = @(([string]$env:GODEBUG) -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -and $_ -ne 'http2client=0' })",
+    ...(enable ? ["$gdTokens += 'http2client=0'"] : []),
+    "if ($gdTokens.Count -gt 0) { $env:GODEBUG = ($gdTokens -join ',') } else { Remove-Item Env:GODEBUG -ErrorAction SilentlyContinue }",
+  ];
+  const psClearKeysList = [
+    ...MANAGED_PROXY_ENV_KEYS,
+    NETWORK_PROXY_MANAGED_ENV_KEY,
+    'AGY_CLEAR_MANAGED_PROXY',
+  ]
+    .map((k) => `Env:${k}`)
+    .join(',');
+
+  const proxyEnvLines = hasActiveProxy
+    ? [
+        `$env:HTTP_PROXY = ${psSingleQuote(proxyProfile.url)}`,
+        `$env:HTTPS_PROXY = ${psSingleQuote(proxyProfile.url)}`,
+        `$env:ALL_PROXY = ${psSingleQuote(proxyProfile.url)}`,
+        `$env:http_proxy = ${psSingleQuote(proxyProfile.url)}`,
+        `$env:https_proxy = ${psSingleQuote(proxyProfile.url)}`,
+        `$env:all_proxy = ${psSingleQuote(proxyProfile.url)}`,
+        `$env:NO_PROXY = ${psSingleQuote(proxyProfile.bypass)}`,
+        `$env:no_proxy = ${psSingleQuote(proxyProfile.bypass)}`,
+        `$env:${NETWORK_PROXY_MANAGED_ENV_KEY} = ${psSingleQuote(proxyProfile.specKey)}`,
+        ...psGodebugMerge(Boolean(proxyProfile.forceHttp1)),
+      ]
+    : clearManagedProxy
+      ? [
+          `if ($env:${NETWORK_PROXY_MANAGED_ENV_KEY} -or $env:AGY_CLEAR_MANAGED_PROXY -eq '1') {`,
+          `  Remove-Item ${psClearKeysList} -ErrorAction SilentlyContinue`,
+          ...psGodebugMerge(false).map((line) => `  ${line}`),
+          '}',
+        ]
+      : [];
+  const proxyEnvBlock = proxyEnvLines.join('\n');
+  const elevProxyLines = proxyEnvLines.map((line) => `    ${psSingleQuote(line)},`).join('\n');
+
   return `
 param([string]$HostElevated = '0')
 Start-Sleep -Milliseconds 480
 $exe = ${psSingleQuote(executablePath)}
 $procName = ${psSingleQuote(procName)}
 $psExe = ${psSingleQuote(psExe)}
+$launchArgLine = ${launchArgPsLiteral}
+$hasProxyEnv = ${hasActiveProxy ? '$true' : '$false'}
 $staleList = @(${portLiterals})
 $readOnlyShortcuts = @(${roLiterals})
 $wasHostElevated = ($HostElevated -eq '1') -or ($env:AGY_HOST_WAS_ELEVATED -eq '1')
@@ -1670,17 +1731,20 @@ if ((& $findTargets).Count -gt 0 -and -not $isSelfElevated -and $exe -and (Test-
   $staleJoined = ($staleList | ForEach-Object { "'" + ($_.Replace("'", "''")) + "'" }) -join ', '
   $exeLit = "'" + $exe.Replace("'", "''") + "'"
   $procLit = "'" + $procName.Replace("'", "''") + "'"
+  $argLit = "'" + $launchArgLine.Replace("'", "''") + "'"
   $elevKillBody = @(
     ('$exe = ' + $exeLit),
     ('$procName = ' + $procLit),
+    ('$launchArgLine = ' + $argLit),
     ('$staleList = @(' + $staleJoined + ')'),
     '$mySid = (Get-Process -Id $PID).SessionId',
     '$findTargets = { @(Get-Process -Name $procName -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $mySid -and (-not $_.Path -or -not $exe -or [string]::Equals($_.Path, $exe, [System.StringComparison]::OrdinalIgnoreCase)) }) }',
     '& $findTargets | Stop-Process -Force -ErrorAction SilentlyContinue',
     'for ($i = 0; $i -lt 25; $i++) { if ((& $findTargets).Count -eq 0) { break }; Start-Sleep -Milliseconds 200 }',
     'foreach ($fp in $staleList) { if ($fp -and (Test-Path -LiteralPath $fp)) { Remove-Item -LiteralPath $fp -Force -ErrorAction SilentlyContinue } }',
+${elevProxyLines}
     '$wd = Split-Path -Parent $exe',
-    'Start-Process -FilePath $exe -ArgumentList ''--remote-debugging-port=0'' -WorkingDirectory $wd',
+    'if ($launchArgLine) { Start-Process -FilePath $exe -ArgumentList $launchArgLine -WorkingDirectory $wd } else { Start-Process -FilePath $exe -WorkingDirectory $wd }',
     'Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue'
   ) -join "\`r\`n"
   try {
@@ -1701,17 +1765,27 @@ foreach ($fp in $staleList) {
   }
 }
 
+${proxyEnvBlock}
+
 if ($exe -and (Test-Path -LiteralPath $exe)) {
   $workDir = Split-Path -Parent $exe
-  if ($isSelfElevated -and -not $wasHostElevated) {
+  if ($isSelfElevated -and -not $wasHostElevated -and -not $hasProxyEnv) {
     try {
       $shellApp = New-Object -ComObject Shell.Application
-      $shellApp.ShellExecute($exe, '--remote-debugging-port=0', $workDir, 'open', 1)
+      $shellApp.ShellExecute($exe, $launchArgLine, $workDir, 'open', 1)
     } catch {
-      Start-Process -FilePath $exe -ArgumentList '--remote-debugging-port=0' -WorkingDirectory $workDir
+      if ($launchArgLine) {
+        Start-Process -FilePath $exe -ArgumentList $launchArgLine -WorkingDirectory $workDir
+      } else {
+        Start-Process -FilePath $exe -WorkingDirectory $workDir
+      }
     }
   } else {
-    Start-Process -FilePath $exe -ArgumentList '--remote-debugging-port=0' -WorkingDirectory $workDir
+    if ($launchArgLine) {
+      Start-Process -FilePath $exe -ArgumentList $launchArgLine -WorkingDirectory $workDir
+    } else {
+      Start-Process -FilePath $exe -WorkingDirectory $workDir
+    }
   }
 }
 
@@ -2175,6 +2249,8 @@ export async function triggerDesktopHostRelaunch({
   preferredProduct = 'auto',
   stalePortFiles = [],
   readOnlyShortcutPaths = [],
+  proxyProfile = undefined,
+  includeDebugPort = true,
   execFileFn = null,
   spawnFn = null,
   existsFn = existsSync,
@@ -2258,7 +2334,25 @@ export async function triggerDesktopHostRelaunch({
     };
   }
 
+  let resolvedProxyProfile = proxyProfile;
+  if (resolvedProxyProfile === undefined) {
+    const savedSettings = lsRuntimeEndpoint.addr === 'test.invalid' ? {} : loadSettings();
+    const resolved = await resolveHostLaunchProxyProfileForSettings(savedSettings, {
+      platform,
+      env,
+      forceRefresh: true,
+    });
+    resolvedProxyProfile = resolved.profile;
+  }
+
+  const hadManagedProxyInEnv = Boolean(String(env?.[NETWORK_PROXY_MANAGED_ENV_KEY] || '').trim());
   const cleanEnv = buildSanitizedDesktopRelaunchEnv(env);
+  if (!resolvedProxyProfile?.active) {
+    applyOrClearManagedProxyEnv(cleanEnv, resolvedProxyProfile, {
+      hadManagedInEnv: hadManagedProxyInEnv,
+    });
+  }
+
   const targetKind = hostInfo.kind === 'ide' ? 'ide' : 'desktop';
   const cleanStaleFiles = (Array.isArray(stalePortFiles) ? stalePortFiles : [])
     .map((p) => String(p || '').trim())
@@ -2276,38 +2370,53 @@ export async function triggerDesktopHostRelaunch({
       {
         readOnlyShortcutPaths: cleanReadOnlyPaths,
         psExePath: psExe,
+        proxyProfile: resolvedProxyProfile,
+        clearManagedProxy: hadManagedProxyInEnv && !resolvedProxyProfile?.active,
+        includeDebugPort,
       }
     );
     const tempDir = String(env?.TEMP || env?.TMP || DATA_DIR || homeDir).trim();
     mkdirFn(tempDir, { recursive: true });
-    const relaunchPs1Path = join(tempDir, `agy-monitor-relaunch-${process.pid}.ps1`);
+    const randomSuffix = randomBytes(6).toString('hex');
+    const relaunchPs1Path = join(tempDir, `agy-monitor-relaunch-${process.pid}-${randomSuffix}.ps1`);
     // UTF-8 with BOM ensures Windows PowerShell 5.1 parses non-ASCII paths accurately across all system locales
     writeFileFn(relaunchPs1Path, `\uFEFF${innerScript}\r\n`, 'utf8');
 
     const runner = execFileFn || runLauncherExecFile;
-    await runner(
-      psExe,
-      [
-        '-Sta',
-        '-NoProfile',
-        '-NonInteractive',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-Command',
-        WIN_OUT_OF_JOB_DISPATCH_PS,
-      ],
-      {
-        timeoutMs: 6000,
-        env: {
-          ...cleanEnv,
-          AGY_PS_EXE: psExe,
-          AGY_RELAUNCH_PS1: relaunchPs1Path,
-        },
-      }
-    );
+    try {
+      await runner(
+        psExe,
+        [
+          '-Sta',
+          '-NoProfile',
+          '-NonInteractive',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-Command',
+          WIN_OUT_OF_JOB_DISPATCH_PS,
+        ],
+        {
+          timeoutMs: 6000,
+          env: {
+            ...cleanEnv,
+            ...(hadManagedProxyInEnv && !resolvedProxyProfile?.active
+              ? { AGY_CLEAR_MANAGED_PROXY: '1' }
+              : {}),
+            AGY_PS_EXE: psExe,
+            AGY_RELAUNCH_PS1: relaunchPs1Path,
+          },
+        }
+      );
+    } catch (err) {
+      try {
+        unlinkSync(relaunchPs1Path);
+      } catch {}
+      throw err;
+    }
     return {
       ok: true,
       relaunching: true,
+      proxyActive: Boolean(resolvedProxyProfile?.active),
       product: targetKind,
       platform,
       executablePath: hostInfo.executablePath,
@@ -2315,6 +2424,16 @@ export async function triggerDesktopHostRelaunch({
   }
 
   const spawner = spawnFn || spawnDetachedProcess;
+  const posixProxyEnv = resolvedProxyProfile?.active
+    ? {
+        AGY_PROXY_URL: resolvedProxyProfile.url,
+        AGY_PROXY_BYPASS: resolvedProxyProfile.bypass,
+        AGY_PROXY_SPEC: resolvedProxyProfile.specKey,
+        AGY_PROXY_CHROME_SERVER: resolvedProxyProfile.chromiumServer,
+        AGY_PROXY_CHROME_BYPASS: resolvedProxyProfile.chromiumBypass,
+        AGY_PROXY_FORCE_HTTP1: resolvedProxyProfile.forceHttp1 ? '1' : '0',
+      }
+    : {};
 
   if (platform === 'darwin') {
     const appTarget = hostInfo.appBundlePath || hostInfo.executablePath;
@@ -2326,6 +2445,18 @@ export async function triggerDesktopHostRelaunch({
     const bundleMacOsPrefix = hostInfo.appBundlePath
       ? `${hostInfo.appBundlePath.replace(/\/+$/, '')}/Contents/MacOS/`
       : '';
+    const debugArgPart = includeDebugPort ? `--remote-debugging-port=0` : '';
+    const darwinLaunchCmd = resolvedProxyProfile?.active
+      ? [
+          'p_url="$AGY_PROXY_URL"; p_bypass="$AGY_PROXY_BYPASS"; p_spec="$AGY_PROXY_SPEC"; p_chrome="$AGY_PROXY_CHROME_SERVER"; p_cbypass="$AGY_PROXY_CHROME_BYPASS"; p_h1="$AGY_PROXY_FORCE_HTTP1"',
+          'unset AGY_PROXY_URL AGY_PROXY_BYPASS AGY_PROXY_SPEC AGY_PROXY_CHROME_SERVER AGY_PROXY_CHROME_BYPASS AGY_PROXY_FORCE_HTTP1',
+          `export HTTP_PROXY="$p_url" HTTPS_PROXY="$p_url" ALL_PROXY="$p_url" http_proxy="$p_url" https_proxy="$p_url" all_proxy="$p_url" NO_PROXY="$p_bypass" no_proxy="$p_bypass" ${NETWORK_PROXY_MANAGED_ENV_KEY}="$p_spec"`,
+          'gd_clean=""; old_ifs="$IFS"; IFS=","; for tok in $GODEBUG; do [ -n "$tok" ] && [ "$tok" != "http2client=0" ] && gd_clean="${gd_clean:+$gd_clean,}$tok"; done; IFS="$old_ifs"; if [ "$p_h1" = "1" ]; then gd_clean="${gd_clean:+$gd_clean,}http2client=0"; fi; if [ -n "$gd_clean" ]; then export GODEBUG="$gd_clean"; else unset GODEBUG; fi',
+          `set -- --env "HTTP_PROXY=$p_url" --env "HTTPS_PROXY=$p_url" --env "ALL_PROXY=$p_url" --env "http_proxy=$p_url" --env "https_proxy=$p_url" --env "all_proxy=$p_url" --env "NO_PROXY=$p_bypass" --env "no_proxy=$p_bypass" --env "${NETWORK_PROXY_MANAGED_ENV_KEY}=$p_spec"`,
+          'if [ -n "$GODEBUG" ]; then set -- "$@" --env "GODEBUG=$GODEBUG"; fi',
+          `open -n -a "$AGY_RELAUNCH_APP" "$@" --args ${debugArgPart ? `${debugArgPart} ` : ''}"--proxy-server=$p_chrome" "--proxy-bypass-list=$p_cbypass" >/dev/null 2>&1 || open -n -a "$AGY_RELAUNCH_APP" --args ${debugArgPart ? `${debugArgPart} ` : ''}"--proxy-server=$p_chrome" "--proxy-bypass-list=$p_cbypass" >/dev/null 2>&1`,
+        ].join('; ')
+      : `open -a "$AGY_RELAUNCH_APP"${debugArgPart ? ` --args ${debugArgPart}` : ''} >/dev/null 2>&1`;
     const shScript = [
       'sleep 0.45',
       'find_main_pids() { if [ -n "$AGY_BUNDLE_MACOS" ]; then ps -axo pid=,command= 2>/dev/null | awk -v self="$$" \'BEGIN { pat = ENVIRON["AGY_BUNDLE_MACOS"] } $1 != self && index($0, pat) > 0 && tolower($0) !~ /helper/ { print $1 }\'; else pgrep -ax "$AGY_APP_NAME" 2>/dev/null || true; fi; }',
@@ -2336,11 +2467,12 @@ export async function triggerDesktopHostRelaunch({
       'if is_alive; then pids="$(find_bundle_pids)"; if [ -n "$pids" ]; then kill -KILL $pids >/dev/null 2>&1 || true; elif [ -z "$AGY_BUNDLE_MACOS" ]; then pkill -KILL -ax "$AGY_APP_NAME" >/dev/null 2>&1 || killall -KILL "$AGY_APP_NAME" >/dev/null 2>&1 || true; fi; k=0; while [ $k -lt 15 ] && is_alive; do sleep 0.2; k=$((k+1)); done; fi',
       'old_ifs="$IFS"; set -f; IFS=":"; for f in $AGY_STALE_PORT_FILES; do [ -n "$f" ] && rm -f "$f"; done; set +f; IFS="$old_ifs"',
       'sleep 0.4',
-      'open -a "$AGY_RELAUNCH_APP" --args --remote-debugging-port=0 >/dev/null 2>&1',
+      darwinLaunchCmd,
     ].join('; ');
     await spawner('/bin/sh', ['-c', shScript], {
       env: {
         ...cleanEnv,
+        ...posixProxyEnv,
         AGY_APP_NAME: appName,
         AGY_RELAUNCH_APP: appTarget,
         AGY_BUNDLE_MACOS: bundleMacOsPrefix,
@@ -2350,6 +2482,7 @@ export async function triggerDesktopHostRelaunch({
     return {
       ok: true,
       relaunching: true,
+      proxyActive: Boolean(resolvedProxyProfile?.active),
       product: targetKind,
       platform,
       executablePath: appTarget,
@@ -2358,6 +2491,16 @@ export async function triggerDesktopHostRelaunch({
 
   const procLeaf =
     basename(hostInfo.executablePath) || (targetKind === 'ide' ? 'antigravity-ide' : 'antigravity');
+  const linuxDebugPart = includeDebugPort ? `--remote-debugging-port=0` : '';
+  const linuxLaunchCmd = resolvedProxyProfile?.active
+    ? [
+        'p_url="$AGY_PROXY_URL"; p_bypass="$AGY_PROXY_BYPASS"; p_spec="$AGY_PROXY_SPEC"; p_chrome="$AGY_PROXY_CHROME_SERVER"; p_cbypass="$AGY_PROXY_CHROME_BYPASS"; p_h1="$AGY_PROXY_FORCE_HTTP1"',
+        'unset AGY_PROXY_URL AGY_PROXY_BYPASS AGY_PROXY_SPEC AGY_PROXY_CHROME_SERVER AGY_PROXY_CHROME_BYPASS AGY_PROXY_FORCE_HTTP1',
+        `export HTTP_PROXY="$p_url" HTTPS_PROXY="$p_url" ALL_PROXY="$p_url" http_proxy="$p_url" https_proxy="$p_url" all_proxy="$p_url" NO_PROXY="$p_bypass" no_proxy="$p_bypass" ${NETWORK_PROXY_MANAGED_ENV_KEY}="$p_spec"`,
+        'gd_clean=""; old_ifs="$IFS"; IFS=","; for tok in $GODEBUG; do [ -n "$tok" ] && [ "$tok" != "http2client=0" ] && gd_clean="${gd_clean:+$gd_clean,}$tok"; done; IFS="$old_ifs"; if [ "$p_h1" = "1" ]; then gd_clean="${gd_clean:+$gd_clean,}http2client=0"; fi; if [ -n "$gd_clean" ]; then export GODEBUG="$gd_clean"; else unset GODEBUG; fi',
+        `nohup "$AGY_RELAUNCH_EXE" ${linuxDebugPart ? `${linuxDebugPart} ` : ''}"--proxy-server=$p_chrome" "--proxy-bypass-list=$p_cbypass" >/dev/null 2>&1 &`,
+      ].join('; ')
+    : `nohup "$AGY_RELAUNCH_EXE"${linuxDebugPart ? ` ${linuxDebugPart}` : ''} >/dev/null 2>&1 &`;
   const linuxScript = [
     'sleep 0.45',
     'uid="$(id -u)"',
@@ -2369,11 +2512,12 @@ export async function triggerDesktopHostRelaunch({
     'pids="$(collect_pids)"',
     'if [ -n "$pids" ]; then kill -KILL $pids >/dev/null 2>&1 || true; j=0; while [ $j -lt 15 ]; do pids="$(collect_pids)"; [ -z "$pids" ] && break; sleep 0.2; j=$((j+1)); done; fi',
     'old_ifs="$IFS"; set -f; IFS=":"; for f in $AGY_STALE_PORT_FILES; do [ -n "$f" ] && rm -f "$f"; done; set +f; IFS="$old_ifs"',
-    'nohup "$AGY_RELAUNCH_EXE" --remote-debugging-port=0 >/dev/null 2>&1 &',
+    linuxLaunchCmd,
   ].join('; ');
   await spawner('/bin/sh', ['-c', linuxScript], {
     env: {
       ...cleanEnv,
+      ...posixProxyEnv,
       AGY_RELAUNCH_EXE: hostInfo.executablePath,
       AGY_PROC_NAME: procLeaf,
       AGY_STALE_PORT_FILES: cleanStaleFiles.join(':'),
@@ -2382,6 +2526,7 @@ export async function triggerDesktopHostRelaunch({
   return {
     ok: true,
     relaunching: true,
+    proxyActive: Boolean(resolvedProxyProfile?.active),
     product: targetKind,
     platform,
     executablePath: hostInfo.executablePath,
