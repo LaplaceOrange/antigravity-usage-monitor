@@ -5,18 +5,18 @@
       "locale": "de-DE",
       "name": "German",
       "nativeName": "Deutsch",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "file": "packs/de-DE.json",
-      "sha256": "8753734e537b2744d5068e9b8a733e9b9ab12de642c79a9ee68b1ffc8c605af7",
-      "bytes": 621660,
+      "sha256": "1649ac7c16f88575375d5532261e5226d883ebb6f8ff436867098bb175e5513b",
+      "bytes": 621973,
       "depths": [
         "light",
         "deep"
       ],
       "stats": {
-        "baseExact": 4973,
-        "lightExact": 718,
-        "deepExact": 718,
+        "baseExact": 4970,
+        "lightExact": 723,
+        "deepExact": 723,
         "basePatterns": 972,
         "lightPatterns": 86,
         "deepPatterns": 86

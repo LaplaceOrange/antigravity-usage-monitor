@@ -156,7 +156,6 @@
     "Block": "Blockieren",
     "Blocked": "Blockiert",
     "Blocked, needs input": "Blockiert, Eingabe erforderlich",
-    "Board": "Board",
     "Bot": "Bot",
     "Bot Name": "Bot-Name",
     "Bottom Panel": "Unteres Panel",
@@ -1640,6 +1639,7 @@
   "light": {
     "Auto": "Auto",
     "Auto (Preview)": "Auto (Vorschau)",
+    "Board": "Board",
     "CLI": "CLI",
     "Coordinators Options": "Coordinator-Optionen",
     "DevTools": "DevTools",
@@ -1670,6 +1670,7 @@
   "deep": {
     "Auto": "Automatisch",
     "Auto (Preview)": "Automatisch (Vorschau)",
+    "Board": "Pinnwand",
     "CLI": "Befehlszeile",
     "Coordinators Options": "Koordinator-Optionen",
     "DevTools": "Entwicklertools",
