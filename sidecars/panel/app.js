@@ -1247,7 +1247,7 @@ return { DEFAULT_DISPLAY_CURRENCY, LOCALE_DEFAULT_CURRENCY, CURRENCY_CATALOG, SU
 })();
 
 // --- shared/telemetry-display-rules.mjs ---
-const { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact } = (() => {
+const { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, hasAnyAvailableQuotaPool, hasClaudeQuotaPool, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact } = (() => {
 const THIRD_PARTY_POOL_RE =
 /3p|claude|anthropic|fable|gpt|openai|oss|sonnet|opus|haiku|third[-_\s]?party/i;
 
@@ -1335,6 +1335,36 @@ function isArgonPoolObject(pool){
 if(!pool || typeof pool !== 'object')return false;
 if(pool.poolKey === 'Argon' || pool.family === 'Argon')return true;
 return /\bargon\b/i.test(String(pool.poolKey || pool.poolLabel || pool.family || ''));
+}
+function isClaudePoolObject(pool){
+if(!pool || typeof pool !== 'object')return false;
+if(pool.poolKey === 'Claude & GPT' || pool.family === 'Claude & GPT')return true;
+return isThirdPartyPoolText(pool.poolKey || pool.poolLabel || pool.family || '');
+}
+function hasPoolQuotaNumbers(pool){
+if(!pool || typeof pool !== 'object' || pool.isAvailable === false)return false;
+return readPool5hRemainingPct(pool)!= null || readPoolWeeklyRemainingPct(pool)!= null;
+}
+
+function hasAnyAvailableQuotaPool(quotas){
+if(!quotas || typeof quotas !== 'object')return false;
+const pools = Array.isArray(quotas.pools)? quotas.pools :[];
+if(pools.some(hasPoolQuotaNumbers))return true;
+if(hasPoolQuotaNumbers(quotas.activePool))return true;
+if(readPool5hRemainingPct(quotas.weekly)!= null)return true;
+return false;
+}
+
+function hasClaudeQuotaPool(quotas){
+if(!quotas || typeof quotas !== 'object')return false;
+const pools = Array.isArray(quotas.pools)? quotas.pools :[];
+if(pools.some((p)=> isClaudePoolObject(p)&& hasPoolQuotaNumbers(p))){
+return true;
+}
+if(isClaudePoolObject(quotas.activePool)&& hasPoolQuotaNumbers(quotas.activePool)){
+return true;
+}
+return false;
 }
 
 function hasArgonWeeklyQuotaPool(quotas){
@@ -1488,7 +1518,7 @@ out[remainders[i % remainders.length].key]+= 1;
 }
 return out;
 }
-return { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact };
+return { THIRD_PARTY_POOL_RE, isThirdPartyPoolText, classifySpeedTier, classifyCacheTier, classifyStepCostTier, classifyTtftTier, formatCompactTokens, formatCompactCapsuleCost, formatCompactCapsuleTtft, hasAnyAvailableQuotaPool, hasClaudeQuotaPool, hasArgonWeeklyQuotaPool, resolveCapsuleQuotaSlotPct, scaleBucketsExact };
 })();
 
 // --- shared/window-bridge-protocol.mjs ---
@@ -32116,15 +32146,19 @@ return { createModelFitChart };
 const { CAPSULE_METRIC_KEYS, getCapsuleMetricOptions, getOverviewMetricOptions, splitMetricValueAndUnit, resolveAdaptiveSparklineSpec, extractOverviewMetricSeries, buildSparklineGeometry, resolveQuotaCapsuleSummary, resolveSpecificQuotaSlotSummary, resolveCapsuleMetricPresentation, resolveOverviewMetricCell } = (() => {
 const CAPSULE_METRIC_KEYS = TOPBAR_SLOT_KEYS;
 function getCapsuleMetricOptions({quotas = null,selectedSlots =[]} ={}){
-const showArgonWeekly =
-hasArgonWeeklyQuotaPool(quotas)||
-(Array.isArray(selectedSlots)&& selectedSlots.includes('argon_weekly'));
-return CAPSULE_METRIC_KEYS.filter((key)=> key !== 'argon_weekly' || showArgonWeekly).map(
-(key)=>({
+const selectedSet = new Set(Array.isArray(selectedSlots)? selectedSlots :[]);
+const showArgonWeekly = hasArgonWeeklyQuotaPool(quotas)|| selectedSet.has('argon_weekly');
+const hideClaudeSlots = hasAnyAvailableQuotaPool(quotas)&& !hasClaudeQuotaPool(quotas);
+return CAPSULE_METRIC_KEYS.filter((key)=>{
+if(key === 'argon_weekly')return showArgonWeekly;
+if((key === 'claude_5h' || key === 'claude_weekly')&& hideClaudeSlots){
+return selectedSet.has(key);
+}
+return true;
+}).map((key)=>({
 value: key,
 label: t(`capMetric.${key}`),
-})
-);
+}));
 }
 function getOverviewMetricOptions(){
 return OVERVIEW_METRIC_KEYS.map((key)=>({
@@ -32652,7 +32686,13 @@ warn: false,
 danger: false,
 };
 }
-if(metricKey === 'argon_weekly' && slotCtx.hasTelemetry && !hasArgonWeeklyQuotaPool(slotCtx.quotas)){
+const hideUnavailableSpecificPoolSlot =
+slotCtx.hasTelemetry &&
+((metricKey === 'argon_weekly' && !hasArgonWeeklyQuotaPool(slotCtx.quotas))||
+((metricKey === 'claude_5h' || metricKey === 'claude_weekly')&&
+hasAnyAvailableQuotaPool(slotCtx.quotas)&&
+!hasClaudeQuotaPool(slotCtx.quotas)));
+if(hideUnavailableSpecificPoolSlot){
 return{
 hidden: true,
 metric: 'none',
@@ -35297,13 +35337,26 @@ quotaPaceMarker = 'off',
 ){
 const safeQuotas = quotas ||{};
 const activePool = safeQuotas.activePool ||{};
-const rawPools =
+const incomingPools =
 Array.isArray(safeQuotas.pools)&& safeQuotas.pools.length > 0
 ? safeQuotas.pools
 :[
 {poolKey: 'Gemini',poolLabel: 'Gemini',family: 'Gemini'},
 {poolKey: 'Claude & GPT',poolLabel: 'Claude & GPT',family: 'Claude & GPT'},
 ];
+const hasUsablePool =(p)=>
+Boolean(
+p &&
+p.isAvailable !== false &&
+(p.usedPct != null ||
+p.remainingPct != null ||
+p.weeklyUsedPct != null ||
+p.weeklyRemainingPct != null)
+);
+const rawPools =
+!isPending && incomingPools.some(hasUsablePool)
+? incomingPools.filter(hasUsablePool)
+: incomingPools;
 const weekly = safeQuotas.weekly ||{};
 const effDisplayMode = quotaDisplayMode === 'remaining' ? 'remaining' : 'used';
 const effResetFormat = quotaResetTimeFormat === 'exact' ? 'exact' : 'relative';

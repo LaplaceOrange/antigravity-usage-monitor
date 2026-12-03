@@ -53,7 +53,7 @@ import {
 } from './model-pricing.mjs';
 import { getCloudStatus, getPricingPhaseEpoch, pricingCatalogRevision } from './pricing-catalog.mjs';
 import { getFxStatus } from './fx-rates.mjs';
-import { buildOfficialQuotaPools } from './quota-pools.mjs';
+import { buildOfficialQuotaPools, selectVisibleQuotaPools } from './quota-pools.mjs';
 import { recordAccountQuotaSnapshot } from './account-quota-history.mjs';
 import {
   SM_DAY_MS,
@@ -2681,7 +2681,7 @@ export async function buildTelemetryPayloadInternal(
     });
   }
 
-  const sortedQuotaPools = Array.from(quotaPoolsMap.values()).sort((a, b) => {
+  const sortedQuotaPools = selectVisibleQuotaPools(quotaPoolsMap).sort((a, b) => {
     const order = { Gemini: 0, Argon: 1, Carbon: 2, 'Claude & GPT': 3 };
     return (order[a.family] ?? 99) - (order[b.family] ?? 99);
   });

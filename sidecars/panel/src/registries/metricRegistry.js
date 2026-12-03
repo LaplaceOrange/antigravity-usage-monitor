@@ -22,7 +22,9 @@ import {
 import {
   formatCompactCapsuleCost,
   formatCompactCapsuleTtft,
+  hasAnyAvailableQuotaPool,
   hasArgonWeeklyQuotaPool,
+  hasClaudeQuotaPool,
   resolveCapsuleQuotaSlotPct,
 } from '../../shared/telemetry-display-rules.mjs';
 
@@ -30,20 +32,26 @@ export {
   OVERVIEW_METRIC_KEYS,
   formatCompactCapsuleCost,
   formatCompactCapsuleTtft,
+  hasAnyAvailableQuotaPool,
   hasArgonWeeklyQuotaPool,
+  hasClaudeQuotaPool,
 };
 export const CAPSULE_METRIC_KEYS = TOPBAR_SLOT_KEYS;
 
 export function getCapsuleMetricOptions({ quotas = null, selectedSlots = [] } = {}) {
-  const showArgonWeekly =
-    hasArgonWeeklyQuotaPool(quotas) ||
-    (Array.isArray(selectedSlots) && selectedSlots.includes('argon_weekly'));
-  return CAPSULE_METRIC_KEYS.filter((key) => key !== 'argon_weekly' || showArgonWeekly).map(
-    (key) => ({
-      value: key,
-      label: t(`capMetric.${key}`),
-    })
-  );
+  const selectedSet = new Set(Array.isArray(selectedSlots) ? selectedSlots : []);
+  const showArgonWeekly = hasArgonWeeklyQuotaPool(quotas) || selectedSet.has('argon_weekly');
+  const hideClaudeSlots = hasAnyAvailableQuotaPool(quotas) && !hasClaudeQuotaPool(quotas);
+  return CAPSULE_METRIC_KEYS.filter((key) => {
+    if (key === 'argon_weekly') return showArgonWeekly;
+    if ((key === 'claude_5h' || key === 'claude_weekly') && hideClaudeSlots) {
+      return selectedSet.has(key);
+    }
+    return true;
+  }).map((key) => ({
+    value: key,
+    label: t(`capMetric.${key}`),
+  }));
 }
 
 export function getOverviewMetricOptions() {
@@ -642,7 +650,13 @@ export function resolveCapsuleMetricPresentation(metricKey, slotCtx, ringCircumf
     };
   }
 
-  if (metricKey === 'argon_weekly' && slotCtx.hasTelemetry && !hasArgonWeeklyQuotaPool(slotCtx.quotas)) {
+  const hideUnavailableSpecificPoolSlot =
+    slotCtx.hasTelemetry &&
+    ((metricKey === 'argon_weekly' && !hasArgonWeeklyQuotaPool(slotCtx.quotas)) ||
+      ((metricKey === 'claude_5h' || metricKey === 'claude_weekly') &&
+        hasAnyAvailableQuotaPool(slotCtx.quotas) &&
+        !hasClaudeQuotaPool(slotCtx.quotas)));
+  if (hideUnavailableSpecificPoolSlot) {
     return {
       hidden: true,
       metric: 'none',

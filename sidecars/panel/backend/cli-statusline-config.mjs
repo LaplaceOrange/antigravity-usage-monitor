@@ -36,7 +36,9 @@ import {
   formatCompactCapsuleCost,
   formatCompactCapsuleTtft,
   formatCompactTokens,
+  hasAnyAvailableQuotaPool,
   hasArgonWeeklyQuotaPool,
+  hasClaudeQuotaPool,
   resolveCapsuleQuotaSlotPct,
 } from '../shared/telemetry-display-rules.mjs';
 
@@ -1498,6 +1500,19 @@ export function formatCliStatusLineCapsule(slotCtx = {}, options = {}) {
     const withoutArgon = activeSlots.filter((key) => key !== 'argon_weekly');
     if (withoutArgon.length > 0) {
       activeSlots = withoutArgon;
+    }
+  }
+  if (
+    slotCtx.hasTelemetry !== false &&
+    (activeSlots.includes('claude_5h') || activeSlots.includes('claude_weekly')) &&
+    hasAnyAvailableQuotaPool(slotCtx.quotas) &&
+    !hasClaudeQuotaPool(slotCtx.quotas)
+  ) {
+    const withoutClaude = activeSlots.filter(
+      (key) => key !== 'claude_5h' && key !== 'claude_weekly'
+    );
+    if (withoutClaude.length > 0) {
+      activeSlots = withoutClaude;
     }
   }
   if (slotCtx.stepCount === 0) {
