@@ -990,8 +990,174 @@ export function estimateImageGenStepUsage(step, hasGeneratedResult = true) {
   };
 }
 
+const INVALID_MODEL_VALUE_RE = /^(?:0|unknown|MODEL_(?:UNSPECIFIED|UNKNOWN))$/i;
+
+function isValidModelValue(value) {
+  return (
+    typeof value === 'string' &&
+    value.trim().length > 0 &&
+    !INVALID_MODEL_VALUE_RE.test(value.trim())
+  );
+}
+
+function extractModelIdentityFromPlannerConfig(pc, sourcePrefix = 'plannerConfig') {
+  if (!pc || typeof pc !== 'object') return null;
+  const candidates = [
+    [`${sourcePrefix}.planModel`, pc.planModel],
+    [`${sourcePrefix}.requestedModel.model`, pc.requestedModel?.model],
+    [`${sourcePrefix}.requestedModel.alias`, pc.requestedModel?.alias],
+    [`${sourcePrefix}.modelName`, pc.modelName],
+  ];
+  const hit = candidates.find(([, v]) => isValidModelValue(v));
+  if (!hit) return null;
+  const modelKey = hit[1].trim();
+  const rawModelName = isValidModelValue(pc.modelName) ? pc.modelName.trim() : '';
+  const responseModel =
+    rawModelName &&
+    rawModelName !== modelKey &&
+    !/^MODEL_PLACEHOLDER_/i.test(rawModelName)
+      ? rawModelName
+      : '';
+  return {
+    modelKey,
+    modelSource: hit[0],
+    responseModel,
+    modelDisplayName: '',
+    apiProvider: '',
+  };
+}
+
+function extractModelIdentityFromGenMeta(gm, sourcePrefix = 'genMeta') {
+  if (!gm || typeof gm !== 'object') return null;
+  const chat = gm.chatModel;
+  const customMeta = chat?.customMetadata || chat?.extraMeta || {};
+  const candidates = [
+    [`${sourcePrefix}.chat.usage.model`, chat?.usage?.model],
+    [`${sourcePrefix}.chat.model`, chat?.model],
+    [`${sourcePrefix}.chat.customMetadata.model_enum`, customMeta?.model_enum],
+    [`${sourcePrefix}.chat.responseModel`, chat?.responseModel],
+  ];
+  const hit = candidates.find(([, v]) => isValidModelValue(v));
+  const pcHit = extractModelIdentityFromPlannerConfig(
+    gm.plannerConfig,
+    `${sourcePrefix}.plannerConfig`
+  );
+  if (!hit && !pcHit) return null;
+
+  const modelKey = hit ? hit[1].trim() : pcHit.modelKey;
+  const modelSource = hit ? hit[0] : pcHit.modelSource;
+  const modelDisplayName = String(chat?.modelDisplayName || '').trim();
+  const explicitResp = isValidModelValue(chat?.responseModel) ? chat.responseModel.trim() : '';
+  // 当上游已提供真实 modelDisplayName 时，避免用带档位后缀的 plannerConfig.modelName 干扰已知响应模型对齐
+  const responseModel = explicitResp || (!modelDisplayName && pcHit?.responseModel ? pcHit.responseModel : '');
+  const apiProvider = String(chat?.usage?.apiProvider || '').trim();
+  return {
+    modelKey,
+    modelSource,
+    responseModel,
+    modelDisplayName,
+    apiProvider,
+  };
+}
+
+/**
+ * 在首个 `PLANNER_RESPONSE` 产生 `modelUsage` 之前，按 5 级只读证据链还原失败轮次的目标模型：
+ * 1. `gen_metadata` 按 `executionId` 精确关联（优先失败/未索引记录，包含 `modelDisplayName`）；
+ * 2. `gen_metadata` 按 `last_step_index` 关联触发步；
+ * 3. `USER_INPUT.userConfig.plannerConfig`（消息发出即落盘，早于构造 executor）；
+ * 4. `executorMetadatas` 按 `executionId` 兜底；
+ * 5. 错误文本中显式包含的 `MODEL_PLACEHOLDER_M*` 模型键。
+ */
+function resolvePreErrorModelIdentity({
+  turnStartSteps = [],
+  errorSteps = [],
+  genByExecutionId,
+  genByLastStepIndex,
+  execByExecutionId,
+}) {
+  const execIds = [];
+  const seenExec = new Set();
+  const pushExecId = (raw) => {
+    const id = typeof raw === 'string' ? raw.trim() : '';
+    if (id && !seenExec.has(id)) {
+      seenExec.add(id);
+      execIds.push(id);
+    }
+  };
+  for (let i = errorSteps.length - 1; i >= 0; i -= 1) {
+    pushExecId(errorSteps[i]?.metadata?.executionId);
+  }
+  for (let i = turnStartSteps.length - 1; i >= 0; i -= 1) {
+    pushExecId(turnStartSteps[i]?.step?.metadata?.executionId);
+  }
+
+  for (const eid of execIds) {
+    const gms = genByExecutionId.get(eid);
+    if (!gms || gms.length === 0) continue;
+    const ordered = [
+      ...gms.filter((g) => Boolean(g?.error) || !Array.isArray(g?.stepIndices) || g.stepIndices.length === 0),
+      ...gms.filter((g) => !g?.error && Array.isArray(g?.stepIndices) && g.stepIndices.length > 0),
+    ];
+    for (const gm of ordered) {
+      const id = extractModelIdentityFromGenMeta(gm, 'pre_error.genMeta.execId');
+      if (id) return id;
+    }
+  }
+
+  for (let i = turnStartSteps.length - 1; i >= 0; i -= 1) {
+    const startIdx = Number(turnStartSteps[i]?.stepIndex);
+    if (!Number.isInteger(startIdx) || startIdx < 0) continue;
+    const gms = genByLastStepIndex.get(startIdx);
+    if (!gms || gms.length === 0) continue;
+    for (let j = gms.length - 1; j >= 0; j -= 1) {
+      const id = extractModelIdentityFromGenMeta(gms[j], 'pre_error.genMeta.stepIdx');
+      if (id) return id;
+    }
+  }
+
+  for (let i = turnStartSteps.length - 1; i >= 0; i -= 1) {
+    const ui = turnStartSteps[i]?.step?.userInput;
+    const pc = ui?.userConfig?.plannerConfig || ui?.cascadeConfig?.plannerConfig || null;
+    const id = extractModelIdentityFromPlannerConfig(pc, 'pre_error.userInput');
+    if (id) return id;
+  }
+
+  for (const eid of execIds) {
+    const execMeta = execByExecutionId.get(eid);
+    if (!execMeta) continue;
+    const pc = execMeta.cascadeConfig?.plannerConfig || execMeta.plannerConfig || null;
+    const id = extractModelIdentityFromPlannerConfig(pc, 'pre_error.executorMeta');
+    if (id) return id;
+  }
+
+  for (let i = errorSteps.length - 1; i >= 0; i -= 1) {
+    const payload = extractErrorStepPayload(errorSteps[i]);
+    const match = String(payload?.message || '').match(/\b(MODEL_PLACEHOLDER_M\d+)\b/i);
+    if (match && isValidModelValue(match[1])) {
+      return {
+        modelKey: match[1].toUpperCase(),
+        modelSource: 'pre_error.errorMessage',
+        responseModel: '',
+        modelDisplayName: '',
+        apiProvider: '',
+      };
+    }
+  }
+
+  return {
+    modelKey: 'unknown',
+    modelSource: 'unavailable',
+    responseModel: '',
+    modelDisplayName: '',
+    apiProvider: '',
+  };
+}
+
 export function extractModelSteps(rawSteps = [], generatorMetadata = [], initialState = null) {
   const genByStep = new Map();
+  const genByExecutionId = new Map();
+  const genByLastStepIndex = new Map();
+  const execByExecutionId = new Map();
   const orchestratorExecModels = new Set(
     Array.isArray(initialState?.orchestratorExecModels) ? initialState.orchestratorExecModels : []
   );
@@ -1020,6 +1186,25 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
 
   for (const gm of generatorMetadata || []) {
     collectOrchestratorExecModel(gm?.plannerConfig);
+    const gmExecId = typeof gm?.executionId === 'string' ? gm.executionId.trim() : '';
+    if (gmExecId) {
+      let list = genByExecutionId.get(gmExecId);
+      if (!list) genByExecutionId.set(gmExecId, (list = []));
+      list.push(gm);
+    }
+    const rawLastStepIdx =
+      gm?.lastStepIndex ??
+      gm?.chatModel?.customMetadata?.last_step_index ??
+      gm?.chatModel?.extraMeta?.last_step_index;
+    const parsedLastStepIdx =
+      rawLastStepIdx !== undefined && rawLastStepIdx !== null && /^\d+$/.test(String(rawLastStepIdx).trim())
+        ? Number(String(rawLastStepIdx).trim())
+        : -1;
+    if (parsedLastStepIdx >= 0) {
+      let list = genByLastStepIndex.get(parsedLastStepIdx);
+      if (!list) genByLastStepIndex.set(parsedLastStepIdx, (list = []));
+      list.push(gm);
+    }
     if (!gm?.chatModel) {
       continue;
     }
@@ -1034,10 +1219,17 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
     if (gmMaxIdx >= 0) {
       lastKnownGmStepIdx = Math.max(lastKnownGmStepIdx, gmMaxIdx);
     }
-    if (extractContextBreakdown(gm.chatModel)) {
+    if (!(gm.error && gmMaxIdx < 0) && extractContextBreakdown(gm.chatModel)) {
       latestBreakdownChat = gm.chatModel;
       latestBreakdownStepIdx = gmMaxIdx >= 0 ? gmMaxIdx : lastKnownGmStepIdx;
       latestBreakdownUnindexed = gmMaxIdx < 0;
+    }
+  }
+
+  for (const ex of initialState?.executorMetadatas || []) {
+    const eid = typeof ex?.executionId === 'string' ? ex.executionId.trim() : '';
+    if (eid && !execByExecutionId.has(eid)) {
+      execByExecutionId.set(eid, ex);
     }
   }
 
@@ -1170,6 +1362,7 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
 
   let pendingTurnCleanPrompts = [];
   let pendingTurnDoorbellOnly = false;
+  let pendingTurnStartSteps = [];
   let pendingErrorSteps = [];
 
   const isErrorMessageStep = (step) => {
@@ -1180,6 +1373,131 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
       t === 'ERROR_MESSAGE' ||
       Boolean(step.errorMessage && typeof step.errorMessage === 'object')
     );
+  };
+
+  const consumePendingTurnMeta = () => {
+    let stepIsTurnStart = false;
+    let stepTurnPrompt = '';
+    let stepTurnPromptClean = '';
+    let stepTurnHasMedia = false;
+    let stepTurnMediaOnly = false;
+    if (hasUnconsumedTurn) {
+      turnCounter += 1;
+      activeTurnIndex = turnCounter;
+      stepIsTurnStart = true;
+      const joinedPrompt = pendingTurnPrompts.join('\n').trim();
+      const joinedClean = pendingTurnCleanPrompts.join('\n').trim();
+      stepTurnPrompt =
+        joinedPrompt.length > 180 ? `${joinedPrompt.slice(0, 179)}…` : joinedPrompt;
+      stepTurnPromptClean =
+        joinedClean.length > 180 ? `${joinedClean.slice(0, 179)}…` : joinedClean;
+      stepTurnHasMedia = pendingTurnHasMedia;
+      stepTurnMediaOnly = Boolean(pendingTurnHasMedia && !stepTurnPromptClean);
+      hasUnconsumedTurn = false;
+      pendingTurnPrompts = [];
+      pendingTurnCleanPrompts = [];
+      pendingTurnHasMedia = false;
+      pendingTurnDoorbellOnly = false;
+    }
+    return {
+      stepIsTurnStart,
+      stepTurnPrompt,
+      stepTurnPromptClean,
+      stepTurnHasMedia,
+      stepTurnMediaOnly,
+    };
+  };
+
+  const flushPendingErrors = () => {
+    if (pendingErrorSteps.length === 0) return;
+    const errEntries = pendingErrorSteps;
+    pendingErrorSteps = [];
+    const errSteps = errEntries.map((entry) => entry.step);
+
+    if (hasUnconsumedTurn || result.length === 0) {
+      const anomalyRec = buildStepAnomalyRecord(null, null, null, errSteps);
+      const startStepsSnapshot = pendingTurnStartSteps;
+      pendingTurnStartSteps = [];
+      if (!anomalyRec) return;
+
+      const {
+        stepIsTurnStart,
+        stepTurnPrompt,
+        stepTurnPromptClean,
+        stepTurnHasMedia,
+        stepTurnMediaOnly,
+      } = consumePendingTurnMeta();
+      const modelId = resolvePreErrorModelIdentity({
+        turnStartSteps: startStepsSnapshot,
+        errorSteps: errSteps,
+        genByExecutionId,
+        genByLastStepIndex,
+        execByExecutionId,
+      });
+      const firstErr = errEntries[0];
+      const lastErr = errEntries[errEntries.length - 1];
+      const errStepIndex =
+        lastErr.step?.metadata?.sourceTrajectoryStepInfo?.stepIndex ??
+        lastErr.step?.idx ??
+        lastErr.rawIndex;
+      const createdAt =
+        firstErr.step?.metadata?.createdAt ||
+        lastErr.step?.metadata?.createdAt ||
+        startStepsSnapshot[startStepsSnapshot.length - 1]?.step?.metadata?.createdAt ||
+        null;
+      const createdAtMs = Math.floor(parseIsoMs(createdAt));
+      const primaryKind = anomalyRec.anomaly.primaryKind || 'error';
+
+      result.push({
+        stepIndex: errStepIndex,
+        isCompactionStep: false,
+        isFailedAttemptStep: true,
+        modelKey: modelId.modelKey,
+        modelSource: modelId.modelSource,
+        responseModel: modelId.responseModel,
+        modelIdentityVersion: MODEL_IDENTITY_VERSION,
+        modelDisplayName: modelId.modelDisplayName,
+        apiProvider: modelId.apiProvider,
+        createdAt,
+        createdAtMs,
+        hasVisibleText: false,
+        hasToolCalls: false,
+        inputTokens: 0,
+        cacheReadTokens: 0,
+        outputTokens: 0,
+        thinkingTokens: 0,
+        responseTokens: 0,
+        estimatedContextTokens: 0,
+        maxContextBudgetTokens: 0,
+        contextBreakdown: null,
+        measurementVersion: MEASUREMENT_VERSION,
+        isComplete: false,
+        nativeTtftSec: null,
+        nativeStreamSec: null,
+        viewableDelaySec: null,
+        ttftSec: null,
+        ttftSource: 'unavailable',
+        thinkingDurationSec: null,
+        totalDurationSec: null,
+        totalTokPerSec: null,
+        speedBasis: 'unavailable',
+        speedSampleEligible: false,
+        speedReason: primaryKind === 'canceled' ? 'canceled' : 'error',
+        anomaly: anomalyRec.anomaly,
+        anomalySig: anomalyRec.anomalySig,
+        turnIndex: activeTurnIndex,
+        isTurnStart: stepIsTurnStart,
+        ...(stepIsTurnStart && stepTurnPrompt ? { turnPrompt: stepTurnPrompt } : {}),
+        ...(stepIsTurnStart && stepTurnPromptClean ? { turnPromptClean: stepTurnPromptClean } : {}),
+        ...(stepIsTurnStart ? { turnHasMedia: stepTurnHasMedia, turnMediaOnly: stepTurnMediaOnly } : {}),
+      });
+      return;
+    }
+
+    const lastPrev = result[result.length - 1];
+    if (lastPrev && lastPrev.turnIndex === activeTurnIndex) {
+      mergeTrailingErrorsIntoStep(lastPrev, errSteps);
+    }
   };
 
   const mergeTrailingErrorsIntoStep = (targetStep, errSteps) => {
@@ -1252,13 +1570,9 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
     const isHumanBoundary = isUserTurnBoundary(s);
     const isWakeupBoundary = !isHumanBoundary && isSystemWakeupBoundary(s);
     if (isHumanBoundary || isWakeupBoundary) {
-      if (pendingErrorSteps.length > 0 && result.length > 0) {
-        const lastPrev = result[result.length - 1];
-        if (lastPrev.turnIndex === activeTurnIndex) {
-          mergeTrailingErrorsIntoStep(lastPrev, pendingErrorSteps);
-        }
-      }
-      pendingErrorSteps = [];
+      flushPendingErrors();
+      const boundaryStepIndex =
+        s?.metadata?.sourceTrajectoryStepInfo?.stepIndex ?? s?.idx ?? index;
       const { cleanText, legacyPrompt, hasMedia, isDoorbellOnly = false } = isHumanBoundary
         ? extractUserTurnInfo(s)
         : extractSystemWakeupInfo(s);
@@ -1268,11 +1582,13 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
         pendingTurnCleanPrompts = cleanText ? [cleanText] : [];
         pendingTurnHasMedia = hasMedia;
         pendingTurnDoorbellOnly = Boolean(isWakeupBoundary && isDoorbellOnly);
+        pendingTurnStartSteps = [{ step: s, stepIndex: boundaryStepIndex }];
       } else if (isWakeupBoundary && pendingTurnDoorbellOnly && !isDoorbellOnly && cleanText) {
         // 合并连续唤醒步时，用紧随其后的真实简报/任务正文覆盖前置的纯 #seq 门铃提示
         pendingTurnPrompts = legacyPrompt ? [legacyPrompt] : [];
         pendingTurnCleanPrompts = [cleanText];
         pendingTurnDoorbellOnly = false;
+        pendingTurnStartSteps.push({ step: s, stepIndex: boundaryStepIndex });
       } else if (!(isWakeupBoundary && isDoorbellOnly && !pendingTurnDoorbellOnly)) {
         if (
           legacyPrompt &&
@@ -1287,11 +1603,12 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
           pendingTurnCleanPrompts.push(cleanText);
         }
         if (hasMedia) pendingTurnHasMedia = true;
+        pendingTurnStartSteps.push({ step: s, stepIndex: boundaryStepIndex });
       }
     }
 
     if (isErrorMessageStep(s)) {
-      pendingErrorSteps.push(s);
+      pendingErrorSteps.push({ step: s, rawIndex: index });
       return;
     }
 
@@ -1301,32 +1618,17 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
     if (!u && !isImageGen) {
       return;
     }
-    const stepPendingErrors = pendingErrorSteps;
+    const stepPendingErrors = pendingErrorSteps.map((entry) => entry.step);
     pendingErrorSteps = [];
+    pendingTurnStartSteps = [];
 
-    let stepIsTurnStart = false;
-    let stepTurnPrompt = '';
-    let stepTurnPromptClean = '';
-    let stepTurnHasMedia = false;
-    let stepTurnMediaOnly = false;
-    if (hasUnconsumedTurn) {
-      turnCounter += 1;
-      activeTurnIndex = turnCounter;
-      stepIsTurnStart = true;
-      const joinedPrompt = pendingTurnPrompts.join('\n').trim();
-      const joinedClean = pendingTurnCleanPrompts.join('\n').trim();
-      stepTurnPrompt =
-        joinedPrompt.length > 180 ? `${joinedPrompt.slice(0, 179)}…` : joinedPrompt;
-      stepTurnPromptClean =
-        joinedClean.length > 180 ? `${joinedClean.slice(0, 179)}…` : joinedClean;
-      stepTurnHasMedia = pendingTurnHasMedia;
-      stepTurnMediaOnly = Boolean(pendingTurnHasMedia && !stepTurnPromptClean);
-      hasUnconsumedTurn = false;
-      pendingTurnPrompts = [];
-      pendingTurnCleanPrompts = [];
-      pendingTurnHasMedia = false;
-      pendingTurnDoorbellOnly = false;
-    }
+    const {
+      stepIsTurnStart,
+      stepTurnPrompt,
+      stepTurnPromptClean,
+      stepTurnHasMedia,
+      stepTurnMediaOnly,
+    } = consumePendingTurnMeta();
 
     const stepIndex = m.sourceTrajectoryStepInfo?.stepIndex ?? index;
     if (isImageGen) {
@@ -1510,11 +1812,6 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
 
     // 模型身份 5 级证据链优先级：仅采信当前请求自身的显式字段；
     // 若 Checkpoint 压缩步骤缺失模型字段，稍后由 inferCompactionStepModels 从同轨迹邻居步骤回退推断
-    const isValidModelValue = (value) =>
-      typeof value === 'string' &&
-      value.trim() &&
-      !/^(?:0|unknown|MODEL_(?:UNSPECIFIED|UNKNOWN))$/i.test(value.trim());
-
     const modelCandidates = [
       ['usage.model', u.model],
       ['chat.usage.model', chat?.usage?.model],
@@ -1608,19 +1905,18 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
     });
   });
 
-  if (pendingErrorSteps.length > 0 && result.length > 0) {
-    const lastStep = result[result.length - 1];
-    if (lastStep.turnIndex === activeTurnIndex) {
-      mergeTrailingErrorsIntoStep(lastStep, pendingErrorSteps);
-    }
-  }
+  flushPendingErrors();
 
   // 末尾步骤上下文回填：
   // 1. 末尾为普通步骤且缺少 contextBreakdown 时，只要最近有效 generatorMetadata 未跨过压缩边界即可补齐
   //    （含回退/中断后末尾 `stepIndices: []` 沿前序位置继承的拆解；若未索引拆解规模显著高于当前步则跳过，避免放大已回退水位）；
   // 2. 末尾为压缩步骤且其前序压缩前锚点步骤缺少 contextBreakdown（常见于末尾 `stepIndices: []`）时，回填到该压缩前步骤，
   //    确保压缩后仍可继承 5 个静态上下文通道（绝不直接写到压缩步自身）。
-  if (result.length > 0 && latestBreakdownChat) {
+  let lastNonFailedPos = result.length - 1;
+  while (lastNonFailedPos >= 0 && result[lastNonFailedPos]?.isFailedAttemptStep) {
+    lastNonFailedPos -= 1;
+  }
+  if (lastNonFailedPos >= 0 && latestBreakdownChat) {
     const applyFallbackBreakdown = (targetStep) => {
       const fallbackBreakdown = extractContextBreakdown(latestBreakdownChat);
       if (!fallbackBreakdown) return;
@@ -1651,7 +1947,7 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
       }
     };
 
-    const lastStep = result[result.length - 1];
+    const lastStep = result[lastNonFailedPos];
     if (
       !lastStep.isCompactionStep &&
       !lastStep.contextBreakdown &&
@@ -1662,9 +1958,10 @@ export function extractModelSteps(rawSteps = [], generatorMetadata = [], initial
       lastStep.isCompactionStep &&
       (latestBreakdownStepIdx < 0 || latestBreakdownStepIdx <= lastCompactionStepIdx)
     ) {
-      for (let i = result.length - 2; i >= 0; i -= 1) {
+      for (let i = lastNonFailedPos - 1; i >= 0; i -= 1) {
         const preStep = result[i];
         if (!preStep || preStep.isCompactionStep) break;
+        if (preStep.isFailedAttemptStep) continue;
         if (!preStep.contextBreakdown) {
           applyFallbackBreakdown(preStep);
         }
@@ -1702,6 +1999,7 @@ export function inferCompactionStepModels(steps) {
     Boolean(
       step &&
         !step.isImageGenStep &&
+        !step.isFailedAttemptStep &&
         step.modelKey &&
         step.modelKey !== 'unknown' &&
         step.modelSource !== 'inferred_compaction' &&
@@ -2049,7 +2347,7 @@ export function createSpeedAccumulator() {
  * @param {object} step 标准化步骤对象
  */
 export function accumulateSpeed(acc, step) {
-  if (step.isCompactionStep || step.isImageGenStep) {
+  if (step.isCompactionStep || step.isImageGenStep || step.isFailedAttemptStep) {
     return;
   }
   const metric = speedMetric(step);
@@ -2104,6 +2402,7 @@ export function summarizeTtft(steps) {
       (s) =>
         !s.isCompactionStep &&
         !s.isImageGenStep &&
+        !s.isFailedAttemptStep &&
         s.measurementVersion === MEASUREMENT_VERSION &&
         s.isComplete &&
         Number.isFinite(s.totalDurationSec) &&

@@ -143,6 +143,7 @@ function summarizeStepsForExport(list, displaySettings, exportLocale) {
     const validTps =
       !st.isCompactionStep &&
       !st.isImageGenStep &&
+      !st.isFailedAttemptStep &&
       outTok >= 50 &&
       !st.selectedSpeedReason &&
       Number.isFinite(Number(st.tokPerSec)) &&
@@ -155,6 +156,7 @@ function summarizeStepsForExport(list, displaySettings, exportLocale) {
     const validTtft =
       !st.isCompactionStep &&
       !st.isImageGenStep &&
+      !st.isFailedAttemptStep &&
       st.ttftSec != null &&
       Number.isFinite(Number(st.ttftSec)) &&
       Number(st.ttftSec) >= 0;
@@ -193,7 +195,9 @@ function summarizeStepsForExport(list, displaySettings, exportLocale) {
       };
       byModel.set(mKey, mAcc);
     }
-    mAcc.calls += 1;
+    if (!st.isFailedAttemptStep) {
+      mAcc.calls += 1;
+    }
     mAcc.inTok += inTok;
     mAcc.cacheTok += cacheTok;
     mAcc.outTok += outTok;

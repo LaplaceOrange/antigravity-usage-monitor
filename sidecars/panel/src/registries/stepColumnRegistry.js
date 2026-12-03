@@ -295,19 +295,26 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     thLabel: () => t('stepCol.tokens_combo.th'),
     optLabel: () => t('stepCol.tokens_combo.opt'),
     sigPart: (st) =>
-      `${st.contextTokens}:${st.outputTokens}:${st.thinkingTokens}:${st.responseTokens}`,
-    sortValue: (st) => resolveStepTokenParts(st).ctxTok,
+      `${st.isFailedAttemptStep ? 1 : 0}:${st.contextTokens}:${st.outputTokens}:${st.thinkingTokens}:${st.responseTokens}`,
+    sortValue: (st) => (st?.isFailedAttemptStep ? null : resolveStepTokenParts(st).ctxTok),
     createCell: () => {
       const valEl = h('span');
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
     },
     updateCell: (refs, st) => {
+      if (st?.isFailedAttemptStep) {
+        patchText(refs.valEl, '—');
+        patchAttr(refs.valEl, 'class', 'tone-muted');
+        patchAttr(refs.td, 'title', null);
+        return;
+      }
       const parts = resolveStepTokenParts(st);
       patchText(
         refs.valEl,
         `${formatTokens(parts.ctxTok)} / ${formatTokens(parts.thinkTok)} / ${formatTokens(parts.respTok)}`
       );
+      patchAttr(refs.valEl, 'class', null);
       patchAttr(
         refs.td,
         'title',
@@ -325,19 +332,26 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     thLabel: () => t('stepCol.tokens_io_cache.th'),
     optLabel: () => t('stepCol.tokens_io_cache.opt'),
     sigPart: (st) =>
-      `${st.inputTokens || 0}:${st.outputTokens || 0}:${st.cacheReadTokens || 0}:${st.inCostUsd ?? ''}:${st.outCostUsd ?? ''}:${st.cacheCostUsd ?? ''}`,
-    sortValue: (st) => resolveStepTokenParts(st).totalTok,
+      `${st.isFailedAttemptStep ? 1 : 0}:${st.inputTokens || 0}:${st.outputTokens || 0}:${st.cacheReadTokens || 0}:${st.inCostUsd ?? ''}:${st.outCostUsd ?? ''}:${st.cacheCostUsd ?? ''}`,
+    sortValue: (st) => (st?.isFailedAttemptStep ? null : resolveStepTokenParts(st).totalTok),
     createCell: () => {
       const valEl = h('span');
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
     },
     updateCell: (refs, st) => {
+      if (st?.isFailedAttemptStep) {
+        patchText(refs.valEl, '—');
+        patchAttr(refs.valEl, 'class', 'tone-muted');
+        patchAttr(refs.td, 'title', null);
+        return;
+      }
       const parts = resolveStepTokenParts(st);
       patchText(
         refs.valEl,
         `${formatTokens(parts.inTok)} / ${formatTokens(parts.outTok)} / ${formatTokens(parts.cacheTok)}`
       );
+      patchAttr(refs.valEl, 'class', null);
       patchAttr(
         refs.td,
         'title',
@@ -358,8 +372,9 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
         fmt: formatCustomTokenComboHeader(ctx?.stepTokenComboFormat),
       }),
     sigPart: (st, ctx) =>
-      `${normalizeClientStepTokenComboFormat(ctx?.stepTokenComboFormat)}:${st.contextTokens || 0}:${st.inputTokens || 0}:${st.cacheReadTokens || 0}:${st.outputTokens || 0}:${st.thinkingTokens || 0}:${st.responseTokens ?? ''}:${st.costUsd ?? ''}`,
+      `${st.isFailedAttemptStep ? 1 : 0}:${normalizeClientStepTokenComboFormat(ctx?.stepTokenComboFormat)}:${st.contextTokens || 0}:${st.inputTokens || 0}:${st.cacheReadTokens || 0}:${st.outputTokens || 0}:${st.thinkingTokens || 0}:${st.responseTokens ?? ''}:${st.costUsd ?? ''}`,
     sortValue: (st, ctx) => {
+      if (st?.isFailedAttemptStep) return null;
       const firstSeg = parseClientStepTokenComboSegments(ctx?.stepTokenComboFormat)[0] || 'total';
       const parts = resolveStepTokenParts(st);
       switch (firstSeg) {
@@ -378,6 +393,12 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
       return { td, refs: { td, valEl } };
     },
     updateCell: (refs, st, ctx) => {
+      if (st?.isFailedAttemptStep) {
+        patchText(refs.valEl, '—');
+        patchAttr(refs.valEl, 'class', 'tone-muted');
+        patchAttr(refs.td, 'title', null);
+        return;
+      }
       const segs = parseClientStepTokenComboSegments(ctx?.stepTokenComboFormat);
       const parts = resolveStepTokenParts(st);
       const rendered = segs.map((seg) => resolveSegmentDisplay(seg, parts, st));
@@ -385,6 +406,7 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
         refs.valEl,
         rendered.map((r) => r.short).join(' / ')
       );
+      patchAttr(refs.valEl, 'class', null);
       patchAttr(
         refs.td,
         'title',
@@ -397,15 +419,21 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     key: 'input_tokens',
     thLabel: () => t('stepCol.input_tokens.th'),
     optLabel: () => t('stepCol.input_tokens.opt'),
-    sigPart: (st) => `${st.inputTokens || 0}`,
-    sortValue: (st) => finiteSortNum(st?.inputTokens ?? 0),
+    sigPart: (st) => `${st.isFailedAttemptStep ? 1 : 0}:${st.inputTokens || 0}`,
+    sortValue: (st) => (st?.isFailedAttemptStep ? null : finiteSortNum(st?.inputTokens ?? 0)),
     createCell: () => {
       const valEl = h('span');
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
     },
     updateCell: (refs, st) => {
+      if (st?.isFailedAttemptStep) {
+        patchText(refs.valEl, '—');
+        patchAttr(refs.valEl, 'class', 'tone-muted');
+        return;
+      }
       patchText(refs.valEl, formatTokens(st.inputTokens || 0));
+      patchAttr(refs.valEl, 'class', null);
     },
   },
 
@@ -413,15 +441,21 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     key: 'cache_tokens',
     thLabel: () => t('stepCol.cache_tokens.th'),
     optLabel: () => t('stepCol.cache_tokens.opt'),
-    sigPart: (st) => `${st.cacheReadTokens || 0}`,
-    sortValue: (st) => finiteSortNum(st?.cacheReadTokens ?? 0),
+    sigPart: (st) => `${st.isFailedAttemptStep ? 1 : 0}:${st.cacheReadTokens || 0}`,
+    sortValue: (st) => (st?.isFailedAttemptStep ? null : finiteSortNum(st?.cacheReadTokens ?? 0)),
     createCell: () => {
       const valEl = h('span');
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
     },
     updateCell: (refs, st) => {
+      if (st?.isFailedAttemptStep) {
+        patchText(refs.valEl, '—');
+        patchAttr(refs.valEl, 'class', 'tone-muted');
+        return;
+      }
       patchText(refs.valEl, formatTokens(st.cacheReadTokens || 0));
+      patchAttr(refs.valEl, 'class', null);
     },
   },
 
@@ -429,15 +463,21 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     key: 'output_tokens',
     thLabel: () => t('stepCol.output_tokens.th'),
     optLabel: () => t('stepCol.output_tokens.opt'),
-    sigPart: (st) => `${st.outputTokens || 0}`,
-    sortValue: (st) => finiteSortNum(st?.outputTokens ?? 0),
+    sigPart: (st) => `${st.isFailedAttemptStep ? 1 : 0}:${st.outputTokens || 0}`,
+    sortValue: (st) => (st?.isFailedAttemptStep ? null : finiteSortNum(st?.outputTokens ?? 0)),
     createCell: () => {
       const valEl = h('span');
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
     },
     updateCell: (refs, st) => {
+      if (st?.isFailedAttemptStep) {
+        patchText(refs.valEl, '—');
+        patchAttr(refs.valEl, 'class', 'tone-muted');
+        return;
+      }
       patchText(refs.valEl, formatTokens(st.outputTokens || 0));
+      patchAttr(refs.valEl, 'class', null);
     },
   },
 
@@ -446,8 +486,9 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     thLabel: () => t('stepCol.cache.th'),
     optLabel: () => t('stepCol.cache.opt'),
     sigPart: (st) =>
-      `${st.cacheHitPct ?? 0}:${(st.inputTokens || 0) + (st.cacheReadTokens || 0) > 0 ? 1 : 0}`,
+      `${st.isFailedAttemptStep ? 1 : 0}:${st.cacheHitPct ?? ''}:${(st.inputTokens || 0) + (st.cacheReadTokens || 0) > 0 ? 1 : 0}`,
     sortValue: (st) => {
+      if (st?.isFailedAttemptStep || st?.cacheHitPct == null) return null;
       const prompt = Number(st?.inputTokens || 0) + Number(st?.cacheReadTokens || 0);
       return prompt > 0 ? finiteSortNum(st?.cacheHitPct ?? 0) : null;
     },
@@ -459,6 +500,11 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
       return { td, refs: { td, valEl } };
     },
     updateCell: (refs, st) => {
+      if (st?.isFailedAttemptStep || st?.cacheHitPct == null) {
+        patchText(refs.valEl, '—');
+        patchAttr(refs.valEl, 'class', 'cell-value step-cell-metric tone-muted');
+        return;
+      }
       const promptTokens = Number(st.inputTokens || 0) + Number(st.cacheReadTokens || 0);
       patchText(refs.valEl, formatCachePct(st.cacheHitPct ?? 0));
       patchAttr(
@@ -473,14 +519,19 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     key: 'cost',
     thLabel: () => t('stepCol.cost.th'),
     optLabel: () => t('stepCol.cost.opt'),
-    sigPart: (st) => `${st.costUsd}`,
-    sortValue: (st) => finiteSortNum(st?.costUsd),
+    sigPart: (st) => `${st.isFailedAttemptStep ? 1 : 0}:${st.costUsd}`,
+    sortValue: (st) => (st?.isFailedAttemptStep ? null : finiteSortNum(st?.costUsd)),
     createCell: () => {
       const valEl = h('span', { className: 'step-cost-value' });
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
     },
     updateCell: (refs, st) => {
+      if (st?.isFailedAttemptStep) {
+        patchText(refs.valEl, '—');
+        patchAttr(refs.valEl, 'class', 'step-cost-value tone-muted');
+        return;
+      }
       const costVal = st.costUsd;
       patchText(refs.valEl, formatUsd(costVal, { precise: true }));
       const tone = getStepCostToneClass(costVal);

@@ -198,7 +198,7 @@ export function createStepsSummaryPanel({ onChange, onFilterSteps, showAnomalyTi
     const needTtftFallback = models.some((m) => m && m.avgTtftSec == null);
     if (needTtftFallback) {
       for (const st of chronoSteps) {
-        if (!st.isCompactionStep && Number.isFinite(st.ttftSec) && st.ttftSec >= 0) {
+        if (!st.isCompactionStep && !st.isFailedAttemptStep && Number.isFinite(st.ttftSec) && st.ttftSec >= 0) {
           const gk = getStepModelGroupKey(st);
           const prev = stepTtftFallbackMap.get(gk) || { sum: 0, count: 0 };
           prev.sum += Number(st.ttftSec);

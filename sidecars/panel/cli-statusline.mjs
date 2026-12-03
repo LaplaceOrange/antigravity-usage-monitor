@@ -636,7 +636,9 @@ export function resolveCliLocalSessionMetrics({
       nowMs - dbMtimeMs <= CLI_RUNNING_STALE_MS
   );
 
-  const steps = extractModelSteps(traj.steps, traj.generatorMetadata || []);
+  const steps = extractModelSteps(traj.steps, traj.generatorMetadata || [], {
+    executorMetadatas: traj.executorMetadatas || traj.trajectory?.executorMetadatas || [],
+  });
   if (steps.length === 0) {
     if (targetMemoKey) {
       saveCliTrajMemoEntry(
@@ -681,15 +683,6 @@ export function resolveCliLocalSessionMetrics({
   let latestModelHint = '';
 
   for (const step of steps) {
-    const inTok = Math.max(0, Number(step.inputTokens || 0));
-    const cacheTok = Math.max(0, Number(step.cacheReadTokens || 0));
-    const outTok = Math.max(0, Number(step.outputTokens || 0));
-    const promptTok = inTok + cacheTok;
-
-    totalInputTokens += inTok;
-    totalCacheReadTokens += cacheTok;
-    totalOutputTokens += outTok;
-
     if (step.anomaly && Number(step.anomaly.count) > 0) {
       sessionAnomalyCount += Number(step.anomaly.count);
     }
@@ -700,6 +693,20 @@ export function resolveCliLocalSessionMetrics({
         modelInfo?.label || step.modelDisplayName || step.responseModel || ''
       ).trim();
     }
+
+    if (step.isFailedAttemptStep) {
+      continue;
+    }
+
+    const inTok = Math.max(0, Number(step.inputTokens || 0));
+    const cacheTok = Math.max(0, Number(step.cacheReadTokens || 0));
+    const outTok = Math.max(0, Number(step.outputTokens || 0));
+    const promptTok = inTok + cacheTok;
+
+    totalInputTokens += inTok;
+    totalCacheReadTokens += cacheTok;
+    totalOutputTokens += outTok;
+
     const stepUsd = computeStepCost(step, modelInfo?.pricing || null);
     if (stepUsd !== null && Number.isFinite(stepUsd)) {
       sessionCostUsd += stepUsd;
@@ -759,13 +766,17 @@ export function resolveCliLocalSessionMetrics({
   const sessionCacheHitPct =
     totalPromptAll > 0 ? +((totalCacheReadTokens / totalPromptAll) * 100).toFixed(1) : null;
 
+  const realStepCount = steps.reduce(
+    (sum, step) => sum + (step && !step.isFailedAttemptStep ? 1 : 0),
+    0
+  );
   const resolvedUsedPct =
     latestLimitTokens > 0 && latestContextTokens > 0
       ? Math.min(100, +((latestContextTokens / latestLimitTokens) * 100).toFixed(1))
       : null;
   const computedMetrics = {
     found: true,
-    stepCount: steps.length,
+    stepCount: realStepCount,
     targetIsWaiting,
     waitingApproval,
     tps: latestTps,

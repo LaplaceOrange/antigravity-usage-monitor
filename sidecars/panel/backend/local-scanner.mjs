@@ -645,7 +645,7 @@ function mergeRetainedRevertedSteps(liveSteps, prev) {
     !prev.speedClearedTelemetry ||
     !prev.turnRailTelemetry ||
     Number(prev.contextGroupsTelemetry || 0) < 3 ||
-    !prev.anomalyTelemetry ||
+    Number(prev.anomalyTelemetry || 0) < 2 ||
     !prev.imageGenTelemetry;
   if (isLegacySchemaPrev) return safeLive;
   const prevSteps = Array.isArray(prev.steps) ? prev.steps : [];
@@ -662,7 +662,7 @@ function mergeRetainedRevertedSteps(liveSteps, prev) {
 
   const retainedReverted = [];
   for (const ps of prevSteps) {
-    if (!ps || typeof ps !== 'object') continue;
+    if (!ps || typeof ps !== 'object' || ps.isFailedAttemptStep) continue;
     const idx = Number(ps.stepIndex);
     const liveMatch = Number.isFinite(idx) ? liveByIndex.get(idx) : null;
     if (ps.isReverted) {
@@ -1299,6 +1299,7 @@ function buildSqliteIncrementalCursor({
       cand &&
       cand.isComplete === true &&
       !cand.isCompactionStep &&
+      !cand.isFailedAttemptStep &&
       Number.isFinite(Number(cand.stepIndex)) &&
       Number.isFinite(Number(nextModel?.stepIndex)) &&
       !hasErrorBetween(Number(cand.stepIndex), Number(nextModel.stepIndex))
@@ -2425,7 +2426,10 @@ function loadOfflineTranscriptConversation(
       }
     }
 
-    steps = extractModelSteps(sqliteRawSteps, sqliteTraj.generatorMetadata || []);
+    steps = extractModelSteps(sqliteRawSteps, sqliteTraj.generatorMetadata || [], {
+      executorMetadatas:
+        sqliteTraj.executorMetadatas || sqliteTraj.trajectory?.executorMetadatas || [],
+    });
   }
 
   if (!fromSqlite && steps.length === 0 && transcriptLines.length > 0) {
@@ -3619,7 +3623,7 @@ export async function enumerateAndSyncConversations({
                     prev.speedClearedTelemetry &&
                     prev.turnRailTelemetry &&
                     Number(prev.contextGroupsTelemetry || 0) >= 3 &&
-                    prev.anomalyTelemetry &&
+                    Number(prev.anomalyTelemetry || 0) >= 2 &&
                     prev.imageGenTelemetry &&
                     !hasMissingStepFields(prev) &&
                     !hasMissingTurnRailFields(prev) &&
@@ -3651,6 +3655,8 @@ export async function enumerateAndSyncConversations({
                           lastKnownGmStepIdx: candCursor.lastKnownGmStepIdx,
                           orchestratorExecModels: candCursor.orchestratorExecModels,
                           lastExplicitDonorStep: candCursor.lastExplicitDonorStep,
+                          executorMetadatas:
+                            incRes.executorMetadatas || incRes.trajectory?.executorMetadatas || [],
                         }
                       );
                       if (tailModelSteps.length > 0) {
@@ -3755,7 +3761,10 @@ export async function enumerateAndSyncConversations({
               ? prev.steps
                   .slice(0, prevCursorForInc.stableModelStepsCount)
                   .concat(incrementalTailModelSteps)
-              : extractModelSteps(rawSteps, generatorMeta);
+              : extractModelSteps(rawSteps, generatorMeta, {
+                  executorMetadatas:
+                    trajRes?.executorMetadatas || trajRes?.trajectory?.executorMetadatas || [],
+                });
             if (
               steps.length === 0 &&
               (prev?.steps?.length || 0) > 0 &&
@@ -3943,9 +3952,13 @@ export async function enumerateAndSyncConversations({
               entryAccountName
             );
             const mergedSteps = mergeRetainedRevertedSteps(stepsWithOwners, prev);
+            const countBillableSteps = (list) =>
+              Array.isArray(list)
+                ? list.reduce((sum, st) => sum + (st && !st.isFailedAttemptStep ? 1 : 0), 0)
+                : 0;
             const preservedRawStepCount = conv.rawStepCount ?? steps.length;
             conv.rawStepCount = preservedRawStepCount;
-            conv.stepCount = mergedSteps.length;
+            conv.stepCount = countBillableSteps(mergedSteps);
             const cacheEntry = {
               signature: finalSig,
               accountName: entryAccountName,
@@ -3960,7 +3973,7 @@ export async function enumerateAndSyncConversations({
               turnRailTelemetry: true,
               wakeupTurnTelemetry: true,
               contextGroupsTelemetry: 3,
-              anomalyTelemetry: 1,
+              anomalyTelemetry: 2,
               imageGenTelemetry: 1,
               steps: mergedSteps,
               ...(contextPreserved.lastKnownStaticContext
@@ -4009,7 +4022,7 @@ export async function enumerateAndSyncConversations({
               !prev.speedClearedTelemetry ||
               !prev.turnRailTelemetry ||
               Number(prev.contextGroupsTelemetry || 0) < 3 ||
-              !prev.anomalyTelemetry ||
+              Number(prev.anomalyTelemetry || 0) < 2 ||
               !prev.imageGenTelemetry ||
               metaChanged;
 
@@ -4104,7 +4117,10 @@ export async function enumerateAndSyncConversations({
                 offlineRecovered = true;
                 conv.title = offlineFallback.title;
                 conv.lastModifiedMs = offlineFallback.lastModifiedMs;
-                conv.stepCount = offlineFallback.steps.length;
+                conv.stepCount = offlineFallback.steps.reduce(
+                  (sum, st) => sum + (st && !st.isFailedAttemptStep ? 1 : 0),
+                  0
+                );
                 conv.subagentRefs = offlineFallback.subagentRefs;
                 if (offlineFallback.parentConversationId) {
                   conv.parentConversationId = offlineFallback.parentConversationId;
@@ -4143,7 +4159,7 @@ export async function enumerateAndSyncConversations({
                   turnRailTelemetry: true,
                   wakeupTurnTelemetry: true,
                   contextGroupsTelemetry: 3,
-                  anomalyTelemetry: 1,
+                  anomalyTelemetry: 2,
                   steps: offlineStepsWithOwners,
                   ...(offlinePreserved.lastKnownStaticContext
                     ? { lastKnownStaticContext: offlinePreserved.lastKnownStaticContext }
@@ -4165,6 +4181,7 @@ export async function enumerateAndSyncConversations({
                   Boolean(prev.wasRunning) !== isRunning ||
                   Boolean(prev.offlineSqliteTelemetry) !== Boolean(offlineEntry.offlineSqliteTelemetry) ||
                   JSON.stringify(prev.subagentRefs || []) !== JSON.stringify(offlineEntry.subagentRefs || []) ||
+                  Number(prev.anomalyTelemetry || 0) < 2 ||
                   !isDeepStrictEqual(prev.steps, offlineEntry.steps);
                 if (!changed) offlineEntry.steps = prev.steps;
                 setEntry(conv.cascadeId, offlineEntry);
@@ -4386,9 +4403,13 @@ export async function enumerateAndSyncConversations({
     if (!cached.imageGenTelemetry && isImgGenAgent) {
       return true;
     }
+    const needsAnomalyUpgrade =
+      Number(cached.anomalyTelemetry || 0) < 2 &&
+      (Boolean(reqLower) || cached.rawStepCount != null || conv.inSummaries);
     if (
       (!cached.turnRailTelemetry ||
         !cached.anomalyTelemetry ||
+        needsAnomalyUpgrade ||
         hasMissingTurnRailFields(cached) ||
         needsWakeupTurnRefresh(conv, cached) ||
         hasDroppedContextGroups(cached)) &&
@@ -4724,7 +4745,10 @@ export async function enumerateAndSyncConversations({
               subConv.spawnOrder = ref.spawnOrder;
             }
             if (Array.isArray(subCached?.steps)) {
-              subConv.stepCount = subCached.steps.length;
+              subConv.stepCount = subCached.steps.reduce(
+                (sum, st) => sum + (st && !st.isFailedAttemptStep ? 1 : 0),
+                0
+              );
             }
           }
 
@@ -4758,7 +4782,7 @@ export async function enumerateAndSyncConversations({
             (!isImgGenSub || Boolean(existingSubCache.imageGenTelemetry)) &&
             (!isSelectedSubFamily ||
               (Boolean(existingSubCache.turnRailTelemetry) &&
-                Boolean(existingSubCache.anomalyTelemetry) &&
+                Number(existingSubCache.anomalyTelemetry || 0) >= 2 &&
                 !hasMissingTurnRailFields(existingSubCache) &&
                 !needsWakeupTurnRefresh(subConv, existingSubCache) &&
                 !hasDroppedContextGroups(existingSubCache)));

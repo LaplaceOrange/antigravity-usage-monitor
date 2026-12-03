@@ -537,7 +537,7 @@ export function createModelFitChart() {
       prevXVal = globalX;
 
       const gk = getStepModelGroupKey(st);
-      if (!isPooledAll && !targetKeySet.has(gk)) {
+      if (st?.isFailedAttemptStep || (!isPooledAll && !targetKeySet.has(gk))) {
         continue;
       }
       let valid = false;

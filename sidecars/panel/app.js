@@ -18672,7 +18672,7 @@ return `${agentKey}-${st.stepIndex}-rev-${Number(st.createdAtMs || 0)}-${Number(
 return `${agentKey}-${st.stepIndex}`;
 }
 function isLowCacheStep(st){
-if(!st || st.isCompactionStep)return false;
+if(!st || st.isCompactionStep || st.isFailedAttemptStep)return false;
 const promptTok = Number(st.inputTokens || 0)+ Number(st.cacheReadTokens || 0);
 if(promptTok < STEP_LOW_CACHE_MIN_PROMPT_TOKENS)return false;
 const pct =
@@ -18684,7 +18684,7 @@ st.cacheHitPct != null && Number.isFinite(Number(st.cacheHitPct))
 return pct < STEP_LOW_CACHE_MAX_PCT;
 }
 function isSlowTtftStep(st){
-if(!st || st.isCompactionStep)return false;
+if(!st || st.isCompactionStep || st.isFailedAttemptStep)return false;
 return classifyTtftTier(st.ttftSec)=== 'danger';
 }
 
@@ -18884,15 +18884,24 @@ prevContextTokens != null && ctxTok > 0
 ? ` (${ctxTok >= prevContextTokens ? '+' : '-'}${formatTokensPrecise(Math.abs(ctxTok - prevContextTokens))})`
 : '';
 const wf = computeStepTimingWaterfall(st);
+const stepTag = st.isCompactionStep
+? ' [Compaction]'
+: st.isFailedAttemptStep
+? ' [Failed]'
+: '';
 const lines =[
-`### Step #${st.stepIndex ?? '—'} · ${modelInfo.text}${st.isCompactionStep ? ' [Compaction]' : ''}`,
+`### Step #${st.stepIndex ?? '—'} · ${modelInfo.text}${stepTag}`,
 `- **Time**: ${timeStr}`,
 ...(modelInfo.title && modelInfo.title !== modelInfo.text
 ?[`- **Model ID**: \`${modelInfo.title}\``]
 :[]),
+...(st.isFailedAttemptStep
+?[]
+:[
 `- **Speed / Timing**: ${formatSpeedMetric(st.tokPerSec,' tok/s')} | TTFT ${formatMetric(st.ttftSec,'s')} | Total ${wf ? formatTimingDetailSec(wf.totalSec): '—'}${st.selectedSpeedReason ? ` (${speedReasonText(st.selectedSpeedReason)|| st.selectedSpeedReason})` : ''}`,
 `- **Tokens**: Input ${formatTokensPrecise(st.inputTokens || 0)} | Cache ${formatTokensPrecise(st.cacheReadTokens || 0)} (${cachePct}) | Output ${formatTokensPrecise(st.outputTokens || 0)} (Think ${formatTokensPrecise(st.thinkingTokens || 0)} / Reply ${formatTokensPrecise(st.responseTokens || 0)})`,
 `- **Context / Cost**: ${formatTokensPrecise(ctxTok)}${ctxDelta} | ${formatUsd(st.costUsd,{precise: true})}`,
+]),
 ];
 if(st.anomaly && Number(st.anomaly.count)> 0){
 const kinds = Object.entries(st.anomaly.kinds ||{})
@@ -20093,6 +20102,7 @@ if(Number.isFinite(dur)&& dur > 0)sumDuration += dur;
 const validTps =
 !st.isCompactionStep &&
 !st.isImageGenStep &&
+!st.isFailedAttemptStep &&
 outTok >= 50 &&
 !st.selectedSpeedReason &&
 Number.isFinite(Number(st.tokPerSec))&&
@@ -20105,6 +20115,7 @@ const stepSpeedSec = validTps
 const validTtft =
 !st.isCompactionStep &&
 !st.isImageGenStep &&
+!st.isFailedAttemptStep &&
 st.ttftSec != null &&
 Number.isFinite(Number(st.ttftSec))&&
 Number(st.ttftSec)>= 0;
@@ -20142,7 +20153,9 @@ ttftCnt: 0,
 };
 byModel.set(mKey,mAcc);
 }
+if(!st.isFailedAttemptStep){
 mAcc.calls += 1;
+}
 mAcc.inTok += inTok;
 mAcc.cacheTok += cacheTok;
 mAcc.outTok += outTok;
@@ -30781,9 +30794,12 @@ const targetKeys = isPooledAll
 : Array.from(new Set(rawKeys.map((k)=> String(k || '')).filter(Boolean)));
 const targetKeySet = new Set(targetKeys);
 const isMultiCompare = !isPooledAll && targetKeys.length >= 2;
-const matchedSteps = isPooledAll
-? steps
-: steps.filter((st)=> st && targetKeySet.has(getStepModelGroupKey(st)));
+const matchedSteps = steps.filter(
+(st)=>
+st &&
+!st.isFailedAttemptStep &&
+(isPooledAll || targetKeySet.has(getStepModelGroupKey(st)))
+);
 patchText(emptyHintEl,t('chart.step.empty'));
 if(!matchedSteps.length){
 currentPoints =[];
@@ -31857,7 +31873,7 @@ globalX = prevXVal === -Infinity ? idx + 1 : prevXVal + 1;
 }
 prevXVal = globalX;
 const gk = getStepModelGroupKey(st);
-if(!isPooledAll && !targetKeySet.has(gk)){
+if(st?.isFailedAttemptStep ||(!isPooledAll && !targetKeySet.has(gk))){
 continue;
 }
 let valid = false;
@@ -39599,19 +39615,26 @@ key: 'tokens_combo',
 thLabel:()=> t('stepCol.tokens_combo.th'),
 optLabel:()=> t('stepCol.tokens_combo.opt'),
 sigPart:(st)=>
-`${st.contextTokens}:${st.outputTokens}:${st.thinkingTokens}:${st.responseTokens}`,
-sortValue:(st)=> resolveStepTokenParts(st).ctxTok,
+`${st.isFailedAttemptStep ? 1 : 0}:${st.contextTokens}:${st.outputTokens}:${st.thinkingTokens}:${st.responseTokens}`,
+sortValue:(st)=>(st?.isFailedAttemptStep ? null : resolveStepTokenParts(st).ctxTok),
 createCell:()=>{
 const valEl = h('span');
 const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
 updateCell:(refs,st)=>{
+if(st?.isFailedAttemptStep){
+patchText(refs.valEl,'—');
+patchAttr(refs.valEl,'class','tone-muted');
+patchAttr(refs.td,'title',null);
+return;
+}
 const parts = resolveStepTokenParts(st);
 patchText(
 refs.valEl,
 `${formatTokens(parts.ctxTok)} / ${formatTokens(parts.thinkTok)} / ${formatTokens(parts.respTok)}`
 );
+patchAttr(refs.valEl,'class',null);
 patchAttr(
 refs.td,
 'title',
@@ -39628,19 +39651,26 @@ key: 'tokens_io_cache',
 thLabel:()=> t('stepCol.tokens_io_cache.th'),
 optLabel:()=> t('stepCol.tokens_io_cache.opt'),
 sigPart:(st)=>
-`${st.inputTokens || 0}:${st.outputTokens || 0}:${st.cacheReadTokens || 0}:${st.inCostUsd ?? ''}:${st.outCostUsd ?? ''}:${st.cacheCostUsd ?? ''}`,
-sortValue:(st)=> resolveStepTokenParts(st).totalTok,
+`${st.isFailedAttemptStep ? 1 : 0}:${st.inputTokens || 0}:${st.outputTokens || 0}:${st.cacheReadTokens || 0}:${st.inCostUsd ?? ''}:${st.outCostUsd ?? ''}:${st.cacheCostUsd ?? ''}`,
+sortValue:(st)=>(st?.isFailedAttemptStep ? null : resolveStepTokenParts(st).totalTok),
 createCell:()=>{
 const valEl = h('span');
 const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
 updateCell:(refs,st)=>{
+if(st?.isFailedAttemptStep){
+patchText(refs.valEl,'—');
+patchAttr(refs.valEl,'class','tone-muted');
+patchAttr(refs.td,'title',null);
+return;
+}
 const parts = resolveStepTokenParts(st);
 patchText(
 refs.valEl,
 `${formatTokens(parts.inTok)} / ${formatTokens(parts.outTok)} / ${formatTokens(parts.cacheTok)}`
 );
+patchAttr(refs.valEl,'class',null);
 patchAttr(
 refs.td,
 'title',
@@ -39660,8 +39690,9 @@ t('stepCol.tokens_custom.opt',{
 fmt: formatCustomTokenComboHeader(ctx?.stepTokenComboFormat),
 }),
 sigPart:(st,ctx)=>
-`${normalizeClientStepTokenComboFormat(ctx?.stepTokenComboFormat)}:${st.contextTokens || 0}:${st.inputTokens || 0}:${st.cacheReadTokens || 0}:${st.outputTokens || 0}:${st.thinkingTokens || 0}:${st.responseTokens ?? ''}:${st.costUsd ?? ''}`,
+`${st.isFailedAttemptStep ? 1 : 0}:${normalizeClientStepTokenComboFormat(ctx?.stepTokenComboFormat)}:${st.contextTokens || 0}:${st.inputTokens || 0}:${st.cacheReadTokens || 0}:${st.outputTokens || 0}:${st.thinkingTokens || 0}:${st.responseTokens ?? ''}:${st.costUsd ?? ''}`,
 sortValue:(st,ctx)=>{
+if(st?.isFailedAttemptStep)return null;
 const firstSeg = parseClientStepTokenComboSegments(ctx?.stepTokenComboFormat)[0]|| 'total';
 const parts = resolveStepTokenParts(st);
 switch(firstSeg){
@@ -39680,6 +39711,12 @@ const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
 updateCell:(refs,st,ctx)=>{
+if(st?.isFailedAttemptStep){
+patchText(refs.valEl,'—');
+patchAttr(refs.valEl,'class','tone-muted');
+patchAttr(refs.td,'title',null);
+return;
+}
 const segs = parseClientStepTokenComboSegments(ctx?.stepTokenComboFormat);
 const parts = resolveStepTokenParts(st);
 const rendered = segs.map((seg)=> resolveSegmentDisplay(seg,parts,st));
@@ -39687,6 +39724,7 @@ patchText(
 refs.valEl,
 rendered.map((r)=> r.short).join(' / ')
 );
+patchAttr(refs.valEl,'class',null);
 patchAttr(
 refs.td,
 'title',
@@ -39698,45 +39736,63 @@ input_tokens:{
 key: 'input_tokens',
 thLabel:()=> t('stepCol.input_tokens.th'),
 optLabel:()=> t('stepCol.input_tokens.opt'),
-sigPart:(st)=> `${st.inputTokens || 0}`,
-sortValue:(st)=> finiteSortNum(st?.inputTokens ?? 0),
+sigPart:(st)=> `${st.isFailedAttemptStep ? 1 : 0}:${st.inputTokens || 0}`,
+sortValue:(st)=>(st?.isFailedAttemptStep ? null : finiteSortNum(st?.inputTokens ?? 0)),
 createCell:()=>{
 const valEl = h('span');
 const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
 updateCell:(refs,st)=>{
+if(st?.isFailedAttemptStep){
+patchText(refs.valEl,'—');
+patchAttr(refs.valEl,'class','tone-muted');
+return;
+}
 patchText(refs.valEl,formatTokens(st.inputTokens || 0));
+patchAttr(refs.valEl,'class',null);
 },
 },
 cache_tokens:{
 key: 'cache_tokens',
 thLabel:()=> t('stepCol.cache_tokens.th'),
 optLabel:()=> t('stepCol.cache_tokens.opt'),
-sigPart:(st)=> `${st.cacheReadTokens || 0}`,
-sortValue:(st)=> finiteSortNum(st?.cacheReadTokens ?? 0),
+sigPart:(st)=> `${st.isFailedAttemptStep ? 1 : 0}:${st.cacheReadTokens || 0}`,
+sortValue:(st)=>(st?.isFailedAttemptStep ? null : finiteSortNum(st?.cacheReadTokens ?? 0)),
 createCell:()=>{
 const valEl = h('span');
 const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
 updateCell:(refs,st)=>{
+if(st?.isFailedAttemptStep){
+patchText(refs.valEl,'—');
+patchAttr(refs.valEl,'class','tone-muted');
+return;
+}
 patchText(refs.valEl,formatTokens(st.cacheReadTokens || 0));
+patchAttr(refs.valEl,'class',null);
 },
 },
 output_tokens:{
 key: 'output_tokens',
 thLabel:()=> t('stepCol.output_tokens.th'),
 optLabel:()=> t('stepCol.output_tokens.opt'),
-sigPart:(st)=> `${st.outputTokens || 0}`,
-sortValue:(st)=> finiteSortNum(st?.outputTokens ?? 0),
+sigPart:(st)=> `${st.isFailedAttemptStep ? 1 : 0}:${st.outputTokens || 0}`,
+sortValue:(st)=>(st?.isFailedAttemptStep ? null : finiteSortNum(st?.outputTokens ?? 0)),
 createCell:()=>{
 const valEl = h('span');
 const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
 updateCell:(refs,st)=>{
+if(st?.isFailedAttemptStep){
+patchText(refs.valEl,'—');
+patchAttr(refs.valEl,'class','tone-muted');
+return;
+}
 patchText(refs.valEl,formatTokens(st.outputTokens || 0));
+patchAttr(refs.valEl,'class',null);
 },
 },
 cache:{
@@ -39744,8 +39800,9 @@ key: 'cache',
 thLabel:()=> t('stepCol.cache.th'),
 optLabel:()=> t('stepCol.cache.opt'),
 sigPart:(st)=>
-`${st.cacheHitPct ?? 0}:${(st.inputTokens || 0)+(st.cacheReadTokens || 0)> 0 ? 1 : 0}`,
+`${st.isFailedAttemptStep ? 1 : 0}:${st.cacheHitPct ?? ''}:${(st.inputTokens || 0)+(st.cacheReadTokens || 0)> 0 ? 1 : 0}`,
 sortValue:(st)=>{
+if(st?.isFailedAttemptStep || st?.cacheHitPct == null)return null;
 const prompt = Number(st?.inputTokens || 0)+ Number(st?.cacheReadTokens || 0);
 return prompt > 0 ? finiteSortNum(st?.cacheHitPct ?? 0): null;
 },
@@ -39757,6 +39814,11 @@ const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
 updateCell:(refs,st)=>{
+if(st?.isFailedAttemptStep || st?.cacheHitPct == null){
+patchText(refs.valEl,'—');
+patchAttr(refs.valEl,'class','cell-value step-cell-metric tone-muted');
+return;
+}
 const promptTokens = Number(st.inputTokens || 0)+ Number(st.cacheReadTokens || 0);
 patchText(refs.valEl,formatCachePct(st.cacheHitPct ?? 0));
 patchAttr(
@@ -39770,14 +39832,19 @@ cost:{
 key: 'cost',
 thLabel:()=> t('stepCol.cost.th'),
 optLabel:()=> t('stepCol.cost.opt'),
-sigPart:(st)=> `${st.costUsd}`,
-sortValue:(st)=> finiteSortNum(st?.costUsd),
+sigPart:(st)=> `${st.isFailedAttemptStep ? 1 : 0}:${st.costUsd}`,
+sortValue:(st)=>(st?.isFailedAttemptStep ? null : finiteSortNum(st?.costUsd)),
 createCell:()=>{
 const valEl = h('span',{className: 'step-cost-value'});
 const td = h('td',{},[valEl]);
 return{td,refs:{td,valEl}};
 },
 updateCell:(refs,st)=>{
+if(st?.isFailedAttemptStep){
+patchText(refs.valEl,'—');
+patchAttr(refs.valEl,'class','step-cost-value tone-muted');
+return;
+}
 const costVal = st.costUsd;
 patchText(refs.valEl,formatUsd(costVal,{precise: true}));
 const tone = getStepCostToneClass(costVal);
@@ -57726,7 +57793,7 @@ return activeCand;
 }
 for(let i = chronoSteps.length - 1;i >= 0;i--){
 const st = chronoSteps[i];
-if(!st || st.isCompactionStep)continue;
+if(!st || st.isCompactionStep || st.isFailedAttemptStep)continue;
 const gk = getStepModelGroupKey(st);
 if(gk && availableModelKeys.has(gk))return gk;
 }
@@ -57923,7 +57990,7 @@ const stepTtftFallbackMap = new Map();
 const needTtftFallback = models.some((m)=> m && m.avgTtftSec == null);
 if(needTtftFallback){
 for(const st of chronoSteps){
-if(!st.isCompactionStep && Number.isFinite(st.ttftSec)&& st.ttftSec >= 0){
+if(!st.isCompactionStep && !st.isFailedAttemptStep && Number.isFinite(st.ttftSec)&& st.ttftSec >= 0){
 const gk = getStepModelGroupKey(st);
 const prev = stepTtftFallbackMap.get(gk)||{sum: 0,count: 0};
 prev.sum += Number(st.ttftSec);

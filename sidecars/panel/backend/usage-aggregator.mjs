@@ -401,21 +401,6 @@ function accumulateStepIntoModelMap(perModelStats, st, mInfo, stepCost) {
       (agg.upstreamModelCounts.get(formattedResp) || 0) + 1
     );
   }
-  accumulateSpeed(agg.speedAccumulator, st);
-  if (
-    !st.isCompactionStep &&
-    !st.isImageGenStep &&
-    st.measurementVersion === MEASUREMENT_VERSION &&
-    st.isComplete &&
-    Number.isFinite(st.totalDurationSec) &&
-    Number.isFinite(st.nativeTtftSec) &&
-    st.nativeTtftSec >= 0 &&
-    st.nativeTtftSec <= st.totalDurationSec + 0.01
-  ) {
-    agg.ttftSumSec += st.nativeTtftSec;
-    agg.ttftSampleCount += 1;
-  }
-
   if (st?.anomaly && Number(st.anomaly.count) > 0) {
     agg.anomalySteps += 1;
     agg.anomalyCount += Number(st.anomaly.count);
@@ -436,6 +421,23 @@ function accumulateStepIntoModelMap(perModelStats, st, mInfo, stepCost) {
       agg.anomalyByKind[st.anomaly.primaryKind] =
         (agg.anomalyByKind[st.anomaly.primaryKind] || 0) + Number(st.anomaly.count);
     }
+  }
+  if (st.isFailedAttemptStep) {
+    return;
+  }
+  accumulateSpeed(agg.speedAccumulator, st);
+  if (
+    !st.isCompactionStep &&
+    !st.isImageGenStep &&
+    st.measurementVersion === MEASUREMENT_VERSION &&
+    st.isComplete &&
+    Number.isFinite(st.totalDurationSec) &&
+    Number.isFinite(st.nativeTtftSec) &&
+    st.nativeTtftSec >= 0 &&
+    st.nativeTtftSec <= st.totalDurationSec + 0.01
+  ) {
+    agg.ttftSumSec += st.nativeTtftSec;
+    agg.ttftSampleCount += 1;
   }
 
   agg.calls += 1;
@@ -1373,7 +1375,7 @@ function computeFamilySessionBuckets({
     const entrySteps = entry.steps || [];
     for (let sIdx = 0; sIdx < entrySteps.length; sIdx++) {
       const st = entrySteps[sIdx];
-      if (!st || typeof st !== 'object') continue;
+      if (!st || typeof st !== 'object' || st.isFailedAttemptStep) continue;
       const nextSt = entrySteps[sIdx + 1] || null;
       const stepOwner = normalizeOwnerAccount(st.accountName) || entryOwner;
       const includeInQuotaPools =
@@ -1462,6 +1464,7 @@ function sortedUsageTimestamps(entries) {
   let count = 0;
   for (const { steps } of entries) {
     for (const step of steps) {
+      if (step?.isFailedAttemptStep) continue;
       const date = Number(step?.createdAtMs);
       if (date > 0) dates[count++] = date;
     }
@@ -1485,6 +1488,7 @@ function sortedQuotaBillingTimestamps(entries, nowMs) {
   let count = 0;
   for (const { steps } of entries) {
     for (let i = 0; i < steps.length; i++) {
+      if (steps[i]?.isFailedAttemptStep) continue;
       const qMs = resolveStepQuotaBillingMs(steps[i], steps[i + 1] || null, nowMs);
       if (qMs > 0) dates[count++] = qMs;
     }
@@ -1728,7 +1732,7 @@ export function aggregateMultiWindowUsage({
     const entrySteps = entry.steps || [];
     for (let sIdx = 0; sIdx < entrySteps.length; sIdx++) {
       const st = entrySteps[sIdx];
-      if (!st || typeof st !== 'object') continue;
+      if (!st || typeof st !== 'object' || st.isFailedAttemptStep) continue;
       const nextSt = entrySteps[sIdx + 1] || null;
       const stepOwner = normalizeOwnerAccount(st.accountName) || entryOwner;
       const includeInQuotaPools =
@@ -2405,7 +2409,7 @@ export function aggregateSelectedWindowUsage({
 
     for (let sIdx = 0; sIdx < steps.length; sIdx++) {
       const st = steps[sIdx];
-      if (!st || typeof st !== 'object') continue;
+      if (!st || typeof st !== 'object' || st.isFailedAttemptStep) continue;
       const nextSt = steps[sIdx + 1] || null;
       const tMs = Number(st.createdAtMs) > 0 ? Number(st.createdAtMs) : 0;
       const qMs = resolveStepQuotaBillingMs(st, nextSt, nowMs);

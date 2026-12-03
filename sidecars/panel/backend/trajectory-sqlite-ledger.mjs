@@ -125,12 +125,14 @@ const TSL_FLAG_SPEED_ELIGIBLE = 1 << 3;
 const TSL_FLAG_VISIBLE_TEXT = 1 << 4;
 const TSL_FLAG_TOOL_CALLS = 1 << 5;
 const TSL_FLAG_REVERTED = 1 << 6;
+const TSL_FLAG_FAILED_ATTEMPT = 1 << 7;
 
 const TSL_CORE_STEP_KEYS = new Set([
   'stepIndex',
   'createdAtMs',
   'isCompactionStep',
   'isImageGenStep',
+  'isFailedAttemptStep',
   'isComplete',
   'speedSampleEligible',
   'hasVisibleText',
@@ -273,6 +275,7 @@ export function computePrecomputedStepFlags(steps) {
     if (
       !st.isCompactionStep &&
       !st.isImageGenStep &&
+      !st.isFailedAttemptStep &&
       Number(st.reportedContextLimitTokens) > 0 &&
       st.modelKey &&
       st.modelKey !== 'unknown'
@@ -313,6 +316,7 @@ function buildStepAccountingTuple(step) {
   if (s.hasVisibleText) flags |= TSL_FLAG_VISIBLE_TEXT;
   if (s.hasToolCalls) flags |= TSL_FLAG_TOOL_CALLS;
   if (s.isReverted) flags |= TSL_FLAG_REVERTED;
+  if (s.isFailedAttemptStep) flags |= TSL_FLAG_FAILED_ATTEMPT;
 
   return [
     s.stepIndex ?? null,
@@ -434,6 +438,9 @@ function tslUnpackAccountingTuple(t, internFn = (v) => v || '') {
   }
   if (flags & TSL_FLAG_REVERTED) {
     slim.isReverted = true;
+  }
+  if (flags & TSL_FLAG_FAILED_ATTEMPT) {
+    slim.isFailedAttemptStep = true;
   }
   if (t[19]) {
     slim.accountName = internFn(t[19]);

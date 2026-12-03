@@ -1252,6 +1252,29 @@ function decodeProtoPlannerConfigSlice(buf, state, end) {
     if (fn === 1 && wt === 0) {
       const pm = decodeProtoModelEnumInt(readProtoVarint(buf, state, end));
       if (pm) pc.planModel = pm;
+    } else if (fn === 15 && wt === 2) {
+      const rmEnd = readSubEnd(buf, state, end);
+      let rmModel = '';
+      let rmAlias = '';
+      while (state.off < rmEnd) {
+        const rTag = readProtoUint32(buf, state, rmEnd);
+        const rFn = rTag >>> 3;
+        const rWt = rTag & 7;
+        if (rFn === 1 && rWt === 0) {
+          rmModel = decodeProtoModelEnumInt(readProtoVarint(buf, state, rmEnd));
+        } else if (rFn === 2 && rWt === 2) {
+          rmAlias = readProtoString(buf, state, rmEnd).trim();
+        } else {
+          skipProtoField(buf, state, rWt, rmEnd);
+        }
+      }
+      state.off = rmEnd;
+      if (rmModel || rmAlias) {
+        pc.requestedModel = {
+          ...(rmModel ? { model: rmModel } : {}),
+          ...(rmAlias ? { alias: rmAlias } : {}),
+        };
+      }
     } else if (fn === 28 && wt === 2) {
       const mn = readProtoString(buf, state, end).trim();
       if (mn) pc.modelName = mn;
@@ -1284,6 +1307,8 @@ function decodeProtoGeneratorMeta(rawBlob, includeBreakdown = true) {
   const stepIndices = [];
   let chatDecoded = null;
   let plannerConfig = null;
+  let executionId = '';
+  let error = '';
 
   while (state.off < end) {
     const tag = readProtoUint32(buf, state, end);
@@ -1306,18 +1331,95 @@ function decodeProtoGeneratorMeta(rawBlob, includeBreakdown = true) {
       );
     } else if (fn === 3 && wt === 2) {
       plannerConfig = decodeProtoPlannerConfigSlice(buf, state, readSubEnd(buf, state, end));
+    } else if (fn === 4 && wt === 2) {
+      executionId = readProtoString(buf, state, end).trim();
+    } else if (fn === 5 && wt === 2) {
+      const rawErr = readProtoString(buf, state, end).trim();
+      error = rawErr.length > 512 ? rawErr.slice(0, 512) : rawErr;
     } else {
       skipProtoField(buf, state, wt, end);
     }
   }
 
   if (!chatDecoded && !plannerConfig) return null;
+  const rawLastStepIdx = chatDecoded?.extraMeta?.last_step_index;
+  const parsedLastStepIdx =
+    rawLastStepIdx !== undefined && /^\d+$/.test(String(rawLastStepIdx).trim())
+      ? Number(String(rawLastStepIdx).trim())
+      : -1;
   return {
     stepIndices,
     ...(chatDecoded ? { chatModel: chatDecoded.chatModel } : {}),
     ...(plannerConfig ? { plannerConfig } : {}),
+    ...(executionId ? { executionId } : {}),
+    ...(error ? { error } : {}),
+    ...(parsedLastStepIdx >= 0 ? { lastStepIndex: parsedLastStepIdx } : {}),
     extraMeta: chatDecoded?.extraMeta || {},
   };
+}
+
+function decodeProtoExecutorMeta(rawBlob) {
+  const buf = toUint8Array(rawBlob);
+  if (!buf || buf.length === 0) return null;
+  const state = { off: 0 };
+  const end = buf.length;
+  let executionId = '';
+  let plannerConfig = null;
+
+  while (state.off < end) {
+    const tag = readProtoUint32(buf, state, end);
+    const fn = tag >>> 3;
+    const wt = tag & 7;
+    if (fn === 9 && wt === 2) {
+      executionId = readProtoString(buf, state, end).trim();
+    } else if (fn === 10 && wt === 2) {
+      const cfgEnd = readSubEnd(buf, state, end);
+      while (state.off < cfgEnd) {
+        const cTag = readProtoUint32(buf, state, cfgEnd);
+        if ((cTag >>> 3) === 1 && (cTag & 7) === 2) {
+          plannerConfig = decodeProtoPlannerConfigSlice(
+            buf,
+            state,
+            readSubEnd(buf, state, cfgEnd)
+          );
+        } else {
+          skipProtoField(buf, state, cTag & 7, cfgEnd);
+        }
+      }
+      state.off = cfgEnd;
+    } else {
+      skipProtoField(buf, state, wt, end);
+    }
+  }
+
+  if (!executionId && !plannerConfig) return null;
+  return {
+    ...(executionId ? { executionId } : {}),
+    ...(plannerConfig ? { cascadeConfig: { plannerConfig } } : {}),
+  };
+}
+
+function readExecutorMetadatasForErrorSteps(db) {
+  const out = [];
+  if (!db) return out;
+  try {
+    for (const row of db
+      .prepare('SELECT data FROM executor_metadata ORDER BY idx ASC')
+      .iterate()) {
+      if (!row?.data || row.data.byteLength <= 0) continue;
+      try {
+        const decoded = decodeProtoExecutorMeta(row.data);
+        if (decoded?.cascadeConfig?.plannerConfig) {
+          out.push(decoded);
+        }
+      } catch {
+        // 忽略单条损坏的 executor_metadata
+      }
+    }
+  } catch {
+    // 兼容不含 executor_metadata 表的精简库
+  }
+  return out;
 }
 
 function decodeProtoToolCallSlice(buf, state, end, includeArgs = true) {
@@ -1359,6 +1461,7 @@ function decodeProtoStepMeta(rawBlob, fallbackIdx) {
   let startedAt = '';
   let modelUsage = null;
   let generatorModel = '';
+  let executionId = '';
   let toolCall = null;
   let retryInfos = null;
   let toolSummary = '';
@@ -1384,6 +1487,8 @@ function decodeProtoStepMeta(rawBlob, fallbackIdx) {
       modelUsage = decodeProtoModelUsageSlice(buf, state, readSubEnd(buf, state, end));
     } else if (fn === 11 && wt === 0) {
       generatorModel = decodeProtoModelEnumInt(readProtoVarint(buf, state, end));
+    } else if (fn === 12 && wt === 2) {
+      executionId = readProtoString(buf, state, end).trim();
     } else if (fn === 20 && wt === 2) {
       const siEnd = readSubEnd(buf, state, end);
       while (state.off < siEnd) {
@@ -1420,6 +1525,7 @@ function decodeProtoStepMeta(rawBlob, fallbackIdx) {
     ...(completedAt ? { completedAt } : startedAt && !finishedGeneratingAt ? { completedAt: startedAt } : {}),
     ...(startedAt ? { startedAt } : {}),
     ...(generatorModel ? { generatorModel } : {}),
+    ...(executionId ? { executionId } : {}),
     ...(toolCall ? { toolCall } : {}),
     ...(retryInfos ? { retryInfos } : {}),
     ...(toolSummary ? { toolSummary } : {}),
@@ -1583,6 +1689,7 @@ function decodeProtoUserInputSlice(buf, state, end) {
   let userResponse = '';
   const items = [];
   let hasMedia = false;
+  let plannerConfig = null;
 
   while (state.off < end) {
     const tag = readProtoUint32(buf, state, end);
@@ -1609,6 +1716,21 @@ function decodeProtoUserInputSlice(buf, state, end) {
       const mEnd = readSubEnd(buf, state, end);
       if (mEnd > state.off) hasMedia = true;
       state.off = mEnd;
+    } else if (fn === 12 && wt === 2) {
+      const cfgEnd = readSubEnd(buf, state, end);
+      while (state.off < cfgEnd) {
+        const cTag = readProtoUint32(buf, state, cfgEnd);
+        if ((cTag >>> 3) === 1 && (cTag & 7) === 2) {
+          plannerConfig = decodeProtoPlannerConfigSlice(
+            buf,
+            state,
+            readSubEnd(buf, state, cfgEnd)
+          );
+        } else {
+          skipProtoField(buf, state, cTag & 7, cfgEnd);
+        }
+      }
+      state.off = cfgEnd;
     } else {
       skipProtoField(buf, state, wt, end);
     }
@@ -1616,11 +1738,12 @@ function decodeProtoUserInputSlice(buf, state, end) {
   state.off = end;
 
   const primaryText = userResponse || query || items.map((x) => x.text).join('\n') || '';
-  if (!primaryText && !hasMedia) return null;
+  if (!primaryText && !hasMedia && !plannerConfig) return null;
   return {
     ...(primaryText ? { userResponse: primaryText } : {}),
     ...(items.length > 0 ? { items } : {}),
     ...(hasMedia ? { media: [{}] } : {}),
+    ...(plannerConfig ? { userConfig: { plannerConfig } } : {}),
   };
 }
 
@@ -2232,6 +2355,11 @@ export function readLocalSqliteTrajectory(dbFilePath, options = {}) {
           stepIndices: gm.stepIndices,
           ...(gm.chatModel ? { chatModel: gm.chatModel } : {}),
           ...(gm.plannerConfig ? { plannerConfig: gm.plannerConfig } : {}),
+          ...(gm.executionId ? { executionId: gm.executionId } : {}),
+          ...(gm.error ? { error: gm.error } : {}),
+          ...(Number.isInteger(gm.lastStepIndex) && gm.lastStepIndex >= 0
+            ? { lastStepIndex: gm.lastStepIndex }
+            : {}),
         };
         generatorMetadata.push(gmItem);
         for (const sIdx of gm.stepIndices) {
@@ -2464,6 +2592,11 @@ export function readLocalSqliteTrajectory(dbFilePath, options = {}) {
         return null;
       }
 
+      const hasErrorMessageStep = ownStepRecords.some((rec) => rec.stepTypeNum === 17);
+      const executorMetadatas = hasErrorMessageStep
+        ? readExecutorMetadatasForErrorSteps(db)
+        : [];
+
       return {
         cascadeId: normCid,
         numTotalSteps: steps.length,
@@ -2477,6 +2610,7 @@ export function readLocalSqliteTrajectory(dbFilePath, options = {}) {
         firstOwnUserPrompt,
         steps,
         generatorMetadata,
+        ...(executorMetadatas.length > 0 ? { executorMetadatas } : {}),
         rootConversationId: mergedMetadata.rootConversationId,
         parentConversationId: mergedMetadata.parentConversationId,
         ...(foreignOriginStepCount > 0
@@ -2486,6 +2620,7 @@ export function readLocalSqliteTrajectory(dbFilePath, options = {}) {
           metadata: mergedMetadata,
           steps,
           generatorMetadata,
+          ...(executorMetadatas.length > 0 ? { executorMetadatas } : {}),
         },
       };
     }, sqliteOpts);
@@ -2686,6 +2821,11 @@ export function readLocalSqliteTrajectoryIncremental(dbFilePath, cursor, options
           stepIndices: gm.stepIndices,
           ...(gm.chatModel ? { chatModel: gm.chatModel } : {}),
           ...(gm.plannerConfig ? { plannerConfig: gm.plannerConfig } : {}),
+          ...(gm.executionId ? { executionId: gm.executionId } : {}),
+          ...(gm.error ? { error: gm.error } : {}),
+          ...(Number.isInteger(gm.lastStepIndex) && gm.lastStepIndex >= 0
+            ? { lastStepIndex: gm.lastStepIndex }
+            : {}),
         };
         generatorMetadata.push(gmItem);
         for (const sIdx of gm.stepIndices) {
@@ -2857,6 +2997,11 @@ export function readLocalSqliteTrajectoryIncremental(dbFilePath, cursor, options
         steps.push(stepObj);
       }
 
+      const hasTailErrorStep = tailStepRecords.some((rec) => rec.stepTypeNum === 17);
+      const executorMetadatas = hasTailErrorStep
+        ? readExecutorMetadatasForErrorSteps(db)
+        : [];
+
       const mergedMetadata = cursor.trajectoryMetadata || {
         parentConversationId: cursor.parentConversationId || '',
         rootConversationId: cursor.rootConversationId || '',
@@ -2876,6 +3021,7 @@ export function readLocalSqliteTrajectoryIncremental(dbFilePath, cursor, options
         firstOwnUserPrompt: cursor.firstOwnUserPrompt || tailFirstOwnUserPrompt,
         steps,
         generatorMetadata,
+        ...(executorMetadatas.length > 0 ? { executorMetadatas } : {}),
         rootConversationId: cursor.rootConversationId || mergedMetadata.rootConversationId || '',
         parentConversationId:
           cursor.parentConversationId || mergedMetadata.parentConversationId || '',
@@ -2883,6 +3029,7 @@ export function readLocalSqliteTrajectoryIncremental(dbFilePath, cursor, options
           metadata: mergedMetadata,
           steps,
           generatorMetadata,
+          ...(executorMetadatas.length > 0 ? { executorMetadatas } : {}),
         },
       };
     }, sqliteOpts);

@@ -176,7 +176,12 @@ function readTrajectoryModelFacts(steps) {
         fallbackModelKeys.add(step.modelKey);
       }
     }
-    if (!step?.isCompactionStep && !step?.isImageGenStep && step?.reportedContextLimitTokens > 0) {
+    if (
+      !step?.isCompactionStep &&
+      !step?.isImageGenStep &&
+      !step?.isFailedAttemptStep &&
+      step?.reportedContextLimitTokens > 0
+    ) {
       sortableLimits &&= Number.isFinite(step.createdAtMs);
       rememberModelContextLimit(limits, step);
     }
@@ -246,34 +251,44 @@ function enrichActiveConversationSteps(
 
   const knownUpstreamByModelKey = sharedUpstreamMap;
   const enrichedActiveSteps = activeSteps.map((st) => {
+    const isFailedAttempt = Boolean(st?.isFailedAttemptStep);
     const mInfo = resolveStepModel(st);
-    const costUsd = computeStepCost(st, mInfo.pricing);
+    const costUsd = isFailedAttempt ? null : computeStepCost(st, mInfo.pricing);
     const metric = speedMetric(st);
     const streamMetric = streamSpeedMetric(st);
 
-    sessionCostUsd += costUsd ?? 0;
-    if (costUsd === null) sessionUnpricedCalls++;
-    sessionInputTokens += st.inputTokens;
-    sessionCacheReadTokens += st.cacheReadTokens;
-    const outputTokens = resolveStepOutputTokens(st);
-    sessionOutputTokens += outputTokens;
+    if (!isFailedAttempt) {
+      sessionCostUsd += costUsd ?? 0;
+      if (costUsd === null) sessionUnpricedCalls++;
+      sessionInputTokens += st.inputTokens;
+      sessionCacheReadTokens += st.cacheReadTokens;
+    }
+    const outputTokens = isFailedAttempt ? 0 : resolveStepOutputTokens(st);
+    if (!isFailedAttempt) {
+      sessionOutputTokens += outputTokens;
+    }
 
-    const tokPerSec = metric.value;
-    const streamTokPerSec = streamMetric.value;
-    const totalPrompt = st.inputTokens + st.cacheReadTokens;
+    const tokPerSec = isFailedAttempt ? null : metric.value;
+    const streamTokPerSec = isFailedAttempt ? null : streamMetric.value;
+    const totalPrompt = isFailedAttempt ? 0 : st.inputTokens + st.cacheReadTokens;
     const cacheHitPct = totalPrompt > 0 ? (st.cacheReadTokens / totalPrompt) * 100 : 0;
 
-    const inCostUsd = mInfo.pricing ? (st.inputTokens / 1_000_000) * mInfo.pricing.input : null;
-    const cacheCostUsd = mInfo.pricing
-      ? (st.cacheReadTokens / 1_000_000) * mInfo.pricing.cache
-      : null;
-    const effectiveOutRate = mInfo.pricing
-      ? st.isImageGenStep &&
-        typeof mInfo.pricing.imageOutput === 'number' &&
-        mInfo.pricing.imageOutput > 0
-        ? mInfo.pricing.imageOutput
-        : mInfo.pricing.output
-      : null;
+    const inCostUsd =
+      !isFailedAttempt && mInfo.pricing
+        ? (st.inputTokens / 1_000_000) * mInfo.pricing.input
+        : null;
+    const cacheCostUsd =
+      !isFailedAttempt && mInfo.pricing
+        ? (st.cacheReadTokens / 1_000_000) * mInfo.pricing.cache
+        : null;
+    const effectiveOutRate =
+      !isFailedAttempt && mInfo.pricing
+        ? st.isImageGenStep &&
+          typeof mInfo.pricing.imageOutput === 'number' &&
+          mInfo.pricing.imageOutput > 0
+          ? mInfo.pricing.imageOutput
+          : mInfo.pricing.output
+        : null;
     const outCostUsd =
       effectiveOutRate !== null ? (st.outputTokens / 1_000_000) * effectiveOutRate : null;
     const resolvedResponseModel =
@@ -312,13 +327,13 @@ function enrichActiveConversationSteps(
       selectedSpeedReason: metric.reason,
       streamSpeedReason: streamMetric.reason,
       ...(streamMetric.bufferedHint ? { streamBufferedHint: true } : {}),
-      ttftSec: st.nativeTtftSec,
-      cacheHitPct: +cacheHitPct.toFixed(1),
+      ttftSec: isFailedAttempt ? null : st.nativeTtftSec,
+      cacheHitPct: isFailedAttempt ? null : +cacheHitPct.toFixed(1),
       costUsd: costUsd === null ? null : +costUsd.toFixed(4),
       inCostUsd: inCostUsd === null ? null : +inCostUsd.toFixed(4),
       cacheCostUsd: cacheCostUsd === null ? null : +cacheCostUsd.toFixed(4),
       outCostUsd: outCostUsd === null ? null : +outCostUsd.toFixed(4),
-      contextTokens: totalPrompt + outputTokens,
+      contextTokens: isFailedAttempt ? 0 : totalPrompt + outputTokens,
       ...agentFields,
     };
   });
@@ -375,12 +390,23 @@ function enrichActiveConversationSteps(
 
   const latestEnriched =
     enrichedActiveSteps.length > 0 ? enrichedActiveSteps[enrichedActiveSteps.length - 1] : null;
+  let latestMetricStep = null;
+  let realStepCount = 0;
+  for (let i = 0; i < enrichedActiveSteps.length; i += 1) {
+    const st = enrichedActiveSteps[i];
+    if (st && !st.isFailedAttemptStep) {
+      realStepCount += 1;
+      latestMetricStep = st;
+    }
+  }
   const lastKnownTtftSec = findLastValidStepTtft(enrichedActiveSteps);
   const sessionAvgTokPerSec = roundMetric(sessionSpeed.avgTokPerSec);
 
   return {
     enrichedActiveSteps,
     latestEnriched,
+    latestMetricStep,
+    realStepCount,
     lastKnownTtftSec,
     sessionSpeed,
     sessionTtft,
@@ -553,7 +579,7 @@ function extractActiveContextTelemetry(
         for (let m = breakdownIdx + 1; m < enrichedActiveSteps.length; m++) {
           const stepM = enrichedActiveSteps[m];
           if (!stepM || stepM.isCompactionStep) break;
-          if (stepM.isImageGenStep) continue;
+          if (stepM.isImageGenStep || stepM.isFailedAttemptStep) continue;
           const mPrompt =
             Number(stepM.inputTokens || 0) + Number(stepM.cacheReadTokens || 0);
           const mOut = resolveStepOutputTokens(stepM);
@@ -609,7 +635,7 @@ function extractActiveContextTelemetry(
     let runningTotal = CONTEXT_CHANNEL_KEYS.reduce((sum, k) => sum + channels[k], 0);
     for (let m = lastCompactionIdx + 1; m < enrichedActiveSteps.length; m++) {
       const stepM = enrichedActiveSteps[m];
-      if (!stepM || stepM.isCompactionStep || stepM.isImageGenStep) continue;
+      if (!stepM || stepM.isCompactionStep || stepM.isImageGenStep || stepM.isFailedAttemptStep) continue;
       const mPrompt =
         Number(stepM.inputTokens || 0) + Number(stepM.cacheReadTokens || 0);
       const mOut = resolveStepOutputTokens(stepM);
@@ -635,7 +661,7 @@ function extractActiveContextTelemetry(
     let seededInitial = false;
     for (let m = 0; m < enrichedActiveSteps.length; m++) {
       const stepM = enrichedActiveSteps[m];
-      if (!stepM || stepM.isCompactionStep || stepM.isImageGenStep) continue;
+      if (!stepM || stepM.isCompactionStep || stepM.isImageGenStep || stepM.isFailedAttemptStep) continue;
       const mPrompt =
         Number(stepM.inputTokens || 0) + Number(stepM.cacheReadTokens || 0);
       const mOut = resolveStepOutputTokens(stepM);
@@ -699,10 +725,12 @@ function extractActiveContextTelemetry(
     ctxMessages + ctxSystemTools + ctxMcpTools + ctxSkills + ctxSystemPrompt + ctxUserRules;
 
   let ctxRefStep = latestEnriched;
-  if (ctxRefStep?.isImageGenStep) {
+  if (ctxRefStep?.isImageGenStep || ctxRefStep?.isFailedAttemptStep) {
+    ctxRefStep = null;
     for (let i = enrichedActiveSteps.length - 1; i >= 0; i--) {
-      if (!enrichedActiveSteps[i]?.isImageGenStep) {
-        ctxRefStep = enrichedActiveSteps[i];
+      const cand = enrichedActiveSteps[i];
+      if (cand && !cand.isImageGenStep && !cand.isFailedAttemptStep) {
+        ctxRefStep = cand;
         break;
       }
     }
@@ -713,11 +741,12 @@ function extractActiveContextTelemetry(
   const ctxThinking = ctxRefStep?.thinkingTokens || 0;
   const ctxResponse = ctxRefStep?.responseTokens || 0;
   const ctxOut = resolveStepOutputTokens(ctxRefStep);
+  const isNonCtxRef = Boolean(ctxRefStep?.isImageGenStep || ctxRefStep?.isFailedAttemptStep);
   const ctxTotal = isLatestCompaction
     ? ctxBreakdownTotal
     : ctxBreakdownTotal > 0
       ? ctxBreakdownTotal
-      : (ctxRefStep?.isImageGenStep ? 0 : ctxCached + ctxFreshInput + ctxOut) ||
+      : (isNonCtxRef ? 0 : ctxCached + ctxFreshInput + ctxOut) ||
         Number(ctxRefStep?.estimatedContextTokens || 0);
   const compactionLimitTokens = Number(
     (isLatestCompaction && !ctxRefStep?.reportedContextLimitTokens && fallbackPreCompactionLimit > 0
@@ -729,7 +758,7 @@ function extractActiveContextTelemetry(
     : Number(
         ctxTotal ||
           ctxRefStep?.estimatedContextTokens ||
-          (ctxRefStep?.isImageGenStep ? 0 : ctxCached + ctxFreshInput)
+          (isNonCtxRef ? 0 : ctxCached + ctxFreshInput)
       );
   const compactionUsedPct =
     compactionLimitTokens > 0
@@ -904,6 +933,10 @@ export function buildAgentUnitTelemetry({
     fallbackStaticContext
   );
   const taggedSteps = enrichedRes.enrichedActiveSteps;
+  const latestMetric = enrichedRes.latestMetricStep;
+  const latestModel = enrichedRes.latestEnriched?.hasKnownModel
+    ? enrichedRes.latestEnriched
+    : latestMetric || enrichedRes.latestEnriched;
   const lastModifiedMs =
     enrichedRes.latestEnriched?.createdAtMs || fallbackLastModMs || 0;
   const isRunning = status === 'CASCADE_RUN_STATUS_RUNNING';
@@ -935,21 +968,21 @@ export function buildAgentUnitTelemetry({
       isRunning,
       status: status || 'IDLE',
       liveActivity: resolvedLiveActivity,
-      stepCount: taggedSteps.length,
-      latestTokPerSec: enrichedRes.latestEnriched?.tokPerSec ?? null,
-      latestStreamTokPerSec: enrichedRes.latestEnriched?.streamTokPerSec ?? null,
-      latestStreamSec: enrichedRes.latestEnriched?.nativeStreamSec ?? null,
-      latestStreamSpeedReason: enrichedRes.latestEnriched?.streamSpeedReason ?? null,
-      latestStreamBufferedHint: Boolean(enrichedRes.latestEnriched?.streamBufferedHint),
-      latestOutputTokens: enrichedRes.latestEnriched?.outputTokens ?? null,
-      latestThinkingTokens: enrichedRes.latestEnriched?.thinkingTokens ?? null,
-      latestTtftSec: enrichedRes.latestEnriched?.ttftSec ?? null,
+      stepCount: enrichedRes.realStepCount,
+      latestTokPerSec: latestMetric?.tokPerSec ?? null,
+      latestStreamTokPerSec: latestMetric?.streamTokPerSec ?? null,
+      latestStreamSec: latestMetric?.nativeStreamSec ?? null,
+      latestStreamSpeedReason: latestMetric?.streamSpeedReason ?? null,
+      latestStreamBufferedHint: Boolean(latestMetric?.streamBufferedHint),
+      latestOutputTokens: latestMetric?.outputTokens ?? null,
+      latestThinkingTokens: latestMetric?.thinkingTokens ?? null,
+      latestTtftSec: latestMetric?.ttftSec ?? null,
       lastKnownTtftSec: enrichedRes.lastKnownTtftSec ?? null,
-      latestSpeedReason: enrichedRes.latestEnriched?.selectedSpeedReason ?? null,
+      latestSpeedReason: latestMetric?.selectedSpeedReason ?? null,
       avgTokPerSec: enrichedRes.sessionAvgTokPerSec,
       speedSummary: enrichedRes.sessionSpeed,
       ttftSummary: enrichedRes.sessionTtft,
-      latestStepCostUsd: enrichedRes.latestEnriched?.costUsd ?? null,
+      latestStepCostUsd: latestMetric?.costUsd ?? null,
       sessionCostUsd: roundSessionCost(enrichedRes.sessionCostUsd),
       sessionUnpricedCalls: enrichedRes.sessionUnpricedCalls,
       inputTokens: enrichedRes.sessionInputTokens,
@@ -959,20 +992,20 @@ export function buildAgentUnitTelemetry({
         enrichedRes.sessionInputTokens +
         enrichedRes.sessionCacheReadTokens +
         enrichedRes.sessionOutputTokens,
-      latestPromptTokens: enrichedRes.latestEnriched
-        ? Number(enrichedRes.latestEnriched.inputTokens || 0) +
-          Number(enrichedRes.latestEnriched.cacheReadTokens || 0)
+      latestPromptTokens: latestMetric
+        ? Number(latestMetric.inputTokens || 0) +
+          Number(latestMetric.cacheReadTokens || 0)
         : 0,
       latestCacheHitPct: ctxRes.latestCacheHitPct,
       sessionCacheHitPct: ctxRes.sessionCacheHitPct,
-      hasKnownModel: Boolean(enrichedRes.latestEnriched?.hasKnownModel),
-      activeBaseModelShort: enrichedRes.latestEnriched?.baseModelShort || '',
-      activeBaseModelLabel: enrichedRes.latestEnriched?.baseModelLabel || '',
-      activeModelShort: enrichedRes.latestEnriched?.modelShort || '模型未知',
-      activeModelLabel: enrichedRes.latestEnriched?.modelLabel || '模型未知',
+      hasKnownModel: Boolean(latestModel?.hasKnownModel),
+      activeBaseModelShort: latestModel?.baseModelShort || '',
+      activeBaseModelLabel: latestModel?.baseModelLabel || '',
+      activeModelShort: latestModel?.modelShort || '模型未知',
+      activeModelLabel: latestModel?.modelLabel || '模型未知',
       activeModelUpstream:
-        enrichedRes.latestEnriched?.modelUpstream ||
-        enrichedRes.latestEnriched?.modelShort ||
+        latestModel?.modelUpstream ||
+        latestModel?.modelShort ||
         '模型未知',
       context: ctxRes.context,
       ...(includeRecentSteps ? { recentSteps } : {}),
@@ -1729,7 +1762,7 @@ function buildActiveConversationAssembly({
       isRunning: allAgents.some((a) => a.isRunning),
       status: allAgents.some((a) => a.isRunning) ? 'CASCADE_RUN_STATUS_RUNNING' : 'IDLE',
       liveActivity: aggregatedLiveActivity,
-      stepCount: allCombinedEnrichedSteps.length,
+      stepCount: allAgents.reduce((sum, a) => sum + Number(a.stepCount || 0), 0),
       latestTokPerSec: latestMetricAgent.latestTokPerSec,
       latestStreamTokPerSec: latestMetricAgent.latestStreamTokPerSec ?? null,
       latestStreamSec: latestMetricAgent.latestStreamSec ?? null,
@@ -1777,48 +1810,45 @@ function buildActiveConversationAssembly({
     isRunning: activeConvSummary?.status === 'CASCADE_RUN_STATUS_RUNNING',
     status: activeConvSummary?.status || 'IDLE',
     liveActivity: mainAgentTelemetry.liveActivity || null,
-    stepCount: enrichedActiveSteps.length,
+    stepCount: mainAgentTelemetry.stepCount,
     hasSubagents: subAgentTelemetries.length > 0,
     subagentCount: subAgentTelemetries.length,
     swarmCount: subCounters.swarm,
     normalSubagentCount: subCounters.normal,
     sideQuestionCount: subCounters.side,
     totalStepsAllAgents: subAgentTelemetries.length
-      ? allCombinedEnrichedSteps.length
-      : enrichedActiveSteps.length,
-    latestTokPerSec: latestEnriched?.tokPerSec ?? null,
-    latestStreamTokPerSec: latestEnriched?.streamTokPerSec ?? null,
-    latestStreamSec: latestEnriched?.nativeStreamSec ?? null,
-    latestStreamSpeedReason: latestEnriched?.streamSpeedReason ?? null,
-    latestStreamBufferedHint: Boolean(latestEnriched?.streamBufferedHint),
-    latestOutputTokens: latestEnriched?.outputTokens ?? null,
-    latestThinkingTokens: latestEnriched?.thinkingTokens ?? null,
-    latestTtftSec: latestEnriched?.ttftSec ?? null,
+      ? aggregatedTelemetry.stepCount
+      : mainAgentTelemetry.stepCount,
+    latestTokPerSec: mainAgentTelemetry.latestTokPerSec,
+    latestStreamTokPerSec: mainAgentTelemetry.latestStreamTokPerSec,
+    latestStreamSec: mainAgentTelemetry.latestStreamSec,
+    latestStreamSpeedReason: mainAgentTelemetry.latestStreamSpeedReason,
+    latestStreamBufferedHint: mainAgentTelemetry.latestStreamBufferedHint,
+    latestOutputTokens: mainAgentTelemetry.latestOutputTokens,
+    latestThinkingTokens: mainAgentTelemetry.latestThinkingTokens,
+    latestTtftSec: mainAgentTelemetry.latestTtftSec,
     lastKnownTtftSec:
       mainAgentTelemetry.lastKnownTtftSec ?? findLastValidStepTtft(enrichedActiveSteps),
-    latestSpeedReason: latestEnriched?.selectedSpeedReason ?? null,
+    latestSpeedReason: mainAgentTelemetry.latestSpeedReason,
     avgTokPerSec: sessionAvgTokPerSec,
     speedSummary: sessionSpeed,
     ttftSummary: sessionTtft,
-    latestStepCostUsd: latestEnriched?.costUsd ?? null,
+    latestStepCostUsd: mainAgentTelemetry.latestStepCostUsd,
     sessionCostUsd: roundSessionCost(sessionCostUsd),
     sessionUnpricedCalls,
     inputTokens: sessionInputTokens,
     cacheReadTokens: sessionCacheReadTokens,
     outputTokens: sessionOutputTokens,
     totalTokens: sessionInputTokens + sessionCacheReadTokens + sessionOutputTokens,
-    latestPromptTokens: latestEnriched
-      ? Number(latestEnriched.inputTokens || 0) + Number(latestEnriched.cacheReadTokens || 0)
-      : 0,
+    latestPromptTokens: mainAgentTelemetry.latestPromptTokens,
     latestCacheHitPct,
     sessionCacheHitPct,
-    hasKnownModel: Boolean(latestEnriched?.hasKnownModel),
-    activeBaseModelShort: latestEnriched?.baseModelShort || '',
-    activeBaseModelLabel: latestEnriched?.baseModelLabel || '',
-    activeModelShort: latestEnriched?.modelShort || '模型未知',
-    activeModelLabel: latestEnriched?.modelLabel || '模型未知',
-    activeModelUpstream:
-      latestEnriched?.modelUpstream || latestEnriched?.modelShort || '模型未知',
+    hasKnownModel: mainAgentTelemetry.hasKnownModel,
+    activeBaseModelShort: mainAgentTelemetry.activeBaseModelShort,
+    activeBaseModelLabel: mainAgentTelemetry.activeBaseModelLabel,
+    activeModelShort: mainAgentTelemetry.activeModelShort,
+    activeModelLabel: mainAgentTelemetry.activeModelLabel,
+    activeModelUpstream: mainAgentTelemetry.activeModelUpstream,
     context,
     recentSteps: mainRecentSteps,
     modelBreakdown: mainModelBreakdown,
@@ -2980,15 +3010,18 @@ function resolveValidFastSnapshot(endpoint = null) {
 }
 
 function entryNeedsLazyTelemetryUpgrade(entry) {
-  if (!entry || entry.archived || !Array.isArray(entry.steps) || entry.steps.length === 0) {
+  if (!entry || entry.archived || !Array.isArray(entry.steps)) {
     return false;
+  }
+  if (entry.steps.length === 0) {
+    return Number(entry.rawStepCount) > 0 && Number(entry.anomalyTelemetry || 0) < 2;
   }
   const grpVer = Number(entry.contextGroupsTelemetry || 0);
   const needsUndoCtxUpgrade =
     grpVer < 2 || (grpVer === 2 && !entry.steps.some((st) => Boolean(st?.contextBreakdown)));
   return (
     !entry.turnRailTelemetry ||
-    !entry.anomalyTelemetry ||
+    Number(entry.anomalyTelemetry || 0) < 2 ||
     needsUndoCtxUpgrade
   );
 }
@@ -3419,7 +3452,8 @@ export function buildCliStatusSnapshot(finalPayload, updatedAtMs = Date.now()) {
       sessionAnomalyCount += Number(a.count);
     }
   }
-  const lastStepAnomaly = activeSteps.length > 0 ? activeSteps[activeSteps.length - 1]?.anomaly : null;
+  // ac.recentSteps 按倒序排列（最新步在索引 0）
+  const lastStepAnomaly = activeSteps.length > 0 ? activeSteps[0]?.anomaly : null;
   if (lastStepAnomaly && Number(lastStepAnomaly.count) > 0) {
     latestAnomaly = {
       primaryKind: String(lastStepAnomaly.primaryKind || 'error'),

@@ -30,7 +30,7 @@ export function getStepSelectionKey(st, fallbackCascadeId = '') {
 }
 
 export function isLowCacheStep(st) {
-  if (!st || st.isCompactionStep) return false;
+  if (!st || st.isCompactionStep || st.isFailedAttemptStep) return false;
   const promptTok = Number(st.inputTokens || 0) + Number(st.cacheReadTokens || 0);
   if (promptTok < STEP_LOW_CACHE_MIN_PROMPT_TOKENS) return false;
   const pct =
@@ -43,7 +43,7 @@ export function isLowCacheStep(st) {
 }
 
 export function isSlowTtftStep(st) {
-  if (!st || st.isCompactionStep) return false;
+  if (!st || st.isCompactionStep || st.isFailedAttemptStep) return false;
   return classifyTtftTier(st.ttftSec) === 'danger';
 }
 
@@ -285,15 +285,24 @@ export function buildStepDiagnosticMarkdown(
       ? ` (${ctxTok >= prevContextTokens ? '+' : '-'}${formatTokensPrecise(Math.abs(ctxTok - prevContextTokens))})`
       : '';
   const wf = computeStepTimingWaterfall(st);
+  const stepTag = st.isCompactionStep
+    ? ' [Compaction]'
+    : st.isFailedAttemptStep
+      ? ' [Failed]'
+      : '';
   const lines = [
-    `### Step #${st.stepIndex ?? '—'} · ${modelInfo.text}${st.isCompactionStep ? ' [Compaction]' : ''}`,
+    `### Step #${st.stepIndex ?? '—'} · ${modelInfo.text}${stepTag}`,
     `- **Time**: ${timeStr}`,
     ...(modelInfo.title && modelInfo.title !== modelInfo.text
       ? [`- **Model ID**: \`${modelInfo.title}\``]
       : []),
-    `- **Speed / Timing**: ${formatSpeedMetric(st.tokPerSec, ' tok/s')} | TTFT ${formatMetric(st.ttftSec, 's')} | Total ${wf ? formatTimingDetailSec(wf.totalSec) : '—'}${st.selectedSpeedReason ? ` (${speedReasonText(st.selectedSpeedReason) || st.selectedSpeedReason})` : ''}`,
-    `- **Tokens**: Input ${formatTokensPrecise(st.inputTokens || 0)} | Cache ${formatTokensPrecise(st.cacheReadTokens || 0)} (${cachePct}) | Output ${formatTokensPrecise(st.outputTokens || 0)} (Think ${formatTokensPrecise(st.thinkingTokens || 0)} / Reply ${formatTokensPrecise(st.responseTokens || 0)})`,
-    `- **Context / Cost**: ${formatTokensPrecise(ctxTok)}${ctxDelta} | ${formatUsd(st.costUsd, { precise: true })}`,
+    ...(st.isFailedAttemptStep
+      ? []
+      : [
+          `- **Speed / Timing**: ${formatSpeedMetric(st.tokPerSec, ' tok/s')} | TTFT ${formatMetric(st.ttftSec, 's')} | Total ${wf ? formatTimingDetailSec(wf.totalSec) : '—'}${st.selectedSpeedReason ? ` (${speedReasonText(st.selectedSpeedReason) || st.selectedSpeedReason})` : ''}`,
+          `- **Tokens**: Input ${formatTokensPrecise(st.inputTokens || 0)} | Cache ${formatTokensPrecise(st.cacheReadTokens || 0)} (${cachePct}) | Output ${formatTokensPrecise(st.outputTokens || 0)} (Think ${formatTokensPrecise(st.thinkingTokens || 0)} / Reply ${formatTokensPrecise(st.responseTokens || 0)})`,
+          `- **Context / Cost**: ${formatTokensPrecise(ctxTok)}${ctxDelta} | ${formatUsd(st.costUsd, { precise: true })}`,
+        ]),
   ];
   if (st.anomaly && Number(st.anomaly.count) > 0) {
     const kinds = Object.entries(st.anomaly.kinds || {})

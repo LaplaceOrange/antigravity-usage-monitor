@@ -135,7 +135,7 @@ function sanitizePositiveFiniteMs(val) {
 
 function projectDisplayStep(st) {
   const {
-    stepIndex, createdAtMs, isCompactionStep, isImageGenStep, isReverted, modelKey, modelShort, modelLabel,
+    stepIndex, createdAtMs, isCompactionStep, isImageGenStep, isFailedAttemptStep, isReverted, modelKey, modelShort, modelLabel,
     modelUpstream, responseModel, modelSource, tokPerSec, streamTokPerSec, ttftSec, totalDurationSec,
     nativeStreamSec, thinkingDurationSec, hasToolCalls, selectedSpeedReason, streamSpeedReason,
     streamBufferedHint, anomaly, anomalySig,
@@ -151,6 +151,7 @@ function projectDisplayStep(st) {
   } = st;
   return {
     stepIndex, createdAtMs, isCompactionStep, isImageGenStep,
+    ...(isFailedAttemptStep ? { isFailedAttemptStep: true } : {}),
     ...(isReverted ? { isReverted: true } : {}),
     modelKey, modelShort, modelLabel,
     modelUpstream, responseModel, modelSource, tokPerSec, streamTokPerSec, ttftSec, totalDurationSec,

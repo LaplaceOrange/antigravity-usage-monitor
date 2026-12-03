@@ -416,9 +416,12 @@ export function createSessionLineChart() {
     const targetKeySet = new Set(targetKeys);
     const isMultiCompare = !isPooledAll && targetKeys.length >= 2;
 
-    const matchedSteps = isPooledAll
-      ? steps
-      : steps.filter((st) => st && targetKeySet.has(getStepModelGroupKey(st)));
+    const matchedSteps = steps.filter(
+      (st) =>
+        st &&
+        !st.isFailedAttemptStep &&
+        (isPooledAll || targetKeySet.has(getStepModelGroupKey(st)))
+    );
 
     patchText(emptyHintEl, t('chart.step.empty'));
     if (!matchedSteps.length) {

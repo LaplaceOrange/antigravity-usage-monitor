@@ -235,7 +235,7 @@ export function resolveDefaultActiveModelKey(scopedConv, chronoSteps, models, av
   }
   for (let i = chronoSteps.length - 1; i >= 0; i--) {
     const st = chronoSteps[i];
-    if (!st || st.isCompactionStep) continue;
+    if (!st || st.isCompactionStep || st.isFailedAttemptStep) continue;
     const gk = getStepModelGroupKey(st);
     if (gk && availableModelKeys.has(gk)) return gk;
   }
