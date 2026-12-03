@@ -24,6 +24,7 @@ import {
   normalizePopoverWidth,
   normalizePopoverWidthMode,
   normalizeQuotaDisplayMode,
+  normalizeQuotaPaceMarker,
   normalizeQuotaResetTimeFormat,
   normalizeTopbarMultiSessionMode,
   normalizeVsCodeMountMode,
@@ -186,6 +187,12 @@ export function isEquivalentTelemetry(prev, next) {
   if (
     normalizeQuotaResetTimeFormat(pSet?.quotaResetTimeFormat) !==
     normalizeQuotaResetTimeFormat(nSet?.quotaResetTimeFormat)
+  ) {
+    return false;
+  }
+  if (
+    normalizeQuotaPaceMarker(pSet?.quotaPaceMarker) !==
+    normalizeQuotaPaceMarker(nSet?.quotaPaceMarker)
   ) {
     return false;
   }

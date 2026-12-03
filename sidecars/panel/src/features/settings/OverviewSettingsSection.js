@@ -5,6 +5,7 @@ import {
   getMetricRowsOptions,
   getMetricTextModeOptions,
   getQuotaDisplayModeOptions,
+  getQuotaPaceMarkerOptions,
   getQuotaResetTimeFormatOptions,
   isSameList,
   isSameSizeMap,
@@ -23,6 +24,7 @@ import {
   DEFAULT_OVERVIEW_METRIC_TEXT_MODE as DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE,
   DEFAULT_OVERVIEW_MODULES as DEFAULT_CLIENT_OVERVIEW_MODULES,
   DEFAULT_QUOTA_DISPLAY_MODE as DEFAULT_CLIENT_QUOTA_DISPLAY_MODE,
+  DEFAULT_QUOTA_PACE_MARKER as DEFAULT_CLIENT_QUOTA_PACE_MARKER,
   DEFAULT_QUOTA_RESET_TIME_FORMAT as DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT,
   MAX_OVERVIEW_METRICS as MAX_CLIENT_OVERVIEW_METRICS,
   deriveMetricCardStyleFromLayout as deriveClientMetricCardStyle,
@@ -32,6 +34,7 @@ import {
   normalizeOverviewMetrics as normalizeClientOverviewMetrics,
   normalizeOverviewModules as normalizeClientOverviewModules,
   normalizeQuotaDisplayMode as normalizeClientQuotaDisplayMode,
+  normalizeQuotaPaceMarker as normalizeClientQuotaPaceMarker,
   normalizeQuotaResetTimeFormat as normalizeClientQuotaResetTimeFormat,
   packMetricBentoLayout as packClientMetricBentoLayout,
 } from '../../../shared/settings-normalization.mjs';
@@ -49,6 +52,7 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
   let draftOverviewMetrics = [...DEFAULT_CLIENT_OVERVIEW_METRICS];
   let draftQuotaDisplayMode = DEFAULT_CLIENT_QUOTA_DISPLAY_MODE;
   let draftQuotaResetTimeFormat = DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT;
+  let draftQuotaPaceMarker = DEFAULT_CLIENT_QUOTA_PACE_MARKER;
   function getEffectiveOverviewLayout() {
     return packClientMetricBentoLayout({
       rows: draftOverviewMetricRows,
@@ -252,6 +256,10 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
     className: 'form-label',
     text: t('settings.str.quotaResetTimeFormatLabel'),
   });
+  const quotaPaceMarkerLabelEl = h('span', {
+    className: 'form-label',
+    text: t('settings.str.quotaPaceMarkerLabel'),
+  });
 
   const overviewMetricRowsSwitch = SegmentedControl({
     ariaLabel: t('settings.str.metricHeightLabel'),
@@ -335,6 +343,24 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
     },
   });
 
+  const quotaPaceMarkerToggle = SegmentedControl({
+    ariaLabel: t('settings.str.quotaPaceMarkerLabel'),
+    modelValue: draftQuotaPaceMarker,
+    options: getQuotaPaceMarkerOptions(),
+    onUpdateModelValue: (val) => {
+      closeCanvasMenu();
+      const nextPace = normalizeClientQuotaPaceMarker(val);
+      if (nextPace === draftQuotaPaceMarker) return;
+      draftQuotaPaceMarker = nextPace;
+      syncOverviewSectionMeta();
+      refreshHoverPreview();
+      onLayoutChange?.();
+      void persistStructurePatch(overviewSection, {
+        quotaPaceMarker: draftQuotaPaceMarker,
+      });
+    },
+  });
+
   const overviewSection = CollapsibleSection({
     collapsible: false,
     icon: 'pulse',
@@ -352,6 +378,7 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
       draftOverviewMetrics = [...DEFAULT_CLIENT_OVERVIEW_METRICS];
       draftQuotaDisplayMode = DEFAULT_CLIENT_QUOTA_DISPLAY_MODE;
       draftQuotaResetTimeFormat = DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT;
+      draftQuotaPaceMarker = DEFAULT_CLIENT_QUOTA_PACE_MARKER;
       syncOverviewSectionMeta();
       if (isHoverFollowing()) {
         syncHoverSectionMeta();
@@ -374,7 +401,8 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
           overviewMetrics: [...DEFAULT_CLIENT_OVERVIEW_METRICS],
           quotaDisplayMode: DEFAULT_CLIENT_QUOTA_DISPLAY_MODE,
           quotaResetTimeFormat: DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT,
-      },
+          quotaPaceMarker: DEFAULT_CLIENT_QUOTA_PACE_MARKER,
+        },
         'settings.resetDone'
       );
     },
@@ -397,6 +425,10 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
         h('div', { className: 'settings-inline-row is-wrap-narrow' }, [
           quotaResetTimeFormatLabelEl,
           quotaResetTimeFormatToggle.el,
+        ]),
+        h('div', { className: 'settings-inline-row is-wrap-narrow' }, [
+          quotaPaceMarkerLabelEl,
+          quotaPaceMarkerToggle.el,
         ]),
         overviewMetricsHintEl,
       ]),
@@ -444,6 +476,11 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
       options: getQuotaResetTimeFormatOptions(),
       ariaLabel: t('settings.str.quotaResetTimeFormatLabel'),
     });
+    quotaPaceMarkerToggle.setProps({
+      modelValue: draftQuotaPaceMarker,
+      options: getQuotaPaceMarkerOptions(),
+      ariaLabel: t('settings.str.quotaPaceMarkerLabel'),
+    });
     const metricsModuleActive = draftOverviewModules.includes('metrics');
     patchAttr(overviewMetricsHintEl, 'hidden', metricsModuleActive);
     syncOverviewOverflowStrip();
@@ -468,7 +505,8 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
       draftOverviewMetricTextMode === DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE &&
       isSameList(draftOverviewMetrics, DEFAULT_CLIENT_OVERVIEW_METRICS) &&
       draftQuotaDisplayMode === DEFAULT_CLIENT_QUOTA_DISPLAY_MODE &&
-      draftQuotaResetTimeFormat === DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT;
+      draftQuotaResetTimeFormat === DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT &&
+      draftQuotaPaceMarker === DEFAULT_CLIENT_QUOTA_PACE_MARKER;
     overviewSection.refs.setResetDisabled(isDefault);
     refreshOverviewPreview();
   }
@@ -483,6 +521,7 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
       overviewMetricSizes: { ...draftOverviewMetricSizes }, overviewMetricTextMode: draftOverviewMetricTextMode,
       overviewMetrics: draftOverviewMetrics, quotaDisplayMode: draftQuotaDisplayMode,
       quotaResetTimeFormat: draftQuotaResetTimeFormat,
+      quotaPaceMarker: draftQuotaPaceMarker,
       overviewMetricStyle: deriveClientMetricCardStyle(draftOverviewMetricRows, draftOverviewMetrics, draftOverviewMetricSizes) };
   }
 
@@ -505,6 +544,7 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
     );
     draftQuotaDisplayMode = normalizeClientQuotaDisplayMode(settings.quotaDisplayMode);
     draftQuotaResetTimeFormat = normalizeClientQuotaResetTimeFormat(settings.quotaResetTimeFormat);
+    draftQuotaPaceMarker = normalizeClientQuotaPaceMarker(settings.quotaPaceMarker);
   }
 
   function refreshLabels() {
@@ -515,6 +555,7 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
     patchText(overviewMetricsHintEl, t('settings.str.overviewMetricsInactiveHint'));
     patchText(quotaDisplayModeLabelEl, t('settings.str.quotaDisplayModeLabel'));
     patchText(quotaResetTimeFormatLabelEl, t('settings.str.quotaResetTimeFormatLabel'));
+    patchText(quotaPaceMarkerLabelEl, t('settings.str.quotaPaceMarkerLabel'));
   }
 
   function setVisible(next) {
@@ -533,6 +574,7 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
     overviewMetricTextModeSwitch.destroy();
     quotaDisplayModeToggle.destroy();
     quotaResetTimeFormatToggle.destroy();
+    quotaPaceMarkerToggle.destroy();
     overviewSection.destroy();
   }
 
@@ -567,6 +609,7 @@ export function OverviewSettingsSection({ canvasMenu, closeCanvasMenu, buildDraf
       overviewMetricTextModeSwitch,
       quotaDisplayModeToggle,
       quotaResetTimeFormatToggle,
+      quotaPaceMarkerToggle,
     },
   };
 }

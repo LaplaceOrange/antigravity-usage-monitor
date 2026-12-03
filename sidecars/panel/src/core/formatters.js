@@ -430,6 +430,26 @@ export function formatElapsedSec(seconds) {
 }
 
 /**
+ * 将毫秒时长格式化为紧凑的跨语言可读间隔（如 `<1m`、`28m`、`3h 15m`、`2d 10h`），
+ * 供配额速率预测与提前耗尽时长提示复用。
+ *
+ * @param {number} durationMs
+ * @returns {string}
+ */
+export function formatCompactDurationMs(durationMs) {
+  const ms = Number(durationMs);
+  if (!Number.isFinite(ms) || ms <= 0) return '<1m';
+  const totalMinutes = Math.round(ms / 60_000);
+  if (totalMinutes < 1) return '<1m';
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  return `${minutes}m`;
+}
+
+/**
  * 格式化后端配额池展示名称，将默认兜底的 `'未知'` / `'Unknown'` 本地化为当前语言文本，
  * 保留真实配额池名（如 `'Gemini'`、`'Claude & GPT'`、`'Gemini 4 Argon'`）不变。
  *

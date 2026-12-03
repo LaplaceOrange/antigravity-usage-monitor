@@ -4,7 +4,7 @@
  */
 
 import { normalizeDisplayCurrency } from '../../shared/currency-catalog.mjs';
-import { deriveMetricCardStyleFromLayout, normalizeAccountQuotaRefreshMinutes, normalizeAutoConfigureLaunch, normalizeCliStatusLineSlots, normalizeContextAgentMode, normalizeEnableRemoteSshTelemetry, normalizeExperimentalQuotaReservation, normalizeFontScale, normalizeHoverMetricRows, normalizeHoverMetricSizes, normalizeHoverMetricStyle, normalizeHoverMetricTextMode, normalizeHoverMetrics, normalizeHoverModules, normalizeLanguageSetting, normalizeModelDisplayMode, normalizeModernUi, normalizeOverviewMetricRows, normalizeOverviewMetricSizes, normalizeOverviewMetricStyle, normalizeOverviewMetricTextMode, normalizeOverviewMetrics, normalizeOverviewModules, normalizePluginUpdateMode, normalizePopoverWidth, normalizePopoverWidthMode, normalizeQuotaDisplayMode, normalizeQuotaResetTimeFormat, normalizeStandalonePort, normalizeStepTableColumns, normalizeStepTokenComboFormat, normalizeThemeAccent, normalizeTopbarCapsuleSlots, normalizeTopbarMultiSessionMode, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeWindowMountMode } from '../../shared/settings-normalization.mjs';
+import { deriveMetricCardStyleFromLayout, normalizeAccountQuotaRefreshMinutes, normalizeAutoConfigureLaunch, normalizeCliStatusLineSlots, normalizeContextAgentMode, normalizeEnableRemoteSshTelemetry, normalizeExperimentalQuotaReservation, normalizeFontScale, normalizeHoverMetricRows, normalizeHoverMetricSizes, normalizeHoverMetricStyle, normalizeHoverMetricTextMode, normalizeHoverMetrics, normalizeHoverModules, normalizeLanguageSetting, normalizeModelDisplayMode, normalizeModernUi, normalizeOverviewMetricRows, normalizeOverviewMetricSizes, normalizeOverviewMetricStyle, normalizeOverviewMetricTextMode, normalizeOverviewMetrics, normalizeOverviewModules, normalizePluginUpdateMode, normalizePopoverWidth, normalizePopoverWidthMode, normalizeQuotaDisplayMode, normalizeQuotaPaceMarker, normalizeQuotaResetTimeFormat, normalizeStandalonePort, normalizeStepTableColumns, normalizeStepTokenComboFormat, normalizeThemeAccent, normalizeTopbarCapsuleSlots, normalizeTopbarMultiSessionMode, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeWindowMountMode } from '../../shared/settings-normalization.mjs';
 
 const SETTINGS_BACKUP_SCHEMA = 'antigravity-usage-monitor.settings';
 const MAX_SETTINGS_IMPORT_BYTES = 128 * 1024;
@@ -267,6 +267,7 @@ const PORTABLE_SETTING_DESCRIPTORS = Object.freeze([
   },
   normField('quotaDisplayMode', normalizeQuotaDisplayMode),
   normField('quotaResetTimeFormat', normalizeQuotaResetTimeFormat),
+  normField('quotaPaceMarker', normalizeQuotaPaceMarker),
   boolField('showStepTurnRail', false),
   boolField('showStepAgentBadge', true),
   boolField('showStepSpeedColor', false),

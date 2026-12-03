@@ -3431,12 +3431,92 @@ html[data-standalone="true"] .app-shell {
 }
 
 .progress-track {
+  position: relative;
   width: 100%;
   height: 6px;
   background: var(--surface-track);
   border-radius: var(--radius-xs);
   overflow: hidden;
   display: flex;
+}
+
+.progress-pace-marker {
+  position: absolute;
+  left: clamp(3px, var(--pace-x, 0%), calc(100% - 3px));
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--text-primary) 34%, transparent);
+  pointer-events: none;
+  z-index: 2;
+  transition:
+    left var(--dur-normal) var(--ease-fast),
+    width var(--dur-fast) var(--ease-fast),
+    background-color var(--dur-fast) var(--ease-fast);
+}
+
+.progress-pace-marker[hidden] {
+  display: none;
+}
+
+.progress-pace-marker.is-on-fill {
+  background: color-mix(in srgb, var(--surface-panel) 84%, transparent);
+}
+
+.progress-pace-marker.is-over-pace {
+  width: 2px;
+  background: color-mix(in srgb, var(--metric-warn) 88%, var(--text-primary) 12%);
+}
+
+.progress-pace-marker.is-over-pace.is-on-fill {
+  background: color-mix(in srgb, var(--metric-warn) 92%, var(--surface-panel) 8%);
+}
+
+.progress-fill.tone-warn ~ .progress-pace-marker.is-over-pace.is-on-fill,
+.progress-fill.tone-danger ~ .progress-pace-marker.is-over-pace.is-on-fill {
+  background: color-mix(in srgb, var(--surface-panel) 92%, transparent);
+}
+
+.progress-track:hover .progress-pace-marker {
+  background: color-mix(in srgb, var(--text-primary) 64%, transparent);
+}
+
+.progress-track:hover .progress-pace-marker.is-on-fill {
+  background: color-mix(in srgb, var(--surface-panel) 96%, transparent);
+}
+
+.progress-track:hover .progress-pace-marker.is-over-pace {
+  background: var(--metric-warn);
+}
+
+.progress-track:hover .progress-fill.tone-warn ~ .progress-pace-marker.is-over-pace.is-on-fill,
+.progress-track:hover .progress-fill.tone-danger ~ .progress-pace-marker.is-over-pace.is-on-fill {
+  background: var(--surface-panel);
+}
+
+:root[data-color-scheme="light"] .progress-pace-marker,
+:host([data-color-scheme="light"]) .progress-pace-marker,
+[data-color-scheme="light"] .progress-pace-marker {
+  background: color-mix(in srgb, var(--text-primary) 28%, transparent);
+}
+
+:root[data-color-scheme="light"] .progress-track:hover .progress-pace-marker,
+:host([data-color-scheme="light"]) .progress-track:hover .progress-pace-marker,
+[data-color-scheme="light"] .progress-track:hover .progress-pace-marker {
+  background: color-mix(in srgb, var(--text-primary) 54%, transparent);
+}
+
+:root[data-color-scheme="light"] .progress-pace-marker.is-on-fill,
+:host([data-color-scheme="light"]) .progress-pace-marker.is-on-fill,
+[data-color-scheme="light"] .progress-pace-marker.is-on-fill {
+  background: color-mix(in srgb, var(--surface-panel) 88%, transparent);
+}
+
+:root[data-color-scheme="light"] .progress-pace-marker.is-over-pace,
+:host([data-color-scheme="light"]) .progress-pace-marker.is-over-pace,
+[data-color-scheme="light"] .progress-pace-marker.is-over-pace {
+  background: color-mix(in srgb, var(--metric-warn) 92%, var(--text-primary) 8%);
 }
 
 .progress-seg {
@@ -11105,6 +11185,40 @@ html[data-standalone="true"][data-modern-ui="true"] .app-shell {
 [data-modern-ui="true"] .progress-track {
   border-radius: var(--radius-pill);
   background: var(--modern-progress-track);
+}
+
+[data-modern-ui="true"] .progress-pace-marker.is-on-fill,
+:host([data-modern-ui="true"]) .progress-pace-marker.is-on-fill {
+  background: color-mix(in srgb, var(--modern-surface-card, var(--surface-panel)) 88%, transparent);
+}
+
+[data-modern-ui="true"] .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-pace-marker.is-over-pace.is-on-fill {
+  background: color-mix(in srgb, var(--metric-warn) 92%, var(--modern-surface-card, var(--surface-panel)) 8%);
+}
+
+[data-modern-ui="true"] .progress-fill.tone-warn ~ .progress-pace-marker.is-over-pace.is-on-fill,
+[data-modern-ui="true"] .progress-fill.tone-danger ~ .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-fill.tone-warn ~ .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-fill.tone-danger ~ .progress-pace-marker.is-over-pace.is-on-fill {
+  background: color-mix(in srgb, var(--modern-surface-card, var(--surface-panel)) 92%, transparent);
+}
+
+[data-modern-ui="true"] .progress-track:hover .progress-pace-marker.is-on-fill,
+:host([data-modern-ui="true"]) .progress-track:hover .progress-pace-marker.is-on-fill {
+  background: color-mix(in srgb, var(--modern-surface-card, var(--surface-panel)) 96%, transparent);
+}
+
+[data-modern-ui="true"] .progress-track:hover .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-track:hover .progress-pace-marker.is-over-pace.is-on-fill {
+  background: var(--metric-warn);
+}
+
+[data-modern-ui="true"] .progress-track:hover .progress-fill.tone-warn ~ .progress-pace-marker.is-over-pace.is-on-fill,
+[data-modern-ui="true"] .progress-track:hover .progress-fill.tone-danger ~ .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-track:hover .progress-fill.tone-warn ~ .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-track:hover .progress-fill.tone-danger ~ .progress-pace-marker.is-over-pace.is-on-fill {
+  background: var(--modern-surface-card, var(--surface-panel));
 }
 
 [data-modern-ui="true"] .progress-track.ctx-segment-meter {

@@ -2986,18 +2986,20 @@ test('P2 regressions: bundler regex-after-paren lexer, shared URI/prompt/atomic 
     overviewMetricTextMode: 'sub',
     quotaDisplayMode: 'remaining',
     quotaResetTimeFormat: 'exact',
+    quotaPaceMarker: 'weekly',
     showStepFilterToolbar: true,
     showStepSafetyReview: true,
     experimentalQuotaReservation: true,
     accountQuotaRefreshMinutes: 180,
   });
   const parsedExport = JSON.parse(exported);
-  assert.equal(Object.keys(parsedExport.settings).length, 49);
+  assert.equal(Object.keys(parsedExport.settings).length, 50);
   assert.equal(parsedExport.settings.detectExternalQuotaUsage, false);
   assert.equal('enableSafetyMonitor' in parsedExport.settings, false);
   assert.equal(parsedExport.settings.displayCurrency, 'MYR');
   assert.equal(parsedExport.settings.quotaDisplayMode, 'remaining');
   assert.equal(parsedExport.settings.quotaResetTimeFormat, 'exact');
+  assert.equal(parsedExport.settings.quotaPaceMarker, 'weekly');
   assert.equal(parsedExport.settings.vsCodeMountMode, 'dual');
   assert.equal(parsedExport.settings.topbarMultiSessionMode, 'running_only');
   assert.equal(parsedExport.settings.showTopbarMultiSession, true);

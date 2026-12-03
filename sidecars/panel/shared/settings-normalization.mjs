@@ -1285,6 +1285,28 @@ export function normalizeQuotaResetTimeFormat(raw) {
   return val === 'exact' ? 'exact' : 'relative';
 }
 
+export const QUOTA_PACE_MARKER_MODES = Object.freeze(['off', 'overpace', 'weekly', 'all']);
+export const DEFAULT_QUOTA_PACE_MARKER = 'off';
+
+/**
+ * 归一化可用额度进度条上的匀速参考线与超速预警范围：
+ * - `'off'`：关闭（默认）
+ * - `'overpace'`：仅在按当前速率预计早于重置耗尽时显示刻线
+ * - `'weekly'`：仅在每周配额条上显示
+ * - `'all'`：5h 与每周配额条均显示
+ * 兼容布尔旧值（`true` -> `'all'`，`false` -> `'off'`）。
+ *
+ * @param {unknown} raw
+ * @returns {'off'|'overpace'|'weekly'|'all'}
+ */
+export function normalizeQuotaPaceMarker(raw) {
+  if (raw === true) return 'all';
+  if (raw === false || raw === null || raw === undefined) return DEFAULT_QUOTA_PACE_MARKER;
+  const val = String(raw).trim().toLowerCase();
+  if (val === 'overpace' || val === 'weekly' || val === 'all' || val === 'off') return val;
+  return DEFAULT_QUOTA_PACE_MARKER;
+}
+
 export const ACCOUNT_QUOTA_REFRESH_MINUTES = Object.freeze([10, 30, 60, 180, 360, 720, 1440, 0]);
 export const DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES = 60;
 

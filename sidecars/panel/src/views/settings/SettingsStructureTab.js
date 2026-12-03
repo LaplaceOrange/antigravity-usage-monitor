@@ -207,6 +207,7 @@ export const SettingsStructureTab = defineComponent({
       overviewMetricTextModeSwitch,
       quotaDisplayModeToggle,
       quotaResetTimeFormatToggle,
+      quotaPaceMarkerToggle,
     } = overviewSettings.refs;
     const syncOverviewSectionMeta = overviewSettings.sync;
     const refreshOverviewPreview = overviewSettings.refreshPreview;
@@ -407,6 +408,7 @@ export const SettingsStructureTab = defineComponent({
         overviewMetricTextModeSwitch,
         quotaDisplayModeToggle,
         quotaResetTimeFormatToggle,
+        quotaPaceMarkerToggle,
         stepTurnRailToggle,
         stepAgentBadgeToggle,
         stepSpeedColorToggle,

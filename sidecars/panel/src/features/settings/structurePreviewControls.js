@@ -153,3 +153,12 @@ export function getQuotaResetTimeFormatOptions() {
   ];
 }
 
+export function getQuotaPaceMarkerOptions() {
+  return [
+    { value: 'off', label: t('settings.str.quotaPaceOff') },
+    { value: 'overpace', label: t('settings.str.quotaPaceOverpace') },
+    { value: 'weekly', label: t('settings.str.quotaPaceWeekly') },
+    { value: 'all', label: t('settings.str.quotaPaceAll') },
+  ];
+}
+

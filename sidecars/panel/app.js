@@ -2,7 +2,7 @@
 'use strict';
 
 // --- shared/settings-normalization.mjs ---
-const { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive } = (() => {
+const { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive } = (() => {
 const SUPPORTED_LOCALE_ENTRIES = Object.freeze([
 Object.freeze({
 locale: 'zh-CN',
@@ -994,6 +994,16 @@ function normalizeQuotaResetTimeFormat(raw){
 const val = String(raw || '').trim().toLowerCase();
 return val === 'exact' ? 'exact' : 'relative';
 }
+const QUOTA_PACE_MARKER_MODES = Object.freeze(['off','overpace','weekly','all']);
+const DEFAULT_QUOTA_PACE_MARKER = 'off';
+
+function normalizeQuotaPaceMarker(raw){
+if(raw === true)return 'all';
+if(raw === false || raw === null || raw === undefined)return DEFAULT_QUOTA_PACE_MARKER;
+const val = String(raw).trim().toLowerCase();
+if(val === 'overpace' || val === 'weekly' || val === 'all' || val === 'off')return val;
+return DEFAULT_QUOTA_PACE_MARKER;
+}
 const ACCOUNT_QUOTA_REFRESH_MINUTES = Object.freeze([10,30,60,180,360,720,1440,0]);
 const DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES = 60;
 
@@ -1085,7 +1095,7 @@ return Boolean(
 isRiskyFeaturesGateOpen(settings)&& settings.accountSwitchRiskAccepted === true
 );
 }
-return { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive };
+return { SUPPORTED_LOCALE_ENTRIES, SUPPORTED_LOCALES, SUPPORTED_LANGUAGES, THEME_ACCENT_KEYS, FONT_SCALE_KEYS, TOPBAR_SLOT_KEYS, DEFAULT_TOPBAR_SLOTS, MIN_TOPBAR_SLOTS, MAX_TOPBAR_SLOTS, DEFAULT_CLI_STATUSLINE_SLOTS, MIN_CLI_STATUSLINE_SLOTS, MAX_CLI_STATUSLINE_SLOTS, CLI_STATUSLINE_PRESETS, OVERVIEW_MODULE_KEYS, DEFAULT_OVERVIEW_MODULES, DEFAULT_HOVER_MODULES, METRIC_CARD_STYLES, HOVER_METRIC_STYLES, DEFAULT_OVERVIEW_METRIC_STYLE, DEFAULT_HOVER_METRIC_STYLE, DEFAULT_HOVER_SYNC_OVERVIEW_METRICS, MAX_LARGE_METRIC_SLOTS, METRIC_GRID_COLS, METRIC_GRID_ROWS, DEFAULT_METRIC_ROWS, DEFAULT_OVERVIEW_METRIC_ROWS, DEFAULT_HOVER_METRIC_ROWS, METRIC_CARD_SIZES, DEFAULT_OVERVIEW_METRIC_SIZES, DEFAULT_HOVER_METRIC_SIZES, METRIC_TEXT_MODES, DEFAULT_METRIC_TEXT_MODE, DEFAULT_OVERVIEW_METRIC_TEXT_MODE, DEFAULT_HOVER_METRIC_TEXT_MODE, MAX_OVERVIEW_METRICS, OVERVIEW_METRIC_KEYS, DEFAULT_OVERVIEW_METRICS, DEFAULT_HOVER_METRICS, STEP_TABLE_COLUMN_KEYS, DEFAULT_STEP_TABLE_COLUMNS, DEFAULT_STEP_TOKEN_COMBO_FORMAT, STEP_TOKEN_SEGMENT_ALIASES, POPOVER_WIDTH_MODES, MIN_POPOVER_WIDTH, MAX_POPOVER_WIDTH, DEFAULT_POPOVER_WIDTH, resolveLocaleFromLanguageTag, normalizeLanguageSetting, normalizeThemeAccent, normalizeFontScale, normalizeModelDisplayMode, normalizePopoverWidthMode, normalizePopoverWidth, parseStepTokenComboSegments, normalizeStepTokenComboFormat, normalizePluginUpdateMode, normalizeWindowMountMode, VSCODE_MOUNT_MODES, DEFAULT_VSCODE_MOUNT_MODE, normalizeVsCodeMountMode, normalizeWeeklyLimitMode, normalizeTopbarCapsuleSlots, normalizeCliStatusLineSlots, resolveEffectiveCliStatusLineSlots, normalizeOverviewMetrics, normalizeOverviewModules, normalizeHoverModules, normalizeMetricCardStyle, normalizeOverviewMetricStyle, normalizeHoverMetricStyle, normalizeMetricGridRows, normalizeOverviewMetricRows, normalizeHoverMetricRows, normalizeMetricCardSize, normalizeMetricCardSizes, normalizeOverviewMetricSizes, normalizeHoverMetricSizes, normalizeMetricTextMode, normalizeOverviewMetricTextMode, normalizeHoverMetricTextMode, deriveMetricCardStyleFromLayout, packMetricBentoLayout, normalizeHoverSyncOverviewMetrics, normalizeHoverMetrics, resolveEffectiveMetricMatrixConfig, normalizeStepTableColumns, normalizeStandalonePort, normalizeModernUi, CONTEXT_AGENT_MODES, DEFAULT_CONTEXT_AGENT_MODE, TOPBAR_MULTI_SESSION_MODES, DEFAULT_TOPBAR_MULTI_SESSION_MODE, normalizeTopbarMultiSessionMode, isTopbarMultiSessionVisible, QUOTA_DISPLAY_MODES, DEFAULT_QUOTA_DISPLAY_MODE, normalizeQuotaDisplayMode, QUOTA_RESET_TIME_FORMATS, DEFAULT_QUOTA_RESET_TIME_FORMAT, normalizeQuotaResetTimeFormat, QUOTA_PACE_MARKER_MODES, DEFAULT_QUOTA_PACE_MARKER, normalizeQuotaPaceMarker, ACCOUNT_QUOTA_REFRESH_MINUTES, DEFAULT_ACCOUNT_QUOTA_REFRESH_MINUTES, normalizeAccountQuotaRefreshMinutes, normalizeContextAgentMode, normalizeExperimentalQuotaReservation, normalizeExperimentalModernUi, normalizeAutoConfigureLaunch, normalizeEnableRemoteSshTelemetry, normalizeDeveloperModeEnabled, normalizeRiskyFeaturesEnabled, isRiskyFeaturesGateOpen, isContextWindowFeatureActive, isAccountSwitchFeatureActive };
 })();
 
 // --- shared/currency-catalog.mjs ---
@@ -2360,6 +2370,12 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'quota.legendRemaining': '剩余',
 'quota.legendExternal': '非自用',
 'quota.legendReserved': '预占',
+'quota.paceTipSafeUsed': '周期已过 {elapsed}%（已用 {actual}%）· 按当前速率预计周期末消耗 ~{proj}%',
+'quota.paceTipSafeRemaining': '周期余时 {remTime}%（剩余 {actual}%）· 按当前速率预计周期末剩余 ~{proj}%',
+'quota.paceTipOverPaceUsed': '周期已过 {elapsed}%（已用 {actual}%）· 按当前速率约 {depleteIn} 后耗尽（早于重置 {earlyBy}）',
+'quota.paceTipOverPaceRemaining': '周期余时 {remTime}%（剩余 {actual}%）· 按当前速率约 {depleteIn} 后耗尽（早于重置 {earlyBy}）',
+'quota.paceTipEarlyUsed': '周期已过 {elapsed}%（当前已用 {actual}%）',
+'quota.paceTipEarlyRemaining': '周期余时 {remTime}%（当前剩余 {actual}%）',
 'quota.safetyReviewTipSuffix': '含后台安全审查约 {pct}%',
 'safety.cardTitle': '后台安全审查',
 'safety.alert429Badge': '429 限流降级',
@@ -3118,6 +3134,11 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'settings.str.quotaResetTimeFormatLabel': '重置时间',
 'settings.str.quotaResetTimeRelative': '倒计时',
 'settings.str.quotaResetTimeExact': '具体时间',
+'settings.str.quotaPaceMarkerLabel': '匀速参考线',
+'settings.str.quotaPaceOff': '关闭',
+'settings.str.quotaPaceOverpace': '仅超速',
+'settings.str.quotaPaceWeekly': '仅每周',
+'settings.str.quotaPaceAll': '全部',
 'settings.str.stepsSection': '调用明细字段',
 'settings.str.stepsBadge': '{count} 列',
 'settings.str.stepTurnRailToggle': '对话轮次导轨',
@@ -3717,6 +3738,12 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "quota.legendRemaining": "剩餘",
 "quota.legendExternal": "非自用",
 "quota.legendReserved": "預佔",
+"quota.paceTipSafeUsed": "週期已過 {elapsed}%（已用 {actual}%）· 按目前速率預計週期末消耗 ~{proj}%",
+"quota.paceTipSafeRemaining": "週期餘時 {remTime}%（剩餘 {actual}%）· 按目前速率預計週期末剩餘 ~{proj}%",
+"quota.paceTipOverPaceUsed": "週期已過 {elapsed}%（已用 {actual}%）· 按目前速率約 {depleteIn} 後耗盡（早於重設 {earlyBy}）",
+"quota.paceTipOverPaceRemaining": "週期餘時 {remTime}%（剩餘 {actual}%）· 按目前速率約 {depleteIn} 後耗盡（早於重設 {earlyBy}）",
+"quota.paceTipEarlyUsed": "週期已過 {elapsed}%（目前已用 {actual}%）",
+"quota.paceTipEarlyRemaining": "週期餘時 {remTime}%（目前剩餘 {actual}%）",
 "quota.safetyReviewTipSuffix": "含背景安全審查約 {pct}%",
 "safety.cardTitle": "背景安全審查",
 "safety.alert429Badge": "429 限流降級",
@@ -4465,6 +4492,11 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "settings.str.quotaResetTimeFormatLabel": "重設時間",
 "settings.str.quotaResetTimeRelative": "倒數",
 "settings.str.quotaResetTimeExact": "具體時間",
+"settings.str.quotaPaceMarkerLabel": "均速參考線",
+"settings.str.quotaPaceOff": "關閉",
+"settings.str.quotaPaceOverpace": "僅超速",
+"settings.str.quotaPaceWeekly": "僅每週",
+"settings.str.quotaPaceAll": "全部",
 "settings.str.stepsSection": "呼叫明細欄位",
 "settings.str.stepsBadge": "{count} 欄",
 "settings.str.stepTurnRailToggle": "對話輪次導軌與預覽",
@@ -5069,6 +5101,12 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'quota.legendRemaining': 'Remaining',
 'quota.legendExternal': 'Non-self',
 'quota.legendReserved': 'Reserved',
+'quota.paceTipSafeUsed': '{elapsed}% of cycle elapsed ({actual}% used) · Projected ~{proj}% used by reset',
+'quota.paceTipSafeRemaining': '{remTime}% of cycle left ({actual}% remaining) · Projected ~{proj}% left at reset',
+'quota.paceTipOverPaceUsed': '{elapsed}% of cycle elapsed ({actual}% used) · At current pace, depletes in ~{depleteIn} ({earlyBy} early)',
+'quota.paceTipOverPaceRemaining': '{remTime}% of cycle left ({actual}% remaining) · At current pace, depletes in ~{depleteIn} ({earlyBy} early)',
+'quota.paceTipEarlyUsed': '{elapsed}% of cycle elapsed ({actual}% used)',
+'quota.paceTipEarlyRemaining': '{remTime}% of cycle left ({actual}% remaining)',
 'quota.safetyReviewTipSuffix': 'incl. ~{pct}% safety reviews',
 'safety.cardTitle': 'Background Safety Reviews',
 'safety.alert429Badge': '429 Fallback',
@@ -5827,6 +5865,11 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'settings.str.quotaResetTimeFormatLabel': 'Reset Time',
 'settings.str.quotaResetTimeRelative': 'Countdown',
 'settings.str.quotaResetTimeExact': 'Exact Time',
+'settings.str.quotaPaceMarkerLabel': 'Pace Marker',
+'settings.str.quotaPaceOff': 'Off',
+'settings.str.quotaPaceOverpace': 'Over-Pace',
+'settings.str.quotaPaceWeekly': 'Weekly',
+'settings.str.quotaPaceAll': 'All',
 'settings.str.stepsSection': 'Step Table Columns',
 'settings.str.stepsBadge': '{count} cols',
 'settings.str.stepTurnRailToggle': 'Turn Rail & Preview',
@@ -6426,6 +6469,12 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "quota.legendRemaining": "残り",
 "quota.legendExternal": "他者利用",
 "quota.legendReserved": "予約",
+"quota.paceTipSafeUsed": "周期経過 {elapsed}%（使用 {actual}%）· 現在のペースで期末予想 ~{proj}% 使用",
+"quota.paceTipSafeRemaining": "周期残り {remTime}%（残量 {actual}%）· 現在のペースで期末予想 ~{proj}% 残",
+"quota.paceTipOverPaceUsed": "周期経過 {elapsed}%（使用 {actual}%）· 現在のペースで約 {depleteIn} 後に枯渇（リセットより {earlyBy} 早い）",
+"quota.paceTipOverPaceRemaining": "周期残り {remTime}%（残量 {actual}%）· 現在のペースで約 {depleteIn} 後に枯渇（リセットより {earlyBy} 早い）",
+"quota.paceTipEarlyUsed": "周期経過 {elapsed}%（現在 {actual}% 使用）",
+"quota.paceTipEarlyRemaining": "周期残り {remTime}%（現在 {actual}% 残）",
 "quota.safetyReviewTipSuffix": "安全審査 約{pct}% 含む",
 "safety.cardTitle": "背景安全審査",
 "safety.alert429Badge": "429 フォールバック",
@@ -7174,6 +7223,11 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "settings.str.quotaResetTimeFormatLabel": "リセット表示",
 "settings.str.quotaResetTimeRelative": "カウントダウン",
 "settings.str.quotaResetTimeExact": "時刻",
+"settings.str.quotaPaceMarkerLabel": "均等ペース線",
+"settings.str.quotaPaceOff": "オフ",
+"settings.str.quotaPaceOverpace": "超過時のみ",
+"settings.str.quotaPaceWeekly": "週次のみ",
+"settings.str.quotaPaceAll": "すべて",
 "settings.str.stepsSection": "ステップ表の列設定",
 "settings.str.stepsBadge": "{count} 列",
 "settings.str.stepTurnRailToggle": "ターン導線とプレビュー",
@@ -7768,6 +7822,12 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "quota.legendRemaining": "잔여",
 "quota.legendExternal": "외부 사용",
 "quota.legendReserved": "예약",
+"quota.paceTipSafeUsed": "주기 경과 {elapsed}% (사용 {actual}%) · 현재 속도 기준 종료 시 약 {proj}% 사용 예상",
+"quota.paceTipSafeRemaining": "주기 잔여 {remTime}% (남음 {actual}%) · 현재 속도 기준 종료 시 약 {proj}% 잔여 예상",
+"quota.paceTipOverPaceUsed": "주기 경과 {elapsed}% (사용 {actual}%) · 현재 속도면 약 {depleteIn} 후 소진 (초기화보다 {earlyBy} 빠름)",
+"quota.paceTipOverPaceRemaining": "주기 잔여 {remTime}% (남음 {actual}%) · 현재 속도면 약 {depleteIn} 후 소진 (초기화보다 {earlyBy} 빠름)",
+"quota.paceTipEarlyUsed": "주기 경과 {elapsed}% (현재 {actual}% 사용)",
+"quota.paceTipEarlyRemaining": "주기 잔여 {remTime}% (현재 {actual}% 남음)",
 "quota.safetyReviewTipSuffix": "안전 심사 약 {pct}% 포함",
 "safety.cardTitle": "백그라운드 안전 심사",
 "safety.alert429Badge": "429 폴백",
@@ -8516,6 +8576,11 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "settings.str.quotaResetTimeFormatLabel": "초기화 시간",
 "settings.str.quotaResetTimeRelative": "남은 시간",
 "settings.str.quotaResetTimeExact": "정확한 시각",
+"settings.str.quotaPaceMarkerLabel": "균등 기준선",
+"settings.str.quotaPaceOff": "끄기",
+"settings.str.quotaPaceOverpace": "초과 시",
+"settings.str.quotaPaceWeekly": "주간만",
+"settings.str.quotaPaceAll": "전체",
 "settings.str.stepsSection": "스텝 테이블 열",
 "settings.str.stepsBadge": "{count}열",
 "settings.str.stepTurnRailToggle": "턴 레일 및 미리보기",
@@ -9110,6 +9175,12 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "quota.legendRemaining": "Verbleibend",
 "quota.legendExternal": "Fremdnutzung",
 "quota.legendReserved": "Reserviert",
+"quota.paceTipSafeUsed": "{elapsed}% des Zyklus vorbei ({actual}% genutzt) · Prognose bis Reset: ~{proj}% genutzt",
+"quota.paceTipSafeRemaining": "{remTime}% des Zyklus übrig ({actual}% Rest) · Prognose bei Reset: ~{proj}% Rest",
+"quota.paceTipOverPaceUsed": "{elapsed}% des Zyklus vorbei ({actual}% genutzt) · Aktuelles Tempo: leer in ~{depleteIn} ({earlyBy} vor Reset)",
+"quota.paceTipOverPaceRemaining": "{remTime}% des Zyklus übrig ({actual}% Rest) · Aktuelles Tempo: leer in ~{depleteIn} ({earlyBy} vor Reset)",
+"quota.paceTipEarlyUsed": "{elapsed}% des Zyklus vorbei ({actual}% genutzt)",
+"quota.paceTipEarlyRemaining": "{remTime}% des Zyklus übrig ({actual}% Rest)",
 "quota.safetyReviewTipSuffix": "inkl. ~{pct}% Sicherheitsprüfungen",
 "safety.cardTitle": "Hintergrund-Sicherheitsprüfungen",
 "safety.alert429Badge": "429-Fallback",
@@ -9858,6 +9929,11 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "settings.str.quotaResetTimeFormatLabel": "Reset-Anzeige",
 "settings.str.quotaResetTimeRelative": "Countdown",
 "settings.str.quotaResetTimeExact": "Uhrzeit",
+"settings.str.quotaPaceMarkerLabel": "Tempomarke",
+"settings.str.quotaPaceOff": "Aus",
+"settings.str.quotaPaceOverpace": "Nur Übertempo",
+"settings.str.quotaPaceWeekly": "Wöchentlich",
+"settings.str.quotaPaceAll": "Alle",
 "settings.str.stepsSection": "Schritttabellen-Spalten",
 "settings.str.stepsBadge": "{count} Spalten",
 "settings.str.stepTurnRailToggle": "Rundenleiste & Vorschau",
@@ -10452,6 +10528,12 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "quota.legendRemaining": "Restant",
 "quota.legendExternal": "Usage externe",
 "quota.legendReserved": "Réservé",
+"quota.paceTipSafeUsed": "{elapsed}% du cycle écoulé ({actual}% utilisé) · Projection fin de cycle : ~{proj}%",
+"quota.paceTipSafeRemaining": "{remTime}% du cycle restant ({actual}% restant) · Projection au reset : ~{proj}% restant",
+"quota.paceTipOverPaceUsed": "{elapsed}% du cycle écoulé ({actual}% utilisé) · Au rythme actuel, épuisé dans ~{depleteIn} ({earlyBy} avant reset)",
+"quota.paceTipOverPaceRemaining": "{remTime}% du cycle restant ({actual}% restant) · Au rythme actuel, épuisé dans ~{depleteIn} ({earlyBy} avant reset)",
+"quota.paceTipEarlyUsed": "{elapsed}% du cycle écoulé ({actual}% utilisé)",
+"quota.paceTipEarlyRemaining": "{remTime}% du cycle restant ({actual}% restant)",
 "quota.safetyReviewTipSuffix": "dont ~{pct}% de contrôles",
 "safety.cardTitle": "Contrôles de sécurité en arrière-plan",
 "safety.alert429Badge": "Repli 429",
@@ -11200,6 +11282,11 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "settings.str.quotaResetTimeFormatLabel": "Heure de réinit.",
 "settings.str.quotaResetTimeRelative": "Compte à rebours",
 "settings.str.quotaResetTimeExact": "Heure exacte",
+"settings.str.quotaPaceMarkerLabel": "Repère de rythme",
+"settings.str.quotaPaceOff": "Désactivé",
+"settings.str.quotaPaceOverpace": "Dépassement",
+"settings.str.quotaPaceWeekly": "Hebdo",
+"settings.str.quotaPaceAll": "Tout",
 "settings.str.stepsSection": "Colonnes table d’étapes",
 "settings.str.stepsBadge": "{count} col.",
 "settings.str.stepTurnRailToggle": "Rail de tours & aperçu",
@@ -11804,6 +11891,12 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'quota.legendRemaining': 'Còn lại',
 'quota.legendExternal': 'Ngoài máy',
 'quota.legendReserved': 'Giữ chỗ',
+'quota.paceTipSafeUsed': 'Đã qua {elapsed}% chu kỳ (đã dùng {actual}%) · Dự kiến hết chu kỳ ~{proj}%',
+'quota.paceTipSafeRemaining': 'Còn {remTime}% chu kỳ (còn {actual}%) · Dự kiến lúc đặt lại còn ~{proj}%',
+'quota.paceTipOverPaceUsed': 'Đã qua {elapsed}% chu kỳ (đã dùng {actual}%) · Tốc độ hiện tại sẽ hết sau ~{depleteIn} (sớm hơn đặt lại {earlyBy})',
+'quota.paceTipOverPaceRemaining': 'Còn {remTime}% chu kỳ (còn {actual}%) · Tốc độ hiện tại sẽ hết sau ~{depleteIn} (sớm hơn đặt lại {earlyBy})',
+'quota.paceTipEarlyUsed': 'Đã qua {elapsed}% chu kỳ (đang dùng {actual}%)',
+'quota.paceTipEarlyRemaining': 'Còn {remTime}% chu kỳ (đang còn {actual}%)',
 'quota.safetyReviewTipSuffix': 'gồm ~{pct}% kiểm tra an toàn',
 'safety.cardTitle': 'Kiểm tra an toàn nền',
 'safety.alert429Badge': 'Dự phòng 429',
@@ -12562,6 +12655,11 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'settings.str.quotaResetTimeFormatLabel': 'Thời điểm đặt lại',
 'settings.str.quotaResetTimeRelative': 'Đếm ngược',
 'settings.str.quotaResetTimeExact': 'Giờ cụ thể',
+'settings.str.quotaPaceMarkerLabel': 'Vạch nhịp đều',
+'settings.str.quotaPaceOff': 'Tắt',
+'settings.str.quotaPaceOverpace': 'Vượt nhịp',
+'settings.str.quotaPaceWeekly': 'Hàng tuần',
+'settings.str.quotaPaceAll': 'Tất cả',
 'settings.str.stepsSection': 'Cột bảng Bước gọi',
 'settings.str.stepsBadge': '{count} cột',
 'settings.str.stepTurnRailToggle': 'Thanh lượt & Xem trước',
@@ -13171,6 +13269,12 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'quota.legendRemaining': 'Осталось',
 'quota.legendExternal': 'Извне',
 'quota.legendReserved': 'Резерв',
+'quota.paceTipSafeUsed': 'Прошло {elapsed}% цикла (исп. {actual}%) · Прогноз к сбросу: ~{proj}%',
+'quota.paceTipSafeRemaining': 'Осталось {remTime}% цикла (ост. {actual}%) · Прогноз к сбросу: ~{proj}% ост.',
+'quota.paceTipOverPaceUsed': 'Прошло {elapsed}% цикла (исп. {actual}%) · В текущем темпе хватит на ~{depleteIn} (на {earlyBy} раньше сброса)',
+'quota.paceTipOverPaceRemaining': 'Осталось {remTime}% цикла (ост. {actual}%) · В текущем темпе хватит на ~{depleteIn} (на {earlyBy} раньше сброса)',
+'quota.paceTipEarlyUsed': 'Прошло {elapsed}% цикла (исп. {actual}%)',
+'quota.paceTipEarlyRemaining': 'Осталось {remTime}% цикла (ост. {actual}%)',
 'quota.safetyReviewTipSuffix': 'вкл. ~{pct}% проверок безопасности',
 'safety.cardTitle': 'Фоновые проверки безопасности',
 'safety.alert429Badge': 'Откат 429',
@@ -13929,6 +14033,11 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'settings.str.quotaResetTimeFormatLabel': 'Время сброса',
 'settings.str.quotaResetTimeRelative': 'Обратный отсчёт',
 'settings.str.quotaResetTimeExact': 'Точное время',
+'settings.str.quotaPaceMarkerLabel': 'Метка темпа',
+'settings.str.quotaPaceOff': 'Выкл',
+'settings.str.quotaPaceOverpace': 'Перерасход',
+'settings.str.quotaPaceWeekly': 'Неделя',
+'settings.str.quotaPaceAll': 'Все',
 'settings.str.stepsSection': 'Столбцы таблицы шагов',
 'settings.str.stepsBadge': '{count} ст.',
 'settings.str.stepTurnRailToggle': 'Линия ходов и превью',
@@ -16473,7 +16582,7 @@ return { SettingRow };
 })();
 
 // --- src/core/formatters.js ---
-const { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatQuotaPoolLabel } = (() => {
+const { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatCompactDurationMs, formatQuotaPoolLabel } = (() => {
 const LOCALE_MONTH_SHORT = Object.freeze({
 'en-US': Object.freeze(['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']),
 'vi-VN': Object.freeze(['Th1','Th2','Th3','Th4','Th5','Th6','Th7','Th8','Th9','Th10','Th11','Th12']),
@@ -16826,6 +16935,19 @@ const remM = m % 60;
 return `${h}h ${remM}m`;
 }
 
+function formatCompactDurationMs(durationMs){
+const ms = Number(durationMs);
+if(!Number.isFinite(ms)|| ms <= 0)return '<1m';
+const totalMinutes = Math.round(ms / 60_000);
+if(totalMinutes < 1)return '<1m';
+const days = Math.floor(totalMinutes /(60 * 24));
+const hours = Math.floor((totalMinutes %(60 * 24))/ 60);
+const minutes = totalMinutes % 60;
+if(days > 0)return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+if(hours > 0)return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+return `${minutes}m`;
+}
+
 function formatQuotaPoolLabel(rawLabel,{fallback = '',locale} ={}){
 const text = String(rawLabel || '').trim();
 const explicitLocale = typeof locale === 'string' && locale.trim().length > 0;
@@ -16839,7 +16961,7 @@ if(!text)return fallback || unknownText;
 if(text === '未知' || text.toLowerCase()=== 'unknown')return unknownText;
 return text;
 }
-return { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatQuotaPoolLabel };
+return { formatShortMonthName, formatShortWeekdayName, resolveFormatterLocale, formatMetric, formatSpeedMetric, formatCachePct, formatPctNumber, getSpeedToneClass, getCacheToneClass, getStepCostToneClass, getTtftToneClass, formatTokens, formatTokensPrecise, formatCompactBytes, formatCnyApprox, formatSecondaryCostApprox, formatFxRateCaption, formatDateSpanBadge, formatTrendSlotFullLabel, formatUsd, formatCountdown, formatAlternateResetTime, formatCompactDateTime, formatElapsedSec, formatCompactDurationMs, formatQuotaPoolLabel };
 })();
 
 // --- src/domain/modelPresentation.js ---
@@ -18704,6 +18826,7 @@ patch.overviewMetricSizes = normalizeOverviewMetricSizes(undefined,metrics,style
 },
 normField('quotaDisplayMode',normalizeQuotaDisplayMode),
 normField('quotaResetTimeFormat',normalizeQuotaResetTimeFormat),
+normField('quotaPaceMarker',normalizeQuotaPaceMarker),
 boolField('showStepTurnRail',false),
 boolField('showStepAgentBadge',true),
 boolField('showStepSpeedColor',false),
@@ -22103,6 +22226,12 @@ normalizeQuotaResetTimeFormat(nSet?.quotaResetTimeFormat)
 return false;
 }
 if(
+normalizeQuotaPaceMarker(pSet?.quotaPaceMarker)!==
+normalizeQuotaPaceMarker(nSet?.quotaPaceMarker)
+){
+return false;
+}
+if(
 normalizeExperimentalQuotaReservation(pSet?.experimentalQuotaReservation)!==
 normalizeExperimentalQuotaReservation(nSet?.experimentalQuotaReservation)
 ){
@@ -24015,6 +24144,9 @@ safePatch.quotaDisplayMode = normalizeQuotaDisplayMode(safePatch.quotaDisplayMod
 }
 if(Object.prototype.hasOwnProperty.call(safePatch,'quotaResetTimeFormat')){
 safePatch.quotaResetTimeFormat = normalizeQuotaResetTimeFormat(safePatch.quotaResetTimeFormat);
+}
+if(Object.prototype.hasOwnProperty.call(safePatch,'quotaPaceMarker')){
+safePatch.quotaPaceMarker = normalizeQuotaPaceMarker(safePatch.quotaPaceMarker);
 }
 if(Object.prototype.hasOwnProperty.call(safePatch,'experimentalQuotaReservation')){
 safePatch.experimentalQuotaReservation = normalizeExperimentalQuotaReservation(
@@ -35054,7 +35186,103 @@ return { CTX_CHANNEL_DEFS, ContextWindowWidget };
 })();
 
 // --- src/components/widgets/QuotaPoolsWidget.js ---
-const { buildQuotaPoolItems, createPoolQuotaRow, formatQuotaSummaryFooter, syncPoolQuotaRow, quotaPoolRowSig, formatAccountTierBadge, maskAccountLabel, QuotaPoolsWidget } = (() => {
+const { QUOTA_5H_WINDOW_MS, QUOTA_WEEKLY_WINDOW_MS, QUOTA_PACE_WINDOW_TOLERANCE_MS, QUOTA_PACE_OVERPACE_THRESHOLD_PCT, computeQuotaPaceInfo, buildQuotaPoolItems, createPoolQuotaRow, formatQuotaSummaryFooter, syncPoolQuotaRow, quotaPoolRowSig, formatAccountTierBadge, maskAccountLabel, QuotaPoolsWidget } = (() => {
+const QUOTA_5H_WINDOW_MS = 5 * 3600_000;
+const QUOTA_WEEKLY_WINDOW_MS = 7 * 86400_000;
+const QUOTA_PACE_WINDOW_TOLERANCE_MS = 5 * 60_000;
+const QUOTA_PACE_OVERPACE_THRESHOLD_PCT = 105;
+
+function computeQuotaPaceInfo({
+hasData,
+resetTime,
+windowMs,
+isRemaining,
+remVal,
+usedVal,
+nowMs = Date.now(),
+}){
+if(!hasData || !resetTime || !(windowMs > 0))return null;
+const resetMs = Date.parse(resetTime);
+if(!Number.isFinite(resetMs)|| resetMs <= nowMs)return null;
+const rawRemainingMs = resetMs - nowMs;
+if(rawRemainingMs > windowMs + QUOTA_PACE_WINDOW_TOLERANCE_MS)return null;
+const remainingMs = Math.max(0,Math.min(windowMs,rawRemainingMs));
+const elapsedMs = windowMs - remainingMs;
+const elapsedRatio = elapsedMs / windowMs;
+const safeUsed = Number.isFinite(Number(usedVal))? Math.max(0,Math.min(100,Number(usedVal))): 0;
+const safeRem = Number.isFinite(Number(remVal))
+? Math.max(0,Math.min(100,Number(remVal)))
+: Math.max(0,100 - safeUsed);
+
+if(safeUsed < 0.05 && elapsedRatio < 0.02)return null;
+const evenRemPct =(remainingMs / windowMs)* 100;
+const evenUsedPct = 100 - evenRemPct;
+const markerPct = +Math.max(0,Math.min(100,isRemaining ? evenRemPct : evenUsedPct)).toFixed(2);
+const actualAxisPct = isRemaining ? safeRem : safeUsed;
+const canForecast =
+safeUsed < 99.95 &&
+((elapsedRatio >= 0.05 && safeUsed >= 1)||(elapsedMs >= 60_000 && safeUsed >= 15));
+let projectedEndUsedPct = null;
+let isOverPace = false;
+let msToDeplete = null;
+let earlyByMs = null;
+let tipText = '';
+const elapsedStr = formatPctNumber(evenUsedPct);
+const remTimeStr = formatPctNumber(evenRemPct);
+const actualStr = formatPctNumber(actualAxisPct);
+if(canForecast && elapsedMs > 0){
+projectedEndUsedPct = safeUsed / elapsedRatio;
+const burnRatePerMs = safeUsed / elapsedMs;
+if(
+projectedEndUsedPct > QUOTA_PACE_OVERPACE_THRESHOLD_PCT &&
+safeRem > 0 &&
+burnRatePerMs > 0
+){
+const estDepleteMs = safeRem / burnRatePerMs;
+const estEarlyMs = remainingMs - estDepleteMs;
+if(estEarlyMs >= 60_000){
+isOverPace = true;
+msToDeplete = estDepleteMs;
+earlyByMs = estEarlyMs;
+tipText = t(isRemaining ? 'quota.paceTipOverPaceRemaining' : 'quota.paceTipOverPaceUsed',{
+elapsed: elapsedStr,
+remTime: remTimeStr,
+actual: actualStr,
+depleteIn: formatCompactDurationMs(estDepleteMs),
+earlyBy: formatCompactDurationMs(estEarlyMs),
+});
+}
+}
+if(!tipText){
+const projEndUsed = Math.min(100,projectedEndUsedPct);
+const projAxis = isRemaining ? Math.max(0,100 - projEndUsed): projEndUsed;
+tipText = t(isRemaining ? 'quota.paceTipSafeRemaining' : 'quota.paceTipSafeUsed',{
+elapsed: elapsedStr,
+remTime: remTimeStr,
+actual: actualStr,
+proj: formatPctNumber(projAxis),
+});
+}
+} else{
+tipText = t(isRemaining ? 'quota.paceTipEarlyRemaining' : 'quota.paceTipEarlyUsed',{
+elapsed: elapsedStr,
+remTime: remTimeStr,
+actual: actualStr,
+});
+}
+return{
+markerPct,
+evenUsedPct,
+evenRemPct,
+projectedEndUsedPct,
+isOverPace,
+msToDeplete,
+earlyByMs,
+showMarker: true,
+tipText,
+};
+}
+
 function buildQuotaPoolItems(
 quotas,
 minuteTick = 0,
@@ -35064,6 +35292,7 @@ showReserved = false,
 showExternal = false,
 quotaDisplayMode = 'used',
 quotaResetTimeFormat = 'relative',
+quotaPaceMarker = 'off',
 } ={}
 ){
 const safeQuotas = quotas ||{};
@@ -35078,6 +35307,7 @@ Array.isArray(safeQuotas.pools)&& safeQuotas.pools.length > 0
 const weekly = safeQuotas.weekly ||{};
 const effDisplayMode = quotaDisplayMode === 'remaining' ? 'remaining' : 'used';
 const effResetFormat = quotaResetTimeFormat === 'exact' ? 'exact' : 'relative';
+const effPaceMarker = normalizeQuotaPaceMarker(quotaPaceMarker);
 const poolItems = rawPools.map((p)=>{
 const key = p.poolKey || p.family || p.poolLabel || 'Other';
 const poolLabel = formatQuotaPoolLabel(p.poolLabel || p.family || key);
@@ -35098,6 +35328,7 @@ showReserved: Boolean(showReserved),
 showExternal: Boolean(showExternal),
 quotaDisplayMode: effDisplayMode,
 quotaResetTimeFormat: effResetFormat,
+quotaPaceMarker: effPaceMarker,
 };
 });
 if(
@@ -35109,65 +35340,70 @@ poolItems[0].isActivePool = true;
 }
 return poolItems;
 }
+function createQuotaWindowRow(titleText){
+const titleEl = h('span',{className: 'quota-win-title',text: titleText});
+const usageEl = h('span',{className: 'quota-win-usage',hidden: true,text: ''});
+const leftEl = h('span',{className: 'quota-win-left'},[titleEl,usageEl]);
+const metaEl = h('span',{className: 'panel-meta quota-win-meta text-mono',text: '--'});
+const fillEl = h('div',{className: 'progress-fill'});
+const fillExternalEl = h('div',{className: 'progress-fill-external'});
+const fillReservedEl = h('div',{className: 'progress-fill-reserved'});
+const paceEl = h('div',{
+className: 'progress-pace-marker',
+hidden: true,
+'aria-hidden': 'true',
+});
+const trackEl = h('div',{className: 'progress-track'},[
+fillEl,
+fillExternalEl,
+fillReservedEl,
+paceEl,
+]);
+const rowEl = h('div',{className: 'quota-window-row'},[
+h('div',{className: 'panel-header quota-win-head'},[leftEl,metaEl]),
+trackEl,
+]);
+return{
+rowEl,
+leftEl,
+titleEl,
+usageEl,
+metaEl,
+trackEl,
+fillEl,
+fillExternalEl,
+fillReservedEl,
+paceEl,
+};
+}
 
 function createPoolQuotaRow(){
-const title5h = h('span',{className: 'quota-win-title',text: '5h'});
-const usage5h = h('span',{className: 'quota-win-usage',hidden: true,text: ''});
-const left5h = h('span',{className: 'quota-win-left'},[title5h,usage5h]);
-const meta5h = h('span',{className: 'panel-meta quota-win-meta text-mono',text: '--'});
-const fill5h = h('div',{className: 'progress-fill'});
-const fillExternal5h = h('div',{className: 'progress-fill-external'});
-const fillReserved5h = h('div',{className: 'progress-fill-reserved'});
-const track5h = h('div',{className: 'progress-track'},[
-fill5h,
-fillExternal5h,
-fillReserved5h,
-]);
-const row5h = h('div',{className: 'quota-window-row'},[
-h('div',{className: 'panel-header quota-win-head'},[left5h,meta5h]),
-track5h,
-]);
-const titleWk = h('span',{className: 'quota-win-title',text: t('quota.weeklyShort')});
-const usageWk = h('span',{className: 'quota-win-usage',hidden: true,text: ''});
-const leftWk = h('span',{className: 'quota-win-left'},[titleWk,usageWk]);
-const metaWk = h('span',{className: 'panel-meta quota-win-meta text-mono',text: '--'});
-const fillWk = h('div',{className: 'progress-fill'});
-const fillExternalWk = h('div',{className: 'progress-fill-external'});
-const fillReservedWk = h('div',{className: 'progress-fill-reserved'});
-const trackWk = h('div',{className: 'progress-track'},[
-fillWk,
-fillExternalWk,
-fillReservedWk,
-]);
-const rowWk = h('div',{className: 'quota-window-row'},[
-h('div',{className: 'panel-header quota-win-head'},[leftWk,metaWk]),
-trackWk,
-]);
-const el = h('div',{className: 'quota-pool-row'},[
-row5h,
-rowWk,
-]);
+const win5h = createQuotaWindowRow('5h');
+const winWk = createQuotaWindowRow(t('quota.weeklyShort'));
+const el = h('div',{className: 'quota-pool-row'},[win5h.rowEl,winWk.rowEl]);
 return{
 el,
 refs:{
-row5h,
-left5h,
-title5h,
-usage5h,
-meta5h,
-track5h,
-fill5h,
-fillExternal5h,
-fillReserved5h,
-rowWk,
-leftWk,
-titleWk,
-usageWk,
-metaWk,
-trackWk,
-fillWk,
-fillExternalWk,
-fillReservedWk,
+row5h: win5h.rowEl,
+left5h: win5h.leftEl,
+title5h: win5h.titleEl,
+usage5h: win5h.usageEl,
+meta5h: win5h.metaEl,
+track5h: win5h.trackEl,
+fill5h: win5h.fillEl,
+fillExternal5h: win5h.fillExternalEl,
+fillReserved5h: win5h.fillReservedEl,
+pace5h: win5h.paceEl,
+rowWk: winWk.rowEl,
+leftWk: winWk.leftEl,
+titleWk: winWk.titleEl,
+usageWk: winWk.usageEl,
+metaWk: winWk.metaEl,
+trackWk: winWk.trackEl,
+fillWk: winWk.fillEl,
+fillExternalWk: winWk.fillExternalEl,
+fillReservedWk: winWk.fillReservedEl,
+paceWk: winWk.paceEl,
 },
 };
 }
@@ -35195,6 +35431,7 @@ usedVal,
 remainingVal,
 quotaDisplayMode = 'used',
 quotaResetTimeFormat = 'relative',
+paceInfo = null,
 resetTime,
 fallbackMetaText,
 showReserved,
@@ -35209,6 +35446,7 @@ trackEl,
 fillEl,
 fillExternalEl = null,
 fillReservedEl,
+paceEl = null,
 }){
 const isRemaining = quotaDisplayMode === 'remaining';
 const effResetFormat = quotaResetTimeFormat === 'exact' ? 'exact' : 'relative';
@@ -35249,6 +35487,7 @@ used: formatPctNumber(usedVal),
 })
 : fallbackMetaText
 );
+let primaryFillPct = 0;
 if(hasData &&(rsvVal > 0 || extVal > 0)){
 const rsvStr = formatPctNumber(rsvVal);
 const extStr = formatPctNumber(extVal);
@@ -35273,12 +35512,15 @@ leases >= 2
 ? t('quota.reservedTipMulti',{rsv: rsvStr,leases,actual: selfStr})
 : t('quota.reservedTip',{rsv: rsvStr,actual: selfStr});
 }
-const fullTip = safetySuffix ? `${tipText} · ${safetySuffix}` : tipText;
-const metaTip = altResetTip ? `${fullTip} · ${altResetTip}` : fullTip;
+const baseTrackTip = safetySuffix ? `${tipText} · ${safetySuffix}` : tipText;
+const baseMetaTip = altResetTip ? `${baseTrackTip} · ${altResetTip}` : baseTrackTip;
+const trackTip =[baseTrackTip,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
+const metaTip =[baseMetaTip,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
 patchAttr(metaEl,'title',metaTip);
-patchAttr(trackEl,'title',fullTip);
+patchAttr(trackEl,'title',trackTip);
 if(isRemaining){
 const primaryWidth = +Math.min(100,remVal).toFixed(2);
+primaryFillPct = primaryWidth;
 const rsvWidth =
 rsvVal > 0 ? +Math.min(Math.max(0,100 - primaryWidth),rsvVal).toFixed(2): 0;
 const extWidth =
@@ -35303,6 +35545,7 @@ primaryWidth + rsvWidth + extWidth >= 99.95,
 }
 } else{
 const primaryWidth = +Math.min(100,selfUsedVal).toFixed(2);
+primaryFillPct = primaryWidth;
 const extWidth =
 extVal > 0 ? +Math.min(Math.max(0,100 - primaryWidth),extVal).toFixed(2): 0;
 const rsvWidth =
@@ -35324,14 +35567,17 @@ patchClasses(fillReservedEl,{
 });
 }
 } else{
-const metaTip =[safetySuffix,altResetTip].filter(Boolean).join(' · ')|| null;
+const baseMetaTip =[safetySuffix,altResetTip].filter(Boolean).join(' · ');
+const metaTip =[baseMetaTip,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
+const trackTip =[safetySuffix,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
 patchAttr(metaEl,'title',metaTip);
-patchAttr(trackEl,'title',safetySuffix || null);
+patchAttr(trackEl,'title',trackTip);
 const barWidth = isRemaining
 ? hasData
 ? Math.min(100,remVal)
 : 0
 : Math.min(100,usedVal);
+primaryFillPct = barWidth;
 patchStyleVar(fillEl,'--fill-w',`${barWidth}%`);
 if(fillExternalEl){
 patchStyleVar(fillExternalEl,'--external-w','0%');
@@ -35339,6 +35585,27 @@ patchClasses(fillExternalEl,{'is-active': false,'has-sep': false});
 }
 patchStyleVar(fillReservedEl,'--reserved-w','0%');
 patchClasses(fillReservedEl,{'is-active': false,'has-sep': false});
+}
+if(paceEl){
+if(paceInfo && paceInfo.showMarker !== false){
+const isOnFill =
+primaryFillPct >= 99.5 ||
+(primaryFillPct > 0 && paceInfo.markerPct <= primaryFillPct - 0.5);
+paceEl.hidden = false;
+patchAttr(paceEl,'hidden',false);
+patchStyleVar(paceEl,'--pace-x',`${paceInfo.markerPct}%`);
+patchClasses(paceEl,{
+'is-on-fill': isOnFill,
+'is-over-pace': Boolean(paceInfo.isOverPace),
+});
+} else{
+paceEl.hidden = true;
+patchAttr(paceEl,'hidden',true);
+patchClasses(paceEl,{
+'is-on-fill': false,
+'is-over-pace': false,
+});
+}
 }
 patchClasses(fillEl,{
 'tone-warn': usedVal >= 70 && usedVal < 85,
@@ -35357,6 +35624,7 @@ showReserved,
 showExternal = false,
 quotaDisplayMode = 'used',
 quotaResetTimeFormat = 'relative',
+quotaPaceMarker = 'off',
 } = item;
 patchClasses(rowEl,{'quota-pool-row': true,'has-divider': idx > 0});
 const has5h = poolData?.usedPct != null && poolData?.remainingPct != null;
@@ -35384,6 +35652,39 @@ refs.rowWk.style.display = hideWk ? 'none' : 'flex';
 const fallbackMetaText = isPending ? t('quota.loading'): t('quota.failed');
 const allowReserved = Boolean(showReserved && !isPending);
 const allowExternal = Boolean(showExternal && !isPending);
+const paceMode = normalizeQuotaPaceMarker(quotaPaceMarker);
+const isRemainingMode = quotaDisplayMode === 'remaining';
+const paceNowMs = Date.now();
+const rawPace5h =
+!isPending &&(paceMode === 'all' || paceMode === 'overpace')
+? computeQuotaPaceInfo({
+hasData: has5h,
+resetTime: poolData?.resetTime,
+windowMs: QUOTA_5H_WINDOW_MS,
+isRemaining: isRemainingMode,
+remVal: rem5hVal,
+usedVal: used5hVal,
+nowMs: paceNowMs,
+})
+: null;
+const pace5h = rawPace5h
+?{...rawPace5h,showMarker: paceMode === 'overpace' ? rawPace5h.isOverPace : true}
+: null;
+const rawPaceWk =
+!isPending &&(paceMode === 'weekly' || paceMode === 'all' || paceMode === 'overpace')
+? computeQuotaPaceInfo({
+hasData: hasWk,
+resetTime: wkResetRaw,
+windowMs: QUOTA_WEEKLY_WINDOW_MS,
+isRemaining: isRemainingMode,
+remVal: remWkVal,
+usedVal: usedWkVal,
+nowMs: paceNowMs,
+})
+: null;
+const paceWk = rawPaceWk
+?{...rawPaceWk,showMarker: paceMode === 'overpace' ? rawPaceWk.isOverPace : true}
+: null;
 patchText(refs.title5h,`5h (${poolLabel})`);
 const c5h = poolData?.cycle5h;
 const est = poolData?.rateEstimate;
@@ -35416,6 +35717,7 @@ usedVal: used5hVal,
 remainingVal: rem5hVal,
 quotaDisplayMode,
 quotaResetTimeFormat,
+paceInfo: pace5h,
 resetTime: poolData?.resetTime,
 fallbackMetaText,
 showReserved: allowReserved,
@@ -35430,6 +35732,7 @@ trackEl: refs.track5h,
 fillEl: refs.fill5h,
 fillExternalEl: refs.fillExternal5h,
 fillReservedEl: refs.fillReserved5h,
+paceEl: refs.pace5h,
 });
 const customTitle =
 useCustomWeekly && fallbackWeekly?.title
@@ -35472,6 +35775,7 @@ usedVal: usedWkVal,
 remainingVal: remWkVal,
 quotaDisplayMode,
 quotaResetTimeFormat,
+paceInfo: paceWk,
 resetTime: wkResetRaw,
 fallbackMetaText,
 showReserved: allowReserved && !useCustomWeekly,
@@ -35486,6 +35790,7 @@ trackEl: refs.trackWk,
 fillEl: refs.fillWk,
 fillExternalEl: refs.fillExternalWk,
 fillReservedEl: refs.fillReservedWk,
+paceEl: refs.paceWk,
 });
 }
 function quotaPoolRowSig(item,idx){
@@ -35493,7 +35798,7 @@ const c5h = item.poolData?.cycle5h;
 const cWk = item.poolData?.cycleWeekly;
 const est = item.poolData?.rateEstimate;
 const fw = item.fallbackWeekly;
-return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showExternal)}:${item.quotaDisplayMode || 'used'}:${item.quotaResetTimeFormat || 'relative'}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
+return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showExternal)}:${item.quotaDisplayMode || 'used'}:${item.quotaResetTimeFormat || 'relative'}:${item.quotaPaceMarker || 'off'}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
 }
 
 function formatAccountTierBadge(account){
@@ -35973,6 +36278,7 @@ function update({data,minuteTick} ={}){
 const quotaDisplayMode = data?.settings?.quotaDisplayMode === 'remaining' ? 'remaining' : 'used';
 const quotaResetTimeFormat =
 data?.settings?.quotaResetTimeFormat === 'exact' ? 'exact' : 'relative';
+const quotaPaceMarker = normalizeQuotaPaceMarker(data?.settings?.quotaPaceMarker);
 patchText(titleTextEl,t('module.quotas'));
 patchText(
 legendActualTextEl,
@@ -36005,6 +36311,7 @@ showReserved,
 showExternal,
 quotaDisplayMode,
 quotaResetTimeFormat,
+quotaPaceMarker,
 });
 const hasExternal =
 showExternal &&
@@ -36044,7 +36351,7 @@ refs:{update,poolsListEl,rateHelpBtn,ratePopoverEl},
 };
 },
 });
-return { buildQuotaPoolItems, createPoolQuotaRow, formatQuotaSummaryFooter, syncPoolQuotaRow, quotaPoolRowSig, formatAccountTierBadge, maskAccountLabel, QuotaPoolsWidget };
+return { QUOTA_5H_WINDOW_MS, QUOTA_WEEKLY_WINDOW_MS, QUOTA_PACE_WINDOW_TOLERANCE_MS, QUOTA_PACE_OVERPACE_THRESHOLD_PCT, computeQuotaPaceInfo, buildQuotaPoolItems, createPoolQuotaRow, formatQuotaSummaryFooter, syncPoolQuotaRow, quotaPoolRowSig, formatAccountTierBadge, maskAccountLabel, QuotaPoolsWidget };
 })();
 
 // --- src/components/widgets/AccountQuotaTrendCard.js ---
@@ -48226,7 +48533,7 @@ return { SettingsGeneralTab };
 })();
 
 // --- src/features/settings/structurePreviewControls.js ---
-const { isSameList, isSameSizeMap, hasUnusedOption, createCanvasAddSlot, createMetricOverflowStrip, getMetricRowsOptions, getMetricTextModeOptions, getQuotaDisplayModeOptions, getQuotaResetTimeFormatOptions } = (() => {
+const { isSameList, isSameSizeMap, hasUnusedOption, createCanvasAddSlot, createMetricOverflowStrip, getMetricRowsOptions, getMetricTextModeOptions, getQuotaDisplayModeOptions, getQuotaResetTimeFormatOptions, getQuotaPaceMarkerOptions } = (() => {
 function isSameList(a,b){
 if(!Array.isArray(a)|| !Array.isArray(b)|| a.length !== b.length)return false;
 for(let i = 0;i < a.length;i += 1){
@@ -48358,7 +48665,15 @@ return[
 {value: 'exact',label: t('settings.str.quotaResetTimeExact')},
 ];
 }
-return { isSameList, isSameSizeMap, hasUnusedOption, createCanvasAddSlot, createMetricOverflowStrip, getMetricRowsOptions, getMetricTextModeOptions, getQuotaDisplayModeOptions, getQuotaResetTimeFormatOptions };
+function getQuotaPaceMarkerOptions(){
+return[
+{value: 'off',label: t('settings.str.quotaPaceOff')},
+{value: 'overpace',label: t('settings.str.quotaPaceOverpace')},
+{value: 'weekly',label: t('settings.str.quotaPaceWeekly')},
+{value: 'all',label: t('settings.str.quotaPaceAll')},
+];
+}
+return { isSameList, isSameSizeMap, hasUnusedOption, createCanvasAddSlot, createMetricOverflowStrip, getMetricRowsOptions, getMetricTextModeOptions, getQuotaDisplayModeOptions, getQuotaResetTimeFormatOptions, getQuotaPaceMarkerOptions };
 })();
 
 // --- src/features/settings/StepColumnsSection.js ---
@@ -48775,6 +49090,7 @@ const DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES = DEFAULT_OVERVIEW_METRIC_SIZES;
 const DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE = DEFAULT_OVERVIEW_METRIC_TEXT_MODE;
 const DEFAULT_CLIENT_OVERVIEW_MODULES = DEFAULT_OVERVIEW_MODULES;
 const DEFAULT_CLIENT_QUOTA_DISPLAY_MODE = DEFAULT_QUOTA_DISPLAY_MODE;
+const DEFAULT_CLIENT_QUOTA_PACE_MARKER = DEFAULT_QUOTA_PACE_MARKER;
 const DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT = DEFAULT_QUOTA_RESET_TIME_FORMAT;
 const MAX_CLIENT_OVERVIEW_METRICS = MAX_OVERVIEW_METRICS;
 const deriveClientMetricCardStyle = deriveMetricCardStyleFromLayout;
@@ -48784,6 +49100,7 @@ const normalizeClientOverviewMetricTextMode = normalizeOverviewMetricTextMode;
 const normalizeClientOverviewMetrics = normalizeOverviewMetrics;
 const normalizeClientOverviewModules = normalizeOverviewModules;
 const normalizeClientQuotaDisplayMode = normalizeQuotaDisplayMode;
+const normalizeClientQuotaPaceMarker = normalizeQuotaPaceMarker;
 const normalizeClientQuotaResetTimeFormat = normalizeQuotaResetTimeFormat;
 const packClientMetricBentoLayout = packMetricBentoLayout;
 function OverviewSettingsSection({canvasMenu,closeCanvasMenu,buildDraftTelemetry,isStructureVisible,persistStructurePatch,onLayoutChange,
@@ -48796,6 +49113,7 @@ let draftOverviewMetricTextMode = DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE;
 let draftOverviewMetrics =[...DEFAULT_CLIENT_OVERVIEW_METRICS];
 let draftQuotaDisplayMode = DEFAULT_CLIENT_QUOTA_DISPLAY_MODE;
 let draftQuotaResetTimeFormat = DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT;
+let draftQuotaPaceMarker = DEFAULT_CLIENT_QUOTA_PACE_MARKER;
 function getEffectiveOverviewLayout(){
 return packClientMetricBentoLayout({
 rows: draftOverviewMetricRows,
@@ -48987,6 +49305,10 @@ const quotaResetTimeFormatLabelEl = h('span',{
 className: 'form-label',
 text: t('settings.str.quotaResetTimeFormatLabel'),
 });
+const quotaPaceMarkerLabelEl = h('span',{
+className: 'form-label',
+text: t('settings.str.quotaPaceMarkerLabel'),
+});
 const overviewMetricRowsSwitch = SegmentedControl({
 ariaLabel: t('settings.str.metricHeightLabel'),
 modelValue: String(draftOverviewMetricRows),
@@ -49065,6 +49387,23 @@ quotaResetTimeFormat: draftQuotaResetTimeFormat,
 });
 },
 });
+const quotaPaceMarkerToggle = SegmentedControl({
+ariaLabel: t('settings.str.quotaPaceMarkerLabel'),
+modelValue: draftQuotaPaceMarker,
+options: getQuotaPaceMarkerOptions(),
+onUpdateModelValue:(val)=>{
+closeCanvasMenu();
+const nextPace = normalizeClientQuotaPaceMarker(val);
+if(nextPace === draftQuotaPaceMarker)return;
+draftQuotaPaceMarker = nextPace;
+syncOverviewSectionMeta();
+refreshHoverPreview();
+onLayoutChange?.();
+void persistStructurePatch(overviewSection,{
+quotaPaceMarker: draftQuotaPaceMarker,
+});
+},
+});
 const overviewSection = CollapsibleSection({
 collapsible: false,
 icon: 'pulse',
@@ -49082,6 +49421,7 @@ draftOverviewMetricTextMode = DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE;
 draftOverviewMetrics =[...DEFAULT_CLIENT_OVERVIEW_METRICS];
 draftQuotaDisplayMode = DEFAULT_CLIENT_QUOTA_DISPLAY_MODE;
 draftQuotaResetTimeFormat = DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT;
+draftQuotaPaceMarker = DEFAULT_CLIENT_QUOTA_PACE_MARKER;
 syncOverviewSectionMeta();
 if(isHoverFollowing()){
 syncHoverSectionMeta();
@@ -49104,6 +49444,7 @@ DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES
 overviewMetrics:[...DEFAULT_CLIENT_OVERVIEW_METRICS],
 quotaDisplayMode: DEFAULT_CLIENT_QUOTA_DISPLAY_MODE,
 quotaResetTimeFormat: DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT,
+quotaPaceMarker: DEFAULT_CLIENT_QUOTA_PACE_MARKER,
 },
 'settings.resetDone'
 );
@@ -49127,6 +49468,10 @@ quotaDisplayModeToggle.el,
 h('div',{className: 'settings-inline-row is-wrap-narrow'},[
 quotaResetTimeFormatLabelEl,
 quotaResetTimeFormatToggle.el,
+]),
+h('div',{className: 'settings-inline-row is-wrap-narrow'},[
+quotaPaceMarkerLabelEl,
+quotaPaceMarkerToggle.el,
 ]),
 overviewMetricsHintEl,
 ]),
@@ -49171,6 +49516,11 @@ modelValue: draftQuotaResetTimeFormat,
 options: getQuotaResetTimeFormatOptions(),
 ariaLabel: t('settings.str.quotaResetTimeFormatLabel'),
 });
+quotaPaceMarkerToggle.setProps({
+modelValue: draftQuotaPaceMarker,
+options: getQuotaPaceMarkerOptions(),
+ariaLabel: t('settings.str.quotaPaceMarkerLabel'),
+});
 const metricsModuleActive = draftOverviewModules.includes('metrics');
 patchAttr(overviewMetricsHintEl,'hidden',metricsModuleActive);
 syncOverviewOverflowStrip();
@@ -49195,7 +49545,8 @@ isSameSizeMap(draftOverviewMetricSizes,DEFAULT_CLIENT_OVERVIEW_METRIC_SIZES)&&
 draftOverviewMetricTextMode === DEFAULT_CLIENT_OVERVIEW_METRIC_TEXT_MODE &&
 isSameList(draftOverviewMetrics,DEFAULT_CLIENT_OVERVIEW_METRICS)&&
 draftQuotaDisplayMode === DEFAULT_CLIENT_QUOTA_DISPLAY_MODE &&
-draftQuotaResetTimeFormat === DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT;
+draftQuotaResetTimeFormat === DEFAULT_CLIENT_QUOTA_RESET_TIME_FORMAT &&
+draftQuotaPaceMarker === DEFAULT_CLIENT_QUOTA_PACE_MARKER;
 overviewSection.refs.setResetDisabled(isDefault);
 refreshOverviewPreview();
 }
@@ -49208,6 +49559,7 @@ return{overviewModules: draftOverviewModules,overviewMetricRows: draftOverviewMe
 overviewMetricSizes:{...draftOverviewMetricSizes},overviewMetricTextMode: draftOverviewMetricTextMode,
 overviewMetrics: draftOverviewMetrics,quotaDisplayMode: draftQuotaDisplayMode,
 quotaResetTimeFormat: draftQuotaResetTimeFormat,
+quotaPaceMarker: draftQuotaPaceMarker,
 overviewMetricStyle: deriveClientMetricCardStyle(draftOverviewMetricRows,draftOverviewMetrics,draftOverviewMetricSizes)};
 }
 function renderSettings(settings){
@@ -49229,6 +49581,7 @@ settings.overviewMetricTextMode
 );
 draftQuotaDisplayMode = normalizeClientQuotaDisplayMode(settings.quotaDisplayMode);
 draftQuotaResetTimeFormat = normalizeClientQuotaResetTimeFormat(settings.quotaResetTimeFormat);
+draftQuotaPaceMarker = normalizeClientQuotaPaceMarker(settings.quotaPaceMarker);
 }
 function refreshLabels(){
 overviewSection.refs.setTitle(t('settings.str.overviewSection'));
@@ -49238,6 +49591,7 @@ patchText(overviewMetricTextModeLabelEl,t('settings.str.metricTextModeLabel'));
 patchText(overviewMetricsHintEl,t('settings.str.overviewMetricsInactiveHint'));
 patchText(quotaDisplayModeLabelEl,t('settings.str.quotaDisplayModeLabel'));
 patchText(quotaResetTimeFormatLabelEl,t('settings.str.quotaResetTimeFormatLabel'));
+patchText(quotaPaceMarkerLabelEl,t('settings.str.quotaPaceMarkerLabel'));
 }
 function setVisible(next){
 visible = next;
@@ -49253,6 +49607,7 @@ overviewMetricRowsSwitch.destroy();
 overviewMetricTextModeSwitch.destroy();
 quotaDisplayModeToggle.destroy();
 quotaResetTimeFormatToggle.destroy();
+quotaPaceMarkerToggle.destroy();
 overviewSection.destroy();
 }
 function applyMetricDraftPatch(patch,{previewOnly = false} ={}){
@@ -49285,6 +49640,7 @@ overviewMetricRowsSwitch,
 overviewMetricTextModeSwitch,
 quotaDisplayModeToggle,
 quotaResetTimeFormatToggle,
+quotaPaceMarkerToggle,
 },
 };
 }
@@ -51014,6 +51370,7 @@ overviewMetricRowsSwitch,
 overviewMetricTextModeSwitch,
 quotaDisplayModeToggle,
 quotaResetTimeFormatToggle,
+quotaPaceMarkerToggle,
 } = overviewSettings.refs;
 const syncOverviewSectionMeta = overviewSettings.sync;
 const refreshOverviewPreview = overviewSettings.refreshPreview;
@@ -51198,6 +51555,7 @@ overviewMetricRowsSwitch,
 overviewMetricTextModeSwitch,
 quotaDisplayModeToggle,
 quotaResetTimeFormatToggle,
+quotaPaceMarkerToggle,
 stepTurnRailToggle,
 stepAgentBadgeToggle,
 stepSpeedColorToggle,

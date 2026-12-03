@@ -34,6 +34,7 @@ import {
   normalizePopoverWidth,
   normalizePopoverWidthMode,
   normalizeQuotaDisplayMode,
+  normalizeQuotaPaceMarker,
   normalizeQuotaResetTimeFormat,
   normalizeRiskyFeaturesEnabled,
   normalizeStepTableColumns,
@@ -161,6 +162,9 @@ export async function saveSettingsPatch(patch) {
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'quotaResetTimeFormat')) {
     safePatch.quotaResetTimeFormat = normalizeQuotaResetTimeFormat(safePatch.quotaResetTimeFormat);
+  }
+  if (Object.prototype.hasOwnProperty.call(safePatch, 'quotaPaceMarker')) {
+    safePatch.quotaPaceMarker = normalizeQuotaPaceMarker(safePatch.quotaPaceMarker);
   }
   if (Object.prototype.hasOwnProperty.call(safePatch, 'experimentalQuotaReservation')) {
     safePatch.experimentalQuotaReservation = normalizeExperimentalQuotaReservation(

@@ -441,6 +441,40 @@ html[data-standalone="true"][data-modern-ui="true"] .app-shell {
   background: var(--modern-progress-track);
 }
 
+[data-modern-ui="true"] .progress-pace-marker.is-on-fill,
+:host([data-modern-ui="true"]) .progress-pace-marker.is-on-fill {
+  background: color-mix(in srgb, var(--modern-surface-card, var(--surface-panel)) 88%, transparent);
+}
+
+[data-modern-ui="true"] .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-pace-marker.is-over-pace.is-on-fill {
+  background: color-mix(in srgb, var(--metric-warn) 92%, var(--modern-surface-card, var(--surface-panel)) 8%);
+}
+
+[data-modern-ui="true"] .progress-fill.tone-warn ~ .progress-pace-marker.is-over-pace.is-on-fill,
+[data-modern-ui="true"] .progress-fill.tone-danger ~ .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-fill.tone-warn ~ .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-fill.tone-danger ~ .progress-pace-marker.is-over-pace.is-on-fill {
+  background: color-mix(in srgb, var(--modern-surface-card, var(--surface-panel)) 92%, transparent);
+}
+
+[data-modern-ui="true"] .progress-track:hover .progress-pace-marker.is-on-fill,
+:host([data-modern-ui="true"]) .progress-track:hover .progress-pace-marker.is-on-fill {
+  background: color-mix(in srgb, var(--modern-surface-card, var(--surface-panel)) 96%, transparent);
+}
+
+[data-modern-ui="true"] .progress-track:hover .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-track:hover .progress-pace-marker.is-over-pace.is-on-fill {
+  background: var(--metric-warn);
+}
+
+[data-modern-ui="true"] .progress-track:hover .progress-fill.tone-warn ~ .progress-pace-marker.is-over-pace.is-on-fill,
+[data-modern-ui="true"] .progress-track:hover .progress-fill.tone-danger ~ .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-track:hover .progress-fill.tone-warn ~ .progress-pace-marker.is-over-pace.is-on-fill,
+:host([data-modern-ui="true"]) .progress-track:hover .progress-fill.tone-danger ~ .progress-pace-marker.is-over-pace.is-on-fill {
+  background: var(--modern-surface-card, var(--surface-panel));
+}
+
 [data-modern-ui="true"] .progress-track.ctx-segment-meter {
   height: 6px;
   border-radius: 3px;
