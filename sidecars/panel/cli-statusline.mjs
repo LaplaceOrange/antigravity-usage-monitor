@@ -727,6 +727,23 @@ export function resolveCliLocalSessionMetrics({
   };
 }
 
+function hasUsableCliQuotaData(quotas) {
+  if (!quotas || typeof quotas !== 'object') return false;
+  const hasPoolPct = (pool) => {
+    if (!pool || typeof pool !== 'object') return false;
+    const p5h = pool.remainingPct;
+    if (p5h != null && Number.isFinite(Number(p5h))) return true;
+    const pWk = pool.weeklyRemainingPct ?? pool.remainingWeeklyPct;
+    if (pWk != null && Number.isFinite(Number(pWk))) return true;
+    return false;
+  };
+  if (hasPoolPct(quotas.activePool)) return true;
+  if (quotas.weekly?.remainingPct != null && Number.isFinite(Number(quotas.weekly.remainingPct))) {
+    return true;
+  }
+  return Array.isArray(quotas.pools) && quotas.pools.some(hasPoolPct);
+}
+
 function buildStdinFallbackQuotas(stdinData) {
   const rawQuota = stdinData?.quota;
   if (!rawQuota || typeof rawQuota !== 'object' || Array.isArray(rawQuota)) {
@@ -744,6 +761,7 @@ function buildStdinFallbackQuotas(stdinData) {
       poolLabel: key,
       family: isThirdParty ? 'claude' : 'gemini',
       remainingPct,
+      windowUnknown: true,
     });
   }
   if (pools.length === 0) return null;
@@ -1015,8 +1033,9 @@ export function buildMergedCliCapsuleContext({
   const activeModelHint = String(
     stdinData?.model?.display_name || stdinData?.model?.id || localMetrics?.latestModelHint || ''
   ).trim();
-  const rawQuotas =
-    (snapQuotaFresh && snapshot?.quotas) || buildStdinFallbackQuotas(stdinData) || null;
+  const snapQuotas =
+    snapQuotaFresh && hasUsableCliQuotaData(snapshot?.quotas) ? snapshot.quotas : null;
+  const rawQuotas = snapQuotas || buildStdinFallbackQuotas(stdinData) || null;
   const mergedQuotas = selectCliActiveQuotaPool(rawQuotas, activeModelHint);
 
   const hasTelemetry = Boolean(

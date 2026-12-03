@@ -2834,7 +2834,104 @@ test('CLI statusLine v1.5.4 upgrades: /statusline inline flags, preserved manage
         encoding: 'utf8',
       }
     ).trim();
-    assert.equal(inlineOut, 'Idle | 5h 91% | Ctx 19%');
+    assert.equal(inlineOut, 'Idle | Q 91% | Ctx 19%');
+
+    // 8b. quota_auto prefix reflects actual tightest window (weekly vs 5h vs unknown stdin fallback) across locales
+    const autoWeeklyEn = h.formatCliStatusLineCapsule(
+      {
+        hasTelemetry: true,
+        quotas: { activePool: { remainingPct: 82, weeklyRemainingPct: 24 } },
+      },
+      { slots: ['quota_auto'], showMultiSession: false, language: 'en-US', color: false }
+    );
+    assert.equal(autoWeeklyEn, 'Wk 24%');
+
+    const autoWeeklyZh = h.formatCliStatusLineCapsule(
+      {
+        hasTelemetry: true,
+        quotas: { activePool: { remainingPct: 82, weeklyRemainingPct: 24 } },
+      },
+      { slots: ['quota_auto'], showMultiSession: false, language: 'zh-CN', color: false }
+    );
+    assert.equal(autoWeeklyZh, '周 24%');
+
+    const autoWeeklyOnlyEn = h.formatCliStatusLineCapsule(
+      {
+        hasTelemetry: true,
+        quotas: { activePool: { remainingPct: null, weeklyRemainingPct: 42 } },
+      },
+      { slots: ['quota_auto'], showMultiSession: false, language: 'en-US', color: false }
+    );
+    assert.equal(autoWeeklyOnlyEn, 'Wk 42%');
+
+    const auto5hEn = h.formatCliStatusLineCapsule(
+      {
+        hasTelemetry: true,
+        quotas: { activePool: { remainingPct: 35, weeklyRemainingPct: 75 } },
+      },
+      { slots: ['quota_auto'], showMultiSession: false, language: 'en-US', color: false }
+    );
+    assert.equal(auto5hEn, '5h 35%');
+
+    const auto5hRu = h.formatCliStatusLineCapsule(
+      {
+        hasTelemetry: true,
+        quotas: { activePool: { remainingPct: 35, weeklyRemainingPct: 75 } },
+      },
+      { slots: ['quota_auto'], showMultiSession: false, language: 'ru-RU', color: false }
+    );
+    assert.equal(auto5hRu, '5ч 35%');
+
+    const autoUnknownRu = h.formatCliStatusLineCapsule(
+      {
+        hasTelemetry: true,
+        quotas: { activePool: { remainingPct: 68, windowUnknown: true } },
+      },
+      { slots: ['quota_auto'], showMultiSession: false, language: 'ru-RU', color: false }
+    );
+    assert.equal(autoUnknownRu, 'Q 68%');
+
+    const autoWeeklyVi = h.formatCliStatusLineCapsule(
+      {
+        hasTelemetry: true,
+        quotas: { activePool: { remainingPct: 60, weeklyRemainingPct: 60 } },
+      },
+      { slots: ['quota_auto'], showMultiSession: false, language: 'vi-VN', color: false }
+    );
+    assert.equal(autoWeeklyVi, 'T 60%');
+
+    // 8c. Fresh snapshot with empty/null quota pools must fall back to live stdin.quota instead of showing Quota --
+    const { buildMergedCliCapsuleContext } = await import('../cli-statusline.mjs');
+    const emptySnapCtx = buildMergedCliCapsuleContext({
+      nowMs: 1_700_000_005_000,
+      stdinData: {
+        agent_state: 'idle',
+        model: { display_name: 'Gemini 4 Neon (High)' },
+        quota: { Gemini: { remaining_fraction: 0.73 } },
+      },
+      snapshot: {
+        updatedAtMs: 1_700_000_000_000,
+        quotas: {
+          activePool: { poolKey: 'Gemini', isAvailable: false, remainingPct: null, weeklyRemainingPct: null },
+          pools: [
+            { poolKey: 'Gemini', isAvailable: false, remainingPct: null, weeklyRemainingPct: null },
+            { poolKey: 'Claude & GPT', isAvailable: false, remainingPct: null, weeklyRemainingPct: null },
+          ],
+          weekly: { remainingPct: null },
+        },
+      },
+    });
+    assert.equal(emptySnapCtx.quotas?.activePool?.remainingPct, 73);
+    assert.equal(emptySnapCtx.quotas?.activePool?.windowUnknown, true);
+    assert.equal(
+      h.formatCliStatusLineCapsule(emptySnapCtx, {
+        slots: ['quota_auto'],
+        showMultiSession: false,
+        language: 'en-US',
+        color: false,
+      }),
+      'Q 73%'
+    );
 
     // 9. Runtime CLI installation & status detection (strictly gated on antigravity-cli dir) + forceReplaceCustom recovery
     const { ensureCliStatusLineConfigured, getCliStatusLineRuntimeStatus } = await import(
