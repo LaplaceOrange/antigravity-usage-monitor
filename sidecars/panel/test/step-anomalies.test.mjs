@@ -349,6 +349,18 @@ test('SQLite protobuf decoder + trajectory-metrics + usage-aggregator decode cha
   // Also check classifyStepAnomalyError directly for rate_limit & safety
   assert.equal(classifyStepAnomalyError('HTTP 429 RESOURCE_EXHAUSTED quota exceeded'), 'rate_limit');
   assert.equal(classifyStepAnomalyError('blocked by safety filter policy'), 'safety');
+  assert.equal(
+    classifyStepAnomalyError('unavailable: stream error: unexpected EOF'),
+    'disconnect'
+  );
+  assert.equal(
+    classifyStepAnomalyError('UNAVAILABLE: wsarecv: connection reset by peer'),
+    'disconnect'
+  );
+  assert.equal(
+    classifyStepAnomalyError('UNAVAILABLE: No capacity available'),
+    'capacity'
+  );
 
   const breakdown = buildScopedModelBreakdown(extracted, (st) => ({
     label: st.responseModel || 'Unknown',

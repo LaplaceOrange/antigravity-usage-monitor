@@ -643,17 +643,19 @@ export function classifyStepAnomalyError(
   ) {
     return 'timeout';
   }
+  const isTransportDisconnect =
+    /wsarecv|wsasend|forcibly closed|connection reset|broken pipe|ECONNRESET|unexpected EOF|:\s*EOF\b|The stream was interrupted|no such host|dial tcp|tls:|bad record MAC/i.test(
+      s
+    );
+  // gRPC/Connect 的传输层失败同样带 `unavailable:` 前缀：仅当不含断连特征时才把 UNAVAILABLE 视为容量不足
   if (
     errorCode === 503 ||
-    /\b503\b|UNAVAILABLE|No capacity available|overloaded|high demand/i.test(s)
+    /\b503\b|No capacity available|overloaded|high demand/i.test(s) ||
+    (/UNAVAILABLE/i.test(s) && !isTransportDisconnect)
   ) {
     return 'capacity';
   }
-  if (
-    /wsarecv|wsasend|forcibly closed|connection reset|broken pipe|ECONNRESET|unexpected EOF|:\s*EOF\b|The stream was interrupted|no such host|dial tcp|tls:|bad record MAC/i.test(
-      s
-    )
-  ) {
+  if (isTransportDisconnect) {
     return 'disconnect';
   }
   if (/safety filter|content safety|sensitive words/i.test(s)) {
@@ -2128,11 +2130,15 @@ const LIVE_TERMINAL_STATUSES = new Set([
   'CORTEX_STEP_STATUS_ERROR',
   'CORTEX_STEP_STATUS_CANCELED',
   'CORTEX_STEP_STATUS_CANCELLED',
+  'CORTEX_STEP_STATUS_INTERRUPTED',
+  'CORTEX_STEP_STATUS_INVALID',
   'DONE',
   'CLEARED',
   'ERROR',
   'CANCELED',
   'CANCELLED',
+  'INTERRUPTED',
+  'INVALID',
 ]);
 
 /**
@@ -2289,6 +2295,23 @@ function cleanSingleLineSnippet(rawText, maxLen = 52, takeLastLine = false) {
   if (lines.length === 0) return '';
   const target = takeLastLine ? lines[lines.length - 1] : lines[0];
   return target.length > maxLen ? `${target.slice(0, maxLen - 1)}…` : target;
+}
+
+/**
+ * 提取字面量参数（命令行、搜索词、URL）的首行摘要：仅折叠空白并截断，不做 Markdown 清洗。
+ *
+ * @param {unknown} rawText
+ * @param {number} [maxLen=52]
+ * @returns {string}
+ */
+function cleanLiteralSnippet(rawText, maxLen = 52) {
+  if (typeof rawText !== 'string' || !rawText.trim()) return '';
+  const first = rawText
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .find(Boolean);
+  if (!first) return '';
+  return first.length > maxLen ? `${first.slice(0, maxLen - 1)}…` : first;
 }
 
 /**
@@ -2666,7 +2689,7 @@ export function summarizeToolCall(rawToolCall, fallbackStep = null) {
   ) {
     const summary = pickField(['toolSummary', 'Description', 'Summary']);
     const cmd = pickField(['CommandLine', 'Command', 'command']);
-    const cmdSnippet = cleanSingleLineSnippet(cmd, 48);
+    const cmdSnippet = cleanLiteralSnippet(cmd, 48);
     const detail =
       summary && cmdSnippet && summary !== cmdSnippet
         ? `${summary} (${cmdSnippet})`
@@ -2743,8 +2766,8 @@ export function summarizeToolCall(rawToolCall, fallbackStep = null) {
     const searchPath = shortBasename(pickField(['SearchPath', 'DirectoryPath', 'Path']));
     const detail =
       query && searchPath
-        ? `${cleanSingleLineSnippet(query, 32)} (${searchPath})`
-        : cleanSingleLineSnippet(query, 48) || searchPath || '';
+        ? `${cleanLiteralSnippet(query, 32)} (${searchPath})`
+        : cleanLiteralSnippet(query, 48) || searchPath || '';
     return {
       toolName: nameLower,
       actionKey: 'grep_search',
@@ -2774,7 +2797,7 @@ export function summarizeToolCall(rawToolCall, fallbackStep = null) {
       actionKey: isUrl ? 'read_url' : 'search_web',
       isAskUser: false,
       label: isUrl ? '读取网页' : '网页搜索',
-      detail: cleanSingleLineSnippet(target, 52) || '',
+      detail: cleanLiteralSnippet(target, 52) || '',
     };
   }
 
@@ -3515,8 +3538,8 @@ export function extractLiveActivity(rawSteps = [], isRunning = false, fallbackSt
       const detailsList = infos.map((x) => x.detail).filter(Boolean);
       const combinedDetail =
         infos.length > 1 && allSameLabel
-          ? cleanSingleLineSnippet(detailsList.join(', '), 64)
-          : lastToolInfo.detail || cleanSingleLineSnippet(detailsList.join(', '), 64);
+          ? cleanLiteralSnippet(detailsList.join(', '), 64)
+          : lastToolInfo.detail || cleanLiteralSnippet(detailsList.join(', '), 64);
       const stepProgress =
         pTools.length > 1 && !hasBracketPrefix(combinedDetail)
           ? `${pTools.length}/${pTools.length}`
@@ -3771,7 +3794,13 @@ function isSwarmStepCompletedSuccess(step) {
     if (!LIVE_TERMINAL_STATUSES.has(st)) {
       return false;
     }
-    if (st.includes('ERROR') || st.includes('CANCEL') || st.includes('FAIL')) {
+    if (
+      st.includes('ERROR') ||
+      st.includes('CANCEL') ||
+      st.includes('FAIL') ||
+      st.includes('INTERRUPT') ||
+      st.includes('INVALID')
+    ) {
       return false;
     }
   }

@@ -254,6 +254,30 @@ test('extractLiveActivity covers thinking, partial streaming tool args, multi-to
   assert.equal(actPostTools.label, '修改文件');
   assert.equal(actPostTools.detail, 'main.mjs');
 
+  // Preserve underscores and leading digits in literal tool args and merged batch summaries
+  const searchBatch = {
+    ...completedPlannerWith3Tools,
+    plannerResponse: {
+      toolCalls: ['file_name', '2_part'].map((query) => ({ name: 'grep_search', args: { query } })),
+    },
+  };
+  const searchesDone = extractLiveActivity([searchBatch, toolResult1Done, toolResult2Done], true);
+  assert.equal(searchesDone.detail, 'file_name, 2_part');
+
+  // INTERRUPTED / INVALID terminal statuses are recognized as completed steps (not stuck active)
+  const interruptedTool = {
+    type: 'CORTEX_STEP_TYPE_RUN_COMMAND',
+    status: 'CORTEX_STEP_STATUS_INTERRUPTED',
+    metadata: {
+      createdAt: '2026-01-01T00:00:18Z',
+      toolCall: { name: 'run_command', argumentsJson: JSON.stringify({ CommandLine: '1_run_check --flag' }) },
+    },
+  };
+  const actInterrupted = extractLiveActivity([interruptedTool], true);
+  assert.equal(actInterrupted.phase, 'thinking');
+  const actInterruptedCmd = extractLiveActivity([{ ...interruptedTool, status: 'CORTEX_STEP_STATUS_RUNNING' }], true);
+  assert.equal(actInterruptedCmd.detail, '1_run_check --flag');
+
   // 5. Waiting for user confirmation on command step
   const waitingStep = {
     type: 'CORTEX_STEP_TYPE_RUN_COMMAND',
