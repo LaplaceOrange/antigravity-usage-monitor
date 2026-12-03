@@ -4212,3 +4212,127 @@ test('executeSettingsAction preserves 1-row mixed Bento layout when adding/reord
   assert.equal(r5.overviewMetricTextMode, 'none');
   assert.equal(r5.hoverMetricTextMode, 'both');
 });
+
+test('CLI statusLine preserves multi-session LRU memo entries and uses short SQLite busy_timeout', async () => {
+  const { resolveCliLocalSessionMetrics } = await import('../cli-statusline.mjs');
+  const { computeSqliteWalSig } = await import('../backend/sqlite-client.mjs');
+  const { DatabaseSync } = await import('node:sqlite');
+  const { tmpdir } = await import('node:os');
+
+  const tempRoot = mkdtempSync(join(tmpdir(), 'ag-um-cli-memo-lru-'));
+  const origDataDir = process.env.USAGE_MONITOR_DATA_DIR;
+  try {
+    const cliRoot = join(tempRoot, 'antigravity-cli');
+    const convDir = join(cliRoot, 'conversations');
+    const dataDir = join(tempRoot, 'data');
+    mkdirSync(convDir, { recursive: true });
+    mkdirSync(dataDir, { recursive: true });
+    process.env.USAGE_MONITOR_DATA_DIR = dataDir;
+
+    const cidA = '11111111-1111-4111-8111-111111111111';
+    const cidB = '22222222-2222-4222-8222-222222222222';
+    const createEmptyCliDb = (dbPath) => {
+      const db = new DatabaseSync(dbPath);
+      db.exec('PRAGMA journal_mode = WAL;');
+      db.exec('CREATE TABLE trajectory_meta (trajectory_id TEXT, cascade_id TEXT, trajectory_type INTEGER, source INTEGER);');
+      db.exec('CREATE TABLE steps (idx INTEGER PRIMARY KEY, step_type INTEGER, status INTEGER, data BLOB);');
+      db.exec('CREATE TABLE gen_metadata (idx INTEGER PRIMARY KEY, data BLOB);');
+      db.close();
+    };
+    const dbA = join(convDir, `${cidA}.db`);
+    const dbB = join(convDir, `${cidB}.db`);
+    createEmptyCliDb(dbA);
+    createEmptyCliDb(dbB);
+
+    const memoFile = join(dataDir, 'cli-statusline-traj-memo.json');
+    const sigA = computeSqliteWalSig(dbA).sig;
+    const sigB = computeSqliteWalSig(dbB).sig;
+
+    // 1. Legacy single-slot memo for cidA is transparently read and preserved when cidB writes
+    writeFileSync(
+      memoFile,
+      JSON.stringify({
+        targetKey: `v1::${cidA}::${sigA}`,
+        metrics: { found: true, stepCount: 7, tps: 88.5, usedPct: 31 },
+        otherWaiting: {},
+      }),
+      'utf8'
+    );
+
+    const hitLegacyA = resolveCliLocalSessionMetrics({
+      cliRoot,
+      stdinData: { conversation_id: cidA },
+      nowMs: 1_700_000_001_000,
+    });
+    assert.equal(hitLegacyA.found, true);
+    assert.equal(hitLegacyA.tps, 88.5);
+    assert.equal(hitLegacyA.stepCount, 7);
+
+    // 2. Writing cidB migrates to v2 multi-session entries without evicting cidA
+    resolveCliLocalSessionMetrics({
+      cliRoot,
+      stdinData: { conversation_id: cidB },
+      nowMs: 1_700_000_002_000,
+    });
+
+    const migratedMemo = JSON.parse(readFileSync(memoFile, 'utf8'));
+    assert.equal(migratedMemo.version, 2);
+    assert.equal(migratedMemo.entries[cidA]?.targetKey, `v1::${cidA}::${sigA}`);
+    assert.equal(migratedMemo.entries[cidA]?.metrics?.tps, 88.5);
+    assert.equal(migratedMemo.entries[cidB]?.targetKey, `v1::${cidB}::${sigB}`);
+
+    // 3. Alternating back to cidA still hits the cached sentinel metrics without re-parsing SQLite
+    const hitAfterB = resolveCliLocalSessionMetrics({
+      cliRoot,
+      stdinData: { conversation_id: cidA },
+      nowMs: 1_700_000_003_000,
+    });
+    assert.equal(hitAfterB.found, true);
+    assert.equal(hitAfterB.tps, 88.5);
+    assert.equal(hitAfterB.usedPct, 31);
+
+    // 4. Short busy_timeout (150ms) and single attempt propagate through cli-sqlite-reader helpers
+    const {
+      readLocalSummaryIndex,
+      readLocalSqliteParentLink,
+      readLocalSqliteLiveTail,
+      readLocalSqliteTrajectory,
+    } = await import('../backend/cli-sqlite-reader.mjs');
+    const seenPragmas = [];
+    let openCalls = 0;
+    const origGlobalDb = globalThis.DatabaseSync;
+    try {
+      globalThis.DatabaseSync = class MockBusyDb {
+        constructor() {
+          openCalls += 1;
+        }
+        exec(sql) {
+          seenPragmas.push(String(sql));
+        }
+        prepare() {
+          throw new Error('SQLITE_BUSY: database is locked');
+        }
+        close() {}
+      };
+      const summariesDb = join(cliRoot, 'conversation_summaries.db');
+      createEmptyCliDb(summariesDb);
+      readLocalSummaryIndex([cliRoot], { busyTimeoutMs: 150, maxAttempts: 1 });
+      readLocalSqliteParentLink(dbA, { busyTimeoutMs: 150, maxAttempts: 1 });
+      readLocalSqliteLiveTail(dbA, 16, { busyTimeoutMs: 150, maxAttempts: 1 });
+      readLocalSqliteTrajectory(dbA, { cascadeId: cidA, busyTimeoutMs: 150, maxAttempts: 1 });
+    } finally {
+      if (origGlobalDb === undefined) delete globalThis.DatabaseSync;
+      else globalThis.DatabaseSync = origGlobalDb;
+    }
+    assert.equal(openCalls, 4, 'Each reader performs only 1 attempt under SQLITE_BUSY when maxAttempts=1');
+    assert.equal(
+      seenPragmas.filter((s) => s.includes('busy_timeout = 150')).length,
+      4,
+      'Each reader applies PRAGMA busy_timeout = 150'
+    );
+  } finally {
+    if (origDataDir === undefined) delete process.env.USAGE_MONITOR_DATA_DIR;
+    else process.env.USAGE_MONITOR_DATA_DIR = origDataDir;
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});

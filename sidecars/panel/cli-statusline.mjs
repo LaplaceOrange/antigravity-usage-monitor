@@ -67,6 +67,87 @@ import { normalizePathForWorkspaceMatch } from './shared/workspace-uri.mjs';
 const CLI_RUNNING_STALE_MS = 10 * 60 * 1000;
 const SNAPSHOT_LIVE_RUNNING_TTL_MS = 20 * 1000;
 const SNAPSHOT_QUOTA_TTL_MS = 6 * 3600 * 1000;
+const CLI_TRAJ_MEMO_MAX_ENTRIES = 12;
+const CLI_OTHER_WAITING_MAX_ENTRIES = 32;
+const CLI_SQLITE_READ_OPTIONS = Object.freeze({ busyTimeoutMs: 150, maxAttempts: 1 });
+
+function readCliTrajMemoEntry(prevMemo, cidKey, targetMemoKey) {
+  if (!prevMemo || typeof prevMemo !== 'object' || !targetMemoKey) return null;
+  const entries =
+    prevMemo.entries && typeof prevMemo.entries === 'object' ? prevMemo.entries : null;
+  if (entries && cidKey) {
+    const entry = entries[cidKey];
+    if (
+      entry &&
+      entry.targetKey === targetMemoKey &&
+      entry.metrics &&
+      typeof entry.metrics === 'object'
+    ) {
+      return entry.metrics;
+    }
+  }
+  if (
+    prevMemo.targetKey === targetMemoKey &&
+    prevMemo.metrics &&
+    typeof prevMemo.metrics === 'object'
+  ) {
+    return prevMemo.metrics;
+  }
+  return null;
+}
+
+function saveCliTrajMemoEntry(memoFile, cidKey, targetMemoKey, metrics, nextOtherCache, nowMs) {
+  if (!targetMemoKey) return;
+  const latestDisk = loadJson(memoFile, null);
+  const prevEntries =
+    latestDisk && latestDisk.entries && typeof latestDisk.entries === 'object'
+      ? { ...latestDisk.entries }
+      : {};
+  if (
+    Object.keys(prevEntries).length === 0 &&
+    typeof latestDisk?.targetKey === 'string' &&
+    latestDisk.metrics &&
+    typeof latestDisk.metrics === 'object'
+  ) {
+    const legacyCid = String(latestDisk.targetKey.split('::')[1] || '').trim().toLowerCase();
+    if (legacyCid) {
+      prevEntries[legacyCid] = {
+        targetKey: latestDisk.targetKey,
+        metrics: latestDisk.metrics,
+        updatedAtMs: 0,
+      };
+    }
+  }
+  const normKey =
+    cidKey || String(targetMemoKey.split('::')[1] || 'default').trim().toLowerCase();
+  prevEntries[normKey] = {
+    targetKey: targetMemoKey,
+    metrics,
+    updatedAtMs: Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now(),
+  };
+  const prunedEntries = Object.fromEntries(
+    Object.entries(prevEntries)
+      .sort((a, b) => Number(b[1]?.updatedAtMs || 0) - Number(a[1]?.updatedAtMs || 0))
+      .slice(0, CLI_TRAJ_MEMO_MAX_ENTRIES)
+  );
+  const diskOther =
+    latestDisk && latestDisk.otherWaiting && typeof latestDisk.otherWaiting === 'object'
+      ? latestDisk.otherWaiting
+      : {};
+  const mergedOther = { ...diskOther, ...nextOtherCache };
+  const otherKeys = Object.keys(mergedOther);
+  const prunedOther =
+    otherKeys.length > CLI_OTHER_WAITING_MAX_ENTRIES
+      ? Object.fromEntries(
+          otherKeys.slice(-CLI_OTHER_WAITING_MAX_ENTRIES).map((k) => [k, mergedOther[k]])
+        )
+      : mergedOther;
+  saveJson(memoFile, {
+    version: 2,
+    entries: prunedEntries,
+    otherWaiting: prunedOther,
+  });
+}
 
 function loadFreshestCliStatusSnapshot(geminiBase) {
   if (String(process.env.USAGE_MONITOR_DATA_DIR || '').trim()) {
@@ -187,7 +268,7 @@ function findConversationIdByWorkspaceFts(cliRoot, cwd) {
         }
       }
       return '';
-    });
+    }, CLI_SQLITE_READ_OPTIONS);
     return matched || '';
   } catch {
     // 忽略不存在 conversations_fts 表或读取失败
@@ -211,7 +292,9 @@ export function resolveCliLocalSessionMetrics({
   nowMs = Date.now(),
 }) {
   const convDir = join(cliRoot, 'conversations');
-  const summariesMap = existsSync(cliRoot) ? readLocalSummaryIndex([cliRoot]) : new Map();
+  const summariesMap = existsSync(cliRoot)
+    ? readLocalSummaryIndex([cliRoot], CLI_SQLITE_READ_OPTIONS)
+    : new Map();
 
   let runningRootCount = 0;
   let runningSubCount = 0;
@@ -311,7 +394,7 @@ export function resolveCliLocalSessionMetrics({
   }
 
   if (hasDbFile) {
-    const parentLink = readLocalSqliteParentLink(dbPath);
+    const parentLink = readLocalSqliteParentLink(dbPath, CLI_SQLITE_READ_OPTIONS);
     if (parentLink?.parentConversationId || parentLink?.rootConversationId) {
       const candidateRootId = parentLink.rootConversationId || parentLink.parentConversationId;
       const rootDb = join(convDir, `${candidateRootId}.db`);
@@ -399,7 +482,7 @@ export function resolveCliLocalSessionMetrics({
       continue;
     }
     try {
-      const otherTail = readLocalSqliteLiveTail(otherDb, 16);
+      const otherTail = readLocalSqliteLiveTail(otherDb, 16, CLI_SQLITE_READ_OPTIONS);
       let isWaiting = false;
       if (otherTail && Array.isArray(otherTail.steps) && otherTail.steps.length > 0) {
         const otherAct = extractLiveActivity(otherTail.steps, true);
@@ -417,20 +500,19 @@ export function resolveCliLocalSessionMetrics({
   }
 
   const targetMemoKey = combinedSig ? `v1::${targetCid}::${combinedSig}` : '';
-  if (
-    targetMemoKey &&
-    prevMemo?.targetKey === targetMemoKey &&
-    prevMemo?.metrics &&
-    typeof prevMemo.metrics === 'object'
-  ) {
+  const cachedMetrics = readCliTrajMemoEntry(prevMemo, targetLower, targetMemoKey);
+  if (cachedMetrics) {
     if (memoDirty) {
-      saveJson(cliTrajMemoFile, {
-        targetKey: targetMemoKey,
-        metrics: prevMemo.metrics,
-        otherWaiting: { ...prevOtherCache, ...nextOtherCache },
-      });
+      saveCliTrajMemoEntry(
+        cliTrajMemoFile,
+        targetLower,
+        targetMemoKey,
+        cachedMetrics,
+        { ...prevOtherCache, ...nextOtherCache },
+        nowMs
+      );
     }
-    const m = prevMemo.metrics;
+    const m = cachedMetrics;
     if (!m.found) {
       return {
         found: false,
@@ -480,6 +562,7 @@ export function resolveCliLocalSessionMetrics({
     ? readLocalSqliteTrajectory(dbPath, {
         cascadeId: targetCid,
         isRunning: targetIsRunning,
+        ...CLI_SQLITE_READ_OPTIONS,
       })
     : null;
   if (traj?.parentConversationId) {
@@ -488,7 +571,10 @@ export function resolveCliLocalSessionMetrics({
     const rootPb = join(convDir, `${rootCid}.pb`);
     if (rootCid && rootCid !== targetCid) {
       if (existsSync(rootDb)) {
-        const rootTraj = readLocalSqliteTrajectory(rootDb, { isRunning: true });
+        const rootTraj = readLocalSqliteTrajectory(rootDb, {
+          isRunning: true,
+          ...CLI_SQLITE_READ_OPTIONS,
+        });
         if (rootTraj) {
           targetCid = rootCid;
           dbPath = rootDb;
@@ -517,11 +603,14 @@ export function resolveCliLocalSessionMetrics({
 
   if (!traj || !Array.isArray(traj.steps) || traj.steps.length === 0) {
     if (targetMemoKey) {
-      saveJson(cliTrajMemoFile, {
-        targetKey: targetMemoKey,
-        metrics: { found: false, targetIsWaiting: false, waitingApproval: false },
-        otherWaiting: { ...prevOtherCache, ...nextOtherCache },
-      });
+      saveCliTrajMemoEntry(
+        cliTrajMemoFile,
+        targetLower,
+        targetMemoKey,
+        { found: false, targetIsWaiting: false, waitingApproval: false },
+        { ...prevOtherCache, ...nextOtherCache },
+        nowMs
+      );
     }
     return {
       found: false,
@@ -550,11 +639,14 @@ export function resolveCliLocalSessionMetrics({
   const steps = extractModelSteps(traj.steps, traj.generatorMetadata || []);
   if (steps.length === 0) {
     if (targetMemoKey) {
-      saveJson(cliTrajMemoFile, {
-        targetKey: targetMemoKey,
-        metrics: { found: false, targetIsWaiting, waitingApproval },
-        otherWaiting: { ...prevOtherCache, ...nextOtherCache },
-      });
+      saveCliTrajMemoEntry(
+        cliTrajMemoFile,
+        targetLower,
+        targetMemoKey,
+        { found: false, targetIsWaiting, waitingApproval },
+        { ...prevOtherCache, ...nextOtherCache },
+        nowMs
+      );
     }
     return {
       found: false,
@@ -692,11 +784,14 @@ export function resolveCliLocalSessionMetrics({
     usedPct: resolvedUsedPct,
   };
   if (targetMemoKey) {
-    saveJson(cliTrajMemoFile, {
-      targetKey: targetMemoKey,
-      metrics: computedMetrics,
-      otherWaiting: { ...prevOtherCache, ...nextOtherCache },
-    });
+    saveCliTrajMemoEntry(
+      cliTrajMemoFile,
+      targetLower,
+      targetMemoKey,
+      computedMetrics,
+      { ...prevOtherCache, ...nextOtherCache },
+      nowMs
+    );
   }
 
   return {
