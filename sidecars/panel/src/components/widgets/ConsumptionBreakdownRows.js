@@ -12,17 +12,8 @@ import {
   patchStyleVar,
   patchText,
 } from '../../core/domPatch.js';
-import {
-  formatFxRateCaption,
-  formatMetric,
-  formatPctNumber,
-  formatSecondaryCostApprox,
-  formatSpeedMetric,
-  formatTokensPrecise,
-  formatUsd,
-  getCanonicalModelColorSeed,
-  resolveDeterministicModelColor,
-} from '../../core/formatters.js';
+import { formatFxRateCaption, formatMetric, formatPctNumber, formatSecondaryCostApprox, formatSpeedMetric, formatTokensPrecise, formatUsd } from '../../core/formatters.js';
+import { getCanonicalModelColorSeed, resolveDeterministicModelColor } from '../../domain/modelPresentation.js';
 import { t } from '../../i18n/index.js';
 import { createFourSegmentBar } from '../ui/FourSegmentBar.js';
 

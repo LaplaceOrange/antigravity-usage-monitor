@@ -1,57 +1,11 @@
 /*
- * 实时概览视图与通用面板卡片样式表 (views-overview.css).
+ * 实时概览视图与业务 Widget 样式表 (views-overview.css).
  * 包含：
- * 1. 通用面板容器与标题头 (.panel, .panel-header, .panel-title, .panel-meta)
  * 2. 4 格实时测速指标矩阵 (.telemetry-matrix, .matrix-cell, .cell-*)
  * 3. 10 段上下文窗口进度条与配额填充条 (.progress-track, .progress-seg, .progress-fill)
  * 4. 上下文双列图例网格与色块 (.ctx-legend-grid, .legend-*, .swatch)
  * 5. 双栏布局网格与窄屏响应式断点 (.dual-grid)
  */
-
-/* --- 1. 通用微边框面板卡片 (Architectural Precision Panels) --- */
-.panel {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  background: var(--surface-panel);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-sm);
-}
-
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.panel-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-base);
-  font-weight: 600;
-  color: var(--text-primary);
-  flex: 1;
-  min-width: 0;
-}
-
-.panel-title > span:not(.agent-badge) {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-.panel-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-base-sm);
-  color: var(--text-secondary);
-  flex-shrink: 0;
-  white-space: nowrap;
-}
 
 /* 配额池分组行及池间分隔线（暗黑模式保留原分割色，浅色模式使用柔和细线） */
 .quota-pool-row {
@@ -1946,4 +1900,16 @@
   .dual-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.quota-window-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quota-pools-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }

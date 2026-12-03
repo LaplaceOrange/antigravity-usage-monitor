@@ -10,18 +10,26 @@ import {
   areSlotListsEqual,
   createClickSuppressor,
   createDropSettleAnimator,
-  h,
   isInteractiveDragTarget,
-  patchAttr,
-  patchClasses,
   startLinearDragReorder,
-} from '../core/domPatch.js';
+} from '../core/drag.js';
+import { h, patchAttr, patchClasses } from '../core/domPatch.js';
 import { createSvgIcon } from '../icons/SvgIcon.js';
 import { ContextWindowWidget } from '../components/widgets/ContextWindowWidget.js';
 import { LiveActivityWidget } from '../components/widgets/LiveActivityWidget.js';
 import { MetricMatrixWidget } from '../components/widgets/MetricMatrixWidget.js';
 import { QuotaPoolsWidget } from '../components/widgets/QuotaPoolsWidget.js';
 import { t } from '../i18n/index.js';
+import { uiStore } from '../store/uiStore.js';
+import { selectConversation } from '../store/telemetryActions.js';
+
+function releaseWidget(inst) {
+  try {
+    inst.destroy();
+  } catch (error) {
+    console.error('Overview widget cleanup failed', error);
+  }
+}
 
 export const OVERVIEW_WIDGET_KEYS = OVERVIEW_MODULE_KEYS;
 
@@ -89,6 +97,10 @@ export const OVERVIEW_WIDGET_REGISTRY = Object.freeze({
         isVisibleFn,
         preview,
         getCtxAgentId,
+        onSwitchSession: (cascadeId) => {
+          uiStore.setState({ selectedAgentScope: 'all', ctxInspectorAgentId: 'auto' });
+          void selectConversation(cascadeId);
+        },
       }),
   },
 });
@@ -151,7 +163,7 @@ export function createDynamicWidgetHost({
       ? customGetCtxAgentId
       : preview
         ? () => previewCtxAgentId
-        : undefined;
+        : () => uiStore.getState().ctxInspectorAgentId;
   const setCtxAgentId =
     typeof customSetCtxAgentId === 'function'
       ? customSetCtxAgentId
@@ -164,7 +176,7 @@ export function createDynamicWidgetHost({
               }
             }
           }
-        : undefined;
+        : (nextId) => uiStore.setState({ ctxInspectorAgentId: nextId });
 
   function resetModuleDragVisuals() {
     patchClasses(containerEl, { 'is-dragging-modules': false });
@@ -304,9 +316,7 @@ export function createDynamicWidgetHost({
     }
     const menuBtn = moduleMenuBtns.get(key);
     if (menuBtn) {
-      try {
-        menuBtn.remove?.();
-      } catch {}
+      menuBtn.remove?.();
       moduleMenuBtns.delete(key);
     }
   }
@@ -382,12 +392,7 @@ export function createDynamicWidgetHost({
     for (const [existingKey, inst] of [...instances.entries()]) {
       if (!seen.has(existingKey)) {
         detachModulePointer(existingKey);
-        try {
-          inst.el?.remove?.();
-        } catch {}
-        try {
-          inst.destroy?.();
-        } catch {}
+        releaseWidget(inst);
         instances.delete(existingKey);
       }
     }
@@ -489,12 +494,7 @@ export function createDynamicWidgetHost({
       detachModulePointer(key);
     }
     for (const inst of instances.values()) {
-      try {
-        inst.el?.remove?.();
-      } catch {}
-      try {
-        inst.destroy?.();
-      } catch {}
+      releaseWidget(inst);
     }
     instances.clear();
     currentKeys = [];

@@ -8,25 +8,15 @@ import { classifyStepAnomalyError, extractModelSteps } from '../trajectory-metri
 import { buildScopedModelBreakdown } from '../backend/usage-aggregator.mjs';
 import { createMockDom } from './mock-dom.mjs';
 import { i18nStore, setI18nLanguage } from '../src/i18n/index.js';
-import {
-  buildModelAnomalyDiagnostic,
-  buildStepAnomalyDiagnostic,
-  buildStepCompactionDiagnostic,
-  buildStepTimingDiagnostic,
-  formatAnomalyTagText,
-  formatMetric,
-  formatSpeedMetric,
-  hasStepTimingData,
-} from '../src/core/formatters.js';
-import { ContextSegmentMeter } from '../src/components/ui/ContextSegmentMeter.js';
+import { buildModelAnomalyDiagnostic, buildStepAnomalyDiagnostic, buildStepCompactionDiagnostic, buildStepTimingDiagnostic, formatAnomalyTagText, hasStepTimingData } from '../src/domain/stepDiagnostics.js';
+import { formatMetric, formatSpeedMetric } from '../src/core/formatters.js';
+import { ContextSegmentMeter } from '../src/components/widgets/ContextSegmentMeter.js';
 import { STEP_COLUMN_REGISTRY } from '../src/registries/stepColumnRegistry.js';
 import { StepTableWidget } from '../src/components/widgets/StepTableWidget.js';
-import {
-  createModelFitChart,
-  createSessionLineChart,
-} from '../src/components/charts/SessionStepCharts.js';
+import { createModelFitChart } from '../src/components/charts/ModelFitChart.js';
+import { createSessionLineChart } from '../src/components/charts/SessionLineChart.js';
 import { StepsDetailView } from '../src/views/StepsDetailView.js';
-import { telemetryStore } from '../src/store/telemetryStore.js';
+import { telemetryStore } from '../src/store/telemetryState.js';
 import { uiStore } from '../src/store/uiStore.js';
 
 function encodeVarint(val) {
@@ -159,6 +149,7 @@ function installMockBrowser() {
   globalThis.cancelAnimationFrame = () => {};
   globalThis.ResizeObserver = class {
     observe() {}
+    unobserve() {}
     disconnect() {}
   };
   return {
@@ -932,7 +923,8 @@ test('Compiled styles.css centers odometer capsule slot text and ships both clas
   assert.match(builtCss, /\.steps-header-filters\s*\{[\s\S]*?justify-content:\s*flex-end;[\s\S]*?margin-left:\s*auto;/);
   assert.match(builtCss, /\.steps-inline-scope-select,\s*\.steps-inline-model-select\s*\{[\s\S]*?flex:\s*0\s+1\s+auto;/);
   assert.match(builtCss, /\.steps-inline-scope-select\s+\.select-trigger[\s\S]*?border-radius:\s*var\(--radius-pill\)/);
-  assert.match(builtCss, /\[data-modern-ui="true"\]\s*\.form-row\s*>\s*\.custom-select\s*>\s*\.select-trigger,[\s\S]*?\.steps-inline-scope-select\s+\.select-trigger[\s\S]*?border-radius:\s*var\(--radius-pill\)[\s\S]*?var\(--modern-pill-select-bg\)/);
+  assert.match(builtCss, /\[data-modern-ui="true"\]\s*\.form-row\s*>\s*\.custom-select\s*>\s*\.select-trigger\s*\{[^}]*border-radius:\s*var\(--radius-pill\)[^}]*var\(--modern-pill-select-bg\)/);
+  assert.match(builtCss, /\[data-modern-ui="true"\]\s*\.steps-inline-scope-select\s+\.select-trigger,[\s\S]*?border-radius:\s*var\(--radius-pill\)[\s\S]*?var\(--modern-pill-select-bg\)/);
   assert.match(builtCss, /\.step-anomaly-tag\s*\{/);
   assert.match(builtCss, /\.step-anomaly-tip\s*\{/);
   assert.match(builtCss, /\.steps-anomaly-strip\s*\{/);

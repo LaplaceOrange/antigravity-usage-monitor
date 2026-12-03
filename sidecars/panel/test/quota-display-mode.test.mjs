@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   DEFAULT_QUOTA_DISPLAY_MODE,
+  DEFAULT_QUOTA_RESET_TIME_FORMAT,
   QUOTA_DISPLAY_MODES,
+  QUOTA_RESET_TIME_FORMATS,
   normalizeFullSettings,
   normalizeQuotaDisplayMode,
+  normalizeQuotaResetTimeFormat,
 } from '../backend/config.mjs';
 import {
   buildExportableSettingsJson,
@@ -507,6 +510,216 @@ test('detectExternalQuotaUsage defaults to false, round-trips through backup, an
     assert.match(tab.el.textContent, /Detect Non-Self Quota Usage/);
     setI18nLanguage('zh-CN');
   } finally {
+    tab?.destroy?.();
+    globalThis.document = origDocument;
+    globalThis.window = origWindow;
+    globalThis.fetch = origFetch;
+  }
+});
+
+test('quotaResetTimeFormat defaults to relative, normalizes inputs, round-trips through backup, and formats exact local timestamps across all 9 locales (#95)', async () => {
+  assert.deepEqual([...QUOTA_RESET_TIME_FORMATS], ['relative', 'exact']);
+  assert.equal(DEFAULT_QUOTA_RESET_TIME_FORMAT, 'relative');
+  assert.equal(normalizeQuotaResetTimeFormat(undefined), 'relative');
+  assert.equal(normalizeQuotaResetTimeFormat('invalid'), 'relative');
+  assert.equal(normalizeQuotaResetTimeFormat('exact'), 'exact');
+  assert.equal(normalizeQuotaResetTimeFormat(' EXACT '), 'exact');
+
+  const def = normalizeFullSettings({});
+  assert.equal(def.quotaResetTimeFormat, 'relative');
+  const exact = normalizeFullSettings({ quotaResetTimeFormat: 'exact' });
+  assert.equal(exact.quotaResetTimeFormat, 'exact');
+
+  const parsedExact = parseImportedSettingsJson(buildExportableSettingsJson(exact));
+  assert.equal(parsedExact.ok, true);
+  assert.equal(parsedExact.patch.quotaResetTimeFormat, 'exact');
+  const parsedRel = parseImportedSettingsJson(buildExportableSettingsJson(def));
+  assert.equal(parsedRel.ok, true);
+  assert.equal(parsedRel.patch.quotaResetTimeFormat, 'relative');
+
+  const [{ setI18nLanguage }, { formatAlternateResetTime, formatCountdown }] = await Promise.all([
+    import('../src/i18n/index.js'),
+    import('../src/core/formatters.js'),
+  ]);
+
+  // Local wall-clock anchor so assertions are timezone-independent across Windows/macOS/Linux CI runners
+  const nowLocal = new Date(2026, 11, 3, 10, 0, 0, 0); // Dec 3, 10:00 local
+  const sameDayIso = new Date(2026, 11, 3, 14, 40, 0, 0).toISOString(); // Dec 3, 14:40 local
+  const multiDayIso = new Date(2026, 11, 6, 15, 10, 0, 0).toISOString(); // Dec 6, 15:10 local
+  const under1mIso = new Date(2026, 11, 3, 10, 0, 45, 0).toISOString(); // +45s local
+  const pastIso = new Date(2026, 11, 3, 9, 59, 0, 0).toISOString();
+
+  setI18nLanguage('en-US');
+  assert.equal(formatCountdown(sameDayIso, nowLocal.getTime(), { format: 'relative' }), 'Resets in 4h 40m');
+  assert.equal(formatCountdown(sameDayIso, nowLocal.getTime(), { format: 'exact' }), 'Resets at 14:40');
+  assert.equal(formatCountdown(multiDayIso, nowLocal.getTime(), { format: 'exact' }), 'Resets Dec 6 15:10');
+  assert.equal(formatCountdown(under1mIso, nowLocal.getTime(), { format: 'relative' }), 'Resets in <1m');
+  assert.equal(formatCountdown(under1mIso, nowLocal.getTime(), { format: 'exact' }), 'Resets at 10:00');
+  assert.equal(formatCountdown(pastIso, nowLocal.getTime(), { format: 'exact' }), 'Resetting soon');
+  assert.equal(formatAlternateResetTime(sameDayIso, 'relative', nowLocal.getTime()), 'Resets at 14:40');
+  assert.equal(formatAlternateResetTime(sameDayIso, 'exact', nowLocal.getTime()), 'Resets in 4h 40m');
+  assert.equal(formatAlternateResetTime(pastIso, 'exact', nowLocal.getTime()), '');
+
+  setI18nLanguage('zh-CN');
+  assert.equal(formatCountdown(sameDayIso, nowLocal.getTime(), { format: 'exact' }), '14:40 重置');
+  assert.equal(formatCountdown(multiDayIso, nowLocal.getTime(), { format: 'exact' }), '12/06 15:10 重置');
+
+  // Verify every supported locale renders cleanly without leaking placeholder tokens
+  for (const loc of SUPPORTED_LOCALES) {
+    const sSame = formatCountdown(sameDayIso, nowLocal.getTime(), { format: 'exact', locale: loc });
+    const sMulti = formatCountdown(multiDayIso, nowLocal.getTime(), { format: 'exact', locale: loc });
+    assert.ok(sSame.includes('14:40'), `${loc} same-day must contain 14:40, got: ${sSame}`);
+    assert.ok(sMulti.includes('15:10'), `${loc} multi-day must contain 15:10, got: ${sMulti}`);
+    assert.doesNotMatch(sSame, /\{(?:time|date)\}/);
+    assert.doesNotMatch(sMulti, /\{(?:time|date)\}/);
+  }
+  setI18nLanguage('zh-CN');
+});
+
+test('QuotaPoolsWidget, AccountList, and SettingsStructureTab quotaResetTimeFormat toggle switch between countdown and exact local time (#95)', async () => {
+  const { document } = createMockDom();
+  const origDocument = globalThis.document;
+  const origWindow = globalThis.window;
+  const origFetch = globalThis.fetch;
+  const savedPatches = [];
+
+  globalThis.document = document;
+  globalThis.window = {
+    innerWidth: 960,
+    innerHeight: 720,
+    location: { origin: 'http://127.0.0.1:41234', href: 'http://127.0.0.1:41234/' },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  globalThis.fetch = async (url, init = {}) => {
+    if (String(url).includes('/api/settings') && init.method === 'POST') {
+      const patch = JSON.parse(init.body || '{}');
+      savedPatches.push(patch);
+      return { ok: true, json: async () => ({ ...patch }) };
+    }
+    return { ok: true, json: async () => ({}) };
+  };
+
+  let widget = null;
+  let tab = null;
+  try {
+    const [
+      { setI18nLanguage },
+      { uiStore },
+      { QuotaPoolsWidget },
+      { createAccountList },
+      { SettingsStructureTab },
+    ] = await Promise.all([
+      import('../src/i18n/index.js'),
+      import('../src/store/uiStore.js'),
+      import('../src/components/widgets/QuotaPoolsWidget.js'),
+      import('../src/features/accounts/AccountList.js'),
+      import('../src/views/settings/SettingsStructureTab.js'),
+    ]);
+
+    setI18nLanguage('en-US');
+    const reset5hIso = new Date(Date.now() + 90 * 60_000).toISOString();
+    const resetWkIso = new Date(Date.now() + 3 * 24 * 60 * 60_000).toISOString();
+    const pools = [
+      {
+        poolKey: 'Gemini',
+        poolLabel: 'Gemini',
+        family: 'Gemini',
+        usedPct: 40,
+        remainingPct: 60,
+        resetTime: reset5hIso,
+        weeklyUsedPct: 25,
+        weeklyRemainingPct: 75,
+        weeklyResetTime: resetWkIso,
+      },
+    ];
+
+    // 1. QuotaPoolsWidget renders exact local timestamp & complementary hover tooltip
+    widget = QuotaPoolsWidget({ compactHover: false });
+    widget.refs.update({
+      data: {
+        settings: { quotaDisplayMode: 'used', quotaResetTimeFormat: 'exact', experimentalQuotaReservation: false },
+        quotas: { pools, weekly: { isOfficial: true } },
+      },
+      minuteTick: 1,
+    });
+    const metasExact = widget.refs.poolsListEl.querySelectorAll('.quota-win-meta');
+    assert.equal(metasExact.length, 2);
+    assert.match(metasExact[0].textContent, /\d{2}:\d{2}/);
+    assert.doesNotMatch(metasExact[0].textContent, /Resets in/);
+    assert.match(metasExact[0].getAttribute('title') || '', /Resets in/);
+    assert.match(metasExact[1].textContent, /\d{2}:\d{2}/);
+
+    // 2. AccountList renders exact local timestamp on account quota rows
+    const acctList = createAccountList({
+      getState: () => ({
+        selectedEmail: '',
+        switchState: null,
+        savedQuotas: new Map(),
+        quotaVisibleLoading: new Set(),
+        confirmTarget: null,
+        supported: true,
+        quotas: { pools },
+        quotaErrors: new Map(),
+        quotaResetTimeFormat: 'exact',
+      }),
+      clearConfirmTarget() {},
+      armOrRunConfirm() {},
+      request: async () => {},
+      resolveActiveEmail: () => 'dev@example.com',
+    });
+    const acctRow = acctList.createRow({ email: 'dev@example.com', isActive: true, isSaved: true });
+    acctList.updateRow(
+      acctRow.refs,
+      { email: 'dev@example.com', isActive: true, isSaved: true },
+      { riskAccepted: true, canWrite: true, activeTierBadge: '' }
+    );
+    const acctMetas = acctRow.refs.poolsWrap.querySelectorAll('.quota-win-meta');
+    assert.equal(acctMetas.length, 2);
+    assert.match(acctMetas[0].textContent, /\d{2}:\d{2}/);
+    assert.match(acctMetas[0].getAttribute('title') || '', /Resets in/);
+
+    // 3. SettingsStructureTab quotaResetTimeFormatToggle updates Overview & Hover previews and resets cleanly
+    setI18nLanguage('zh-CN');
+    uiStore.setState({
+      activeView: 'settings',
+      settingsSubTab: 'structure',
+      settingsStructureTab: 'overview',
+    });
+    tab = SettingsStructureTab({ onLayoutChange: () => {} });
+    tab.refs.renderSettings({ quotaResetTimeFormat: 'relative' });
+
+    const ovBefore = tab.refs.overviewSection.el.querySelectorAll('.quota-win-meta');
+    assert.ok(ovBefore.length > 0 && /后重置/.test(ovBefore[0].textContent));
+
+    const resetBtns = tab.refs.quotaResetTimeFormatToggle.el.querySelectorAll('.seg-btn');
+    assert.deepEqual(
+      resetBtns.map((b) => b.textContent),
+      ['倒计时', '具体时间']
+    );
+    resetBtns[1].dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 15));
+    assert.deepEqual(savedPatches[0], { quotaResetTimeFormat: 'exact' });
+
+    const ovAfter = tab.refs.overviewSection.el.querySelectorAll('.quota-win-meta');
+    assert.ok(ovAfter.length > 0 && /\d{2}:\d{2}\s*重置/.test(ovAfter[0].textContent));
+
+    uiStore.setState({ settingsStructureTab: 'hover' });
+    await new Promise((r) => setTimeout(r, 15));
+    const hoverAfter = tab.refs.hoverSection.el.querySelectorAll('.quota-win-meta');
+    assert.ok(hoverAfter.length > 0 && /\d{2}:\d{2}\s*重置/.test(hoverAfter[0].textContent));
+
+    uiStore.setState({ settingsStructureTab: 'overview' });
+    await new Promise((r) => setTimeout(r, 15));
+    tab.refs.overviewSection.el
+      .querySelector('.btn-ghost-sm')
+      .dispatchEvent({ type: 'click', stopPropagation() {} });
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(savedPatches[1]?.quotaResetTimeFormat, 'relative');
+    const ovReset = tab.refs.overviewSection.el.querySelectorAll('.quota-win-meta');
+    assert.ok(ovReset.length > 0 && /后重置/.test(ovReset[0].textContent));
+  } finally {
+    widget?.destroy?.();
     tab?.destroy?.();
     globalThis.document = origDocument;
     globalThis.window = origWindow;

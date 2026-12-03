@@ -744,7 +744,8 @@ test('display step revisions omit only matching rows and invalidate on timing ch
 });
 
 test('telemetry reuses display rows only for a matching revision', async (t) => {
-  const { fetchTelemetry, telemetryStore } = await import('../src/store/telemetryStore.js');
+  const { fetchTelemetry } = await import('../src/store/telemetryActions.js');
+  const { telemetryStore } = await import('../src/store/telemetryState.js');
   const previousTelemetry = telemetryStore.getState().telemetry;
   t.after(() => telemetryStore.setState({ telemetry: previousTelemetry }));
   const recentSteps = [{ stepIndex: 1, tokPerSec: 20 }];
@@ -804,7 +805,7 @@ test('display telemetry omits a matching conversation list and resends renamed s
 });
 
 test('the panel restores unchanged conversations and recovers from a list revision mismatch', async (t) => {
-  const { fetchTelemetry, resetTelemetryForEndpointSwitch } = await import('../src/store/telemetryStore.js');
+  const { fetchTelemetry, resetTelemetryForEndpointSwitch } = await import('../src/store/telemetryActions.js');
   resetTelemetryForEndpointSwitch();
   t.after(resetTelemetryForEndpointSwitch);
   let response = { conversationsRevision: 'test-list', conversations: [{ cascadeId: 'live', title: 'Session' }] };
@@ -887,12 +888,7 @@ test('cached usage follows rolling boundaries and reprices unchanged steps', asy
 });
 
 test('modelBreakdown exposes avgTtftSec, cacheHitPct, and subagent scoped breakdowns + fit math helpers', async () => {
-  const {
-    computeLinearFit,
-    computePublicationFit,
-    getStepModelGroupKey,
-    toChronologicalSteps,
-  } = await import('../src/components/charts/SessionStepCharts.js');
+  const { computeLinearFit, computePublicationFit, getStepModelGroupKey, toChronologicalSteps } = await import('../src/components/charts/stepChartMath.js');
 
   // 1. Verify OLS + publication LOESS + 95% CI confidence band & [0, 100] cache bounds
   const olsExact = computeLinearFit([10, 20, 30, 40]);
@@ -1043,8 +1039,9 @@ test('modelBreakdown exposes avgTtftSec, cacheHitPct, and subagent scoped breakd
 });
 
 test('saving preferences sends the same legacy values normalized by the backend', async (t) => {
-  const { saveSettingsPatch, stopAsyncTelemetryLoop, telemetryStore } =
-    await import('../src/store/telemetryStore.js');
+  const { saveSettingsPatch } = await import('../src/store/settingsActions.js');
+  const { stopAsyncTelemetryLoop } = await import('../src/store/telemetryActions.js');
+  const { telemetryStore } = await import('../src/store/telemetryState.js');
   const h = backendHarness({ settings: { themeAccent: 'blue' } });
   let savedSettings = JSON.parse(JSON.stringify(h.loadSettings()));
   const previousTelemetry = telemetryStore.getState().telemetry;
@@ -3211,12 +3208,8 @@ test('scope=consumption and scope=consumption-presets bypass matchesConv, >30s i
   );
 
   // Verify frontend selectConsumptionTimeRange sends scope=consumption without force=1
-  const {
-    clearConsumptionRangeCache,
-    selectConsumptionTimeRange,
-    stopAsyncTelemetryLoop,
-    telemetryStore,
-  } = await import('../src/store/telemetryStore.js');
+  const { clearConsumptionRangeCache, selectConsumptionTimeRange, stopAsyncTelemetryLoop } = await import('../src/store/telemetryActions.js');
+  const { telemetryStore } = await import('../src/store/telemetryState.js');
   const prevRange = telemetryStore.getState().selectedTimeRange;
   const requestedUrls = [];
   t.after(() => {
@@ -3400,13 +3393,8 @@ test('scope=conversation switches sessions with zero LS RPCs, preserves usageRev
   assert.equal(fullClaude.consumption.session.calls, 2);
 
   // 5. Frontend selectConversation: first switch hits scope=conversation; repeat switch hits 0ms client cache + rehydrates stepsUnchanged
-  const {
-    clearConsumptionRangeCache,
-    clearConversationViewCache,
-    selectConversation,
-    stopAsyncTelemetryLoop,
-    telemetryStore,
-  } = await import('../src/store/telemetryStore.js');
+  const { clearConsumptionRangeCache, clearConversationViewCache, selectConversation, stopAsyncTelemetryLoop } = await import('../src/store/telemetryActions.js');
+  const { telemetryStore } = await import('../src/store/telemetryState.js');
   const prevTel = telemetryStore.getState().telemetry;
   const prevSel = telemetryStore.getState().selectedConversationId;
   t.after(() => {

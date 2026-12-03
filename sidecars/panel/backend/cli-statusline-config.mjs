@@ -809,6 +809,7 @@ export const CLI_STATUS_COPY = Object.freeze({
     gen: '生成中...',
     idle: '空闲',
     avg: '均 ',
+    stream: '流 ',
     sum: '总 ',
     cache: '缓 ',
     quotaAuto: '余',
@@ -835,6 +836,7 @@ export const CLI_STATUS_COPY = Object.freeze({
     gen: '生成中...',
     idle: '閒置',
     avg: '均 ',
+    stream: '串 ',
     sum: '總 ',
     cache: '快取 ',
     quotaAuto: '餘',
@@ -861,6 +863,7 @@ export const CLI_STATUS_COPY = Object.freeze({
     gen: 'Gen...',
     idle: 'Idle',
     avg: 'avg ',
+    stream: 'S ',
     sum: 'sum ',
     cache: 'cache ',
     quotaAuto: '5h',
@@ -887,6 +890,7 @@ export const CLI_STATUS_COPY = Object.freeze({
     gen: '生成中...',
     idle: '待機',
     avg: '平均 ',
+    stream: '流 ',
     sum: '計 ',
     cache: 'キャッシュ ',
     quotaAuto: '残',
@@ -913,6 +917,7 @@ export const CLI_STATUS_COPY = Object.freeze({
     gen: '생성중...',
     idle: '대기',
     avg: '평균 ',
+    stream: '스트림 ',
     sum: '합 ',
     cache: '캐시 ',
     quotaAuto: '잔여',
@@ -939,6 +944,7 @@ export const CLI_STATUS_COPY = Object.freeze({
     gen: 'Gen...',
     idle: 'Leerlauf',
     avg: 'Ø ',
+    stream: 'Str ',
     sum: 'Σ ',
     cache: 'Cache ',
     quotaAuto: '5h',
@@ -965,6 +971,7 @@ export const CLI_STATUS_COPY = Object.freeze({
     gen: 'Gén...',
     idle: 'Inactif',
     avg: 'moy. ',
+    stream: 'Flux ',
     sum: 'tot. ',
     cache: 'cache ',
     quotaAuto: '5h',
@@ -991,6 +998,7 @@ export const CLI_STATUS_COPY = Object.freeze({
     gen: 'Đang chạy...',
     idle: 'Chờ',
     avg: 'TB ',
+    stream: 'Luồng ',
     sum: 'tổng ',
     cache: 'cache ',
     quotaAuto: '5g',
@@ -1017,6 +1025,7 @@ export const CLI_STATUS_COPY = Object.freeze({
     gen: 'Генер...',
     idle: 'Ожид.',
     avg: 'ср. ',
+    stream: 'пот. ',
     sum: 'всего ',
     cache: 'кэш ',
     quotaAuto: '5ч',
@@ -1121,6 +1130,20 @@ function cliRenderSingleSlot(
       : slotCtx.isRunning
         ? SGR_FG_INFO
         : SGR_FG_MUTED;
+    return `${color}${textVal}${SGR_RESET}`;
+  }
+
+  if (metricKey === 'stream_tps') {
+    const valid =
+      hasTelemetry && Number.isFinite(Number(slotCtx.streamTps)) && Number(slotCtx.streamTps) > 0;
+    const numVal = valid ? Number(slotCtx.streamTps) : 0;
+    const needPrefix = slotSet?.has('tps');
+    const prefix = needPrefix ? copy.stream : '';
+    const textVal = valid
+      ? `${prefix}${numVal >= 100 ? Math.round(numVal) : numVal.toFixed(1)} t/s`
+      : `${prefix}-- t/s`;
+    if (!useColor) return textVal;
+    const color = valid ? cliStatusSpeedSgr(numVal) : SGR_FG_MUTED;
     return `${color}${textVal}${SGR_RESET}`;
   }
 
@@ -1289,6 +1312,7 @@ const CLI_STATUS_SLOT_KEEP_PRIORITY = Object.freeze({
   quota_auto: 80,
   gemini_5h: 78,
   claude_5h: 76,
+  stream_tps: 74,
   ttft: 70,
   session_cost: 60,
   cost: 58,
@@ -1307,6 +1331,9 @@ function cliStatusHasRenderableValue(metricKey, slotCtx) {
   }
   if (metricKey === 'tps') {
     return Number.isFinite(Number(slotCtx.tps)) && Number(slotCtx.tps) > 0;
+  }
+  if (metricKey === 'stream_tps') {
+    return Number.isFinite(Number(slotCtx.streamTps)) && Number(slotCtx.streamTps) > 0;
   }
   if (metricKey === 'avg_tps') {
     return Number.isFinite(Number(slotCtx.avgTps)) && Number(slotCtx.avgTps) > 0;
@@ -1569,6 +1596,7 @@ export function buildCliJsonStatusOutput(
     },
     speed: {
       tps: slotCtx.tps ?? null,
+      streamTps: slotCtx.streamTps ?? null,
       avgTps: slotCtx.avgTps ?? null,
       ttftSec: slotCtx.ttft ?? null,
     },

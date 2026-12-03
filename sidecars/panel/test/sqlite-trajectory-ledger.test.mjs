@@ -1136,7 +1136,7 @@ test('SettingsOtherTab renders live progressive cacheRebuild status, supports lo
 
   const [{ setI18nLanguage }, { stopAsyncTelemetryLoop }, { SettingsOtherTab }] = await Promise.all([
     import('../src/i18n/index.js'),
-    import('../src/store/telemetryStore.js'),
+    import('../src/store/telemetryActions.js'),
     import('../src/views/settings/SettingsOtherTab.js'),
   ]);
   setI18nLanguage('zh-CN');
@@ -1594,8 +1594,8 @@ test('Progressive sync & rebuild hardening: silent modified-session drain, mid-r
     globalThis.fetch = origFetch;
   });
 
-  const { fetchTelemetry, selectConversation, telemetryStore, stopAsyncTelemetryLoop } =
-    await import('../src/store/telemetryStore.js');
+  const { fetchTelemetry, selectConversation, stopAsyncTelemetryLoop } = await import('../src/store/telemetryActions.js');
+  const { telemetryStore } = await import('../src/store/telemetryState.js');
   await fetchTelemetry({ force: false });
   await selectConversation(swarmParentCid);
   await selectConversation(cids[0]);

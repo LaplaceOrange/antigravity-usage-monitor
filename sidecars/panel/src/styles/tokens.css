@@ -66,6 +66,7 @@
   --text-secondary: var(--muted-foreground, var(--vscode-descriptionForeground, hsl(215 12% 44%)));
   --text-muted: color-mix(in srgb, var(--text-secondary) 74%, var(--surface-panel) 26%);
   --text-inverse: var(--user-accent-contrast, var(--surface-panel));
+  --text-swatch-mark: hsl(0 0% 100%);
 
   /* Semantic Telemetry Accents */
   --accent-primary: var(
@@ -130,6 +131,19 @@
   --space-3: 8px;
   --space-4: 10px;
   --space-5: 12px;
+  --panel-bg: var(--surface-panel);
+  --panel-border: 1px solid var(--border-hairline);
+  --panel-shadow: none;
+  --popover-bg: var(--surface-panel);
+  --popover-border: 1px solid var(--border-hairline);
+  --popover-strong-border: 1px solid var(--border-strong);
+  --focus-ring: 0 0 0 1.5px color-mix(in srgb, var(--accent-primary) 55%, transparent);
+
+  --space-form-gap: 5px;
+  --control-icon-size: 24px;
+  --control-button-height: 28px;
+  --control-small-button-height: 20px;
+  --control-select-height: 24px;
 }
 
 :root[data-color-scheme="dark"],

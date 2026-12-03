@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isEquivalentTelemetry } from '../src/store/telemetryStore.js';
+import { isEquivalentTelemetry } from '../src/store/telemetryReconcile.js';
 import { backendHarness } from './backend-harness.mjs';
 
 const FLASH = 'MODEL_PLACEHOLDER_M318';

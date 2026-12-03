@@ -17,6 +17,7 @@ import {
   openSync,
   readdirSync,
   readSync,
+  realpathSync,
   statSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
@@ -27,6 +28,10 @@ import {
   lsRuntimeEndpoint,
   saveJson,
 } from './config.mjs';
+import {
+  getAntigravityDesktopLogFiles,
+  resolveAntigravityGeminiDir,
+} from './host-paths.mjs';
 
 export const SM_STATE_SCHEMA_VERSION = 1;
 export const SM_REVIEW_EVENTS_SCHEMA = 1;
@@ -167,6 +172,7 @@ export function discoverSafetyMonitorLogSources({
   existsSyncFn = existsSync,
   readdirSyncFn = readdirSync,
   statSyncFn = statSync,
+  realpathSyncFn = realpathSync,
 } = {}) {
   const candidates = [];
   const seen = new Set();
@@ -180,24 +186,25 @@ export function discoverSafetyMonitorLogSources({
     } catch {
       return;
     }
+    let canonicalKey = key;
+    try {
+      const resolved = realpathSyncFn(clean);
+      const normalizedResolved = smNormalizePathKey(resolved, platform);
+      if (normalizedResolved) canonicalKey = normalizedResolved;
+    } catch {
+      // 虚拟测试路径或无权限解析符号链接时回退原始路径键
+    }
+    if (seen.has(canonicalKey)) return;
     seen.add(key);
+    seen.add(canonicalKey);
     candidates.push({ path: clean, key, kind });
   };
 
-  if (platform === 'win32') {
-    const appData = String(env?.APPDATA || '').trim() || join(homeDir, 'AppData', 'Roaming');
-    pushSource(join(appData, 'Antigravity', 'logs', 'language_server.log'), 'desktop');
-  } else if (platform === 'darwin') {
-    pushSource(
-      join(homeDir, 'Library', 'Application Support', 'Antigravity', 'logs', 'language_server.log'),
-      'desktop'
-    );
-  } else {
-    const xdgConfig = String(env?.XDG_CONFIG_HOME || '').trim() || join(homeDir, '.config');
-    pushSource(join(xdgConfig, 'Antigravity', 'logs', 'language_server.log'), 'desktop');
+  for (const desktopLogPath of getAntigravityDesktopLogFiles({ env, platform, homeDir })) {
+    pushSource(desktopLogPath, 'desktop');
   }
 
-  const geminiBase = String(env?.ANTIGRAVITY_GEMINI_DIR || '').trim() || join(homeDir, '.gemini');
+  const geminiBase = resolveAntigravityGeminiDir({ env, homeDir });
   const cliBaseDir = join(geminiBase, 'antigravity-cli');
   const cliLogDir = join(cliBaseDir, 'log');
   let foundRotatedCliLogs = false;

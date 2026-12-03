@@ -21,6 +21,7 @@ import {
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { writeTextFileAtomicSync } from './fs-atomic.mjs';
+import { getAntigravityDevToolsPortPaths } from './host-paths.mjs';
 import {
   BRIDGE_API_PATHS,
   BRIDGE_ROUTE_PING_PATH,
@@ -356,51 +357,11 @@ export function resolveDevToolsPortCandidates(
       out.push(clean);
     }
   };
-  const portableRoot = String(env?.VSCODE_PORTABLE || '').trim();
-
-  if (platform === 'win32') {
-    const appData = env?.APPDATA || join(homeDir, 'AppData', 'Roaming');
-    const localAppData = env?.LOCALAPPDATA || join(homeDir, 'AppData', 'Local');
-    pushUnique(join(appData, 'Antigravity', 'DevToolsActivePort'));
-    pushUnique(join(localAppData, 'Antigravity', 'DevToolsActivePort'));
-    pushUnique(join(appData, 'Antigravity IDE', 'DevToolsActivePort'));
-    pushUnique(join(localAppData, 'Antigravity IDE', 'DevToolsActivePort'));
-    if (portableRoot) {
-      pushUnique(join(portableRoot, 'user-data', 'DevToolsActivePort'));
-    }
+  for (const candidate of getAntigravityDevToolsPortPaths({ env, platform, homeDir })) {
+    pushUnique(candidate);
+  }
+  if (platform === 'win32' || platform === 'darwin') {
     return out;
-  }
-  if (platform === 'darwin') {
-    pushUnique(join(homeDir, 'Library', 'Application Support', 'Antigravity', 'DevToolsActivePort'));
-    pushUnique(
-      join(homeDir, 'Library', 'Application Support', 'Antigravity IDE', 'DevToolsActivePort')
-    );
-    pushUnique(join(homeDir, 'Library', 'Application Support', 'antigravity', 'DevToolsActivePort'));
-    pushUnique(
-      join(homeDir, 'Library', 'Application Support', 'antigravity-ide', 'DevToolsActivePort')
-    );
-    pushUnique(join(homeDir, '.config', 'Antigravity', 'DevToolsActivePort'));
-    pushUnique(join(homeDir, '.config', 'Antigravity IDE', 'DevToolsActivePort'));
-    if (portableRoot) {
-      pushUnique(join(portableRoot, 'user-data', 'DevToolsActivePort'));
-    }
-    return out;
-  }
-
-  const defaultConfigHome = join(homeDir, '.config');
-  const configHome = env?.XDG_CONFIG_HOME || defaultConfigHome;
-  pushUnique(join(configHome, 'Antigravity', 'DevToolsActivePort'));
-  pushUnique(join(configHome, 'Antigravity IDE', 'DevToolsActivePort'));
-  pushUnique(join(configHome, 'antigravity', 'DevToolsActivePort'));
-  pushUnique(join(configHome, 'antigravity-ide', 'DevToolsActivePort'));
-  if (configHome !== defaultConfigHome) {
-    pushUnique(join(defaultConfigHome, 'Antigravity', 'DevToolsActivePort'));
-    pushUnique(join(defaultConfigHome, 'Antigravity IDE', 'DevToolsActivePort'));
-    pushUnique(join(defaultConfigHome, 'antigravity', 'DevToolsActivePort'));
-    pushUnique(join(defaultConfigHome, 'antigravity-ide', 'DevToolsActivePort'));
-  }
-  if (portableRoot) {
-    pushUnique(join(portableRoot, 'user-data', 'DevToolsActivePort'));
   }
 
   const readdirFn = fsOps?.readdirFn || readdirSync;

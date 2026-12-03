@@ -17,6 +17,7 @@ import {
   parseIsoMs,
   parseSwarmWorkerRole,
   speedMetric,
+  streamSpeedMetric,
   summarizeSpeed,
   summarizeTtft,
 } from '../trajectory-metrics.mjs';
@@ -98,6 +99,11 @@ export function clearTelemetryBuilderMemo(endpointId = null) {
       }
     }
     const prefix = `${epKey}::`;
+    for (const key of Array.from(inFlightRequests.keys())) {
+      if (key.startsWith(prefix)) {
+        inFlightRequests.delete(key);
+      }
+    }
     for (const key of Array.from(conversationAssemblyCache.keys())) {
       if (key.startsWith(prefix)) {
         conversationAssemblyCache.delete(key);
@@ -106,6 +112,7 @@ export function clearTelemetryBuilderMemo(endpointId = null) {
     clearUsageAggregatorMemo(epKey);
     return;
   }
+  inFlightRequests.clear();
   inFlightTelemetrySources.clear();
   conversationAssemblyCache.clear();
   lastCompletedTelemetrySnapshotsByEndpoint.clear();
@@ -241,6 +248,7 @@ function enrichActiveConversationSteps(
     const mInfo = resolveStepModel(st);
     const costUsd = computeStepCost(st, mInfo.pricing);
     const metric = speedMetric(st);
+    const streamMetric = streamSpeedMetric(st);
 
     sessionCostUsd += costUsd ?? 0;
     if (costUsd === null) sessionUnpricedCalls++;
@@ -250,6 +258,7 @@ function enrichActiveConversationSteps(
     sessionOutputTokens += outputTokens;
 
     const tokPerSec = metric.value;
+    const streamTokPerSec = streamMetric.value;
     const totalPrompt = st.inputTokens + st.cacheReadTokens;
     const cacheHitPct = totalPrompt > 0 ? (st.cacheReadTokens / totalPrompt) * 100 : 0;
 
@@ -298,7 +307,10 @@ function enrichActiveConversationSteps(
       modelShort: st.isCompactionStep ? `${mInfo.shortName}·压缩` : mInfo.shortName,
       family: mInfo.family,
       tokPerSec: roundMetric(tokPerSec),
+      streamTokPerSec: roundMetric(streamTokPerSec),
       selectedSpeedReason: metric.reason,
+      streamSpeedReason: streamMetric.reason,
+      ...(streamMetric.bufferedHint ? { streamBufferedHint: true } : {}),
       ttftSec: st.nativeTtftSec,
       cacheHitPct: +cacheHitPct.toFixed(1),
       costUsd: costUsd === null ? null : +costUsd.toFixed(4),
@@ -924,6 +936,12 @@ export function buildAgentUnitTelemetry({
       liveActivity: resolvedLiveActivity,
       stepCount: taggedSteps.length,
       latestTokPerSec: enrichedRes.latestEnriched?.tokPerSec ?? null,
+      latestStreamTokPerSec: enrichedRes.latestEnriched?.streamTokPerSec ?? null,
+      latestStreamSec: enrichedRes.latestEnriched?.nativeStreamSec ?? null,
+      latestStreamSpeedReason: enrichedRes.latestEnriched?.streamSpeedReason ?? null,
+      latestStreamBufferedHint: Boolean(enrichedRes.latestEnriched?.streamBufferedHint),
+      latestOutputTokens: enrichedRes.latestEnriched?.outputTokens ?? null,
+      latestThinkingTokens: enrichedRes.latestEnriched?.thinkingTokens ?? null,
       latestTtftSec: enrichedRes.latestEnriched?.ttftSec ?? null,
       lastKnownTtftSec: enrichedRes.lastKnownTtftSec ?? null,
       latestSpeedReason: enrichedRes.latestEnriched?.selectedSpeedReason ?? null,
@@ -1703,6 +1721,12 @@ function buildActiveConversationAssembly({
       liveActivity: aggregatedLiveActivity,
       stepCount: allCombinedEnrichedSteps.length,
       latestTokPerSec: latestMetricAgent.latestTokPerSec,
+      latestStreamTokPerSec: latestMetricAgent.latestStreamTokPerSec ?? null,
+      latestStreamSec: latestMetricAgent.latestStreamSec ?? null,
+      latestStreamSpeedReason: latestMetricAgent.latestStreamSpeedReason ?? null,
+      latestStreamBufferedHint: Boolean(latestMetricAgent.latestStreamBufferedHint),
+      latestOutputTokens: latestMetricAgent.latestOutputTokens ?? null,
+      latestThinkingTokens: latestMetricAgent.latestThinkingTokens ?? null,
       latestTtftSec: latestMetricAgent.latestTtftSec,
       lastKnownTtftSec: combinedLastKnownTtftSec,
       latestSpeedReason: latestMetricAgent.latestSpeedReason,
@@ -1753,6 +1777,12 @@ function buildActiveConversationAssembly({
       ? allCombinedEnrichedSteps.length
       : enrichedActiveSteps.length,
     latestTokPerSec: latestEnriched?.tokPerSec ?? null,
+    latestStreamTokPerSec: latestEnriched?.streamTokPerSec ?? null,
+    latestStreamSec: latestEnriched?.nativeStreamSec ?? null,
+    latestStreamSpeedReason: latestEnriched?.streamSpeedReason ?? null,
+    latestStreamBufferedHint: Boolean(latestEnriched?.streamBufferedHint),
+    latestOutputTokens: latestEnriched?.outputTokens ?? null,
+    latestThinkingTokens: latestEnriched?.thinkingTokens ?? null,
     latestTtftSec: latestEnriched?.ttftSec ?? null,
     lastKnownTtftSec:
       mainAgentTelemetry.lastKnownTtftSec ?? findLastValidStepTtft(enrichedActiveSteps),
@@ -3381,6 +3411,7 @@ export function buildCliStatusSnapshot(finalPayload, updatedAtMs = Date.now()) {
       stepCount: Number(capSource.stepCount ?? ac.stepCount ?? 0),
       usedPct: usedPctVal,
       latestTokPerSec: capSource.latestTokPerSec ?? ac.latestTokPerSec ?? null,
+      latestStreamTokPerSec: capSource.latestStreamTokPerSec ?? ac.latestStreamTokPerSec ?? null,
       avgTokPerSec: capSource.avgTokPerSec ?? ac.avgTokPerSec ?? null,
       latestTtftSec: capSource.latestTtftSec ?? ac.latestTtftSec ?? null,
       lastKnownTtftSec: capSource.lastKnownTtftSec ?? ac.lastKnownTtftSec ?? null,
@@ -3433,7 +3464,7 @@ export function buildTelemetryPayload(
       const p = buildTelemetryPayloadInternal(requestedConvId, false, coldFilterOpts)
         .then(() => tryBuildConsumptionPresetsPayload(filterOpts))
         .finally(() => {
-          inFlightRequests.delete(key);
+          if (inFlightRequests.get(key) === p) inFlightRequests.delete(key);
         });
       inFlightRequests.set(key, p);
       return p;
@@ -3452,7 +3483,7 @@ export function buildTelemetryPayload(
   }
   const p = buildTelemetryPayloadInternal(requestedConvId, forceQuotaRefresh, filterOpts).finally(
     () => {
-      inFlightRequests.delete(key);
+      if (inFlightRequests.get(key) === p) inFlightRequests.delete(key);
     }
   );
   inFlightRequests.set(key, p);

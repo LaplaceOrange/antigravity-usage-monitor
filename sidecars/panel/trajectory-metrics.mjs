@@ -1947,6 +1947,85 @@ export function speedMetric(step) {
 }
 
 /**
+ * 提取单个步骤的首字后流式输出速度（`outputTokens / nativeStreamSec`）。
+ * 仅作可选单步辅助指标展示，不影响全请求 TPS 与会话加权均速；
+ * 复用 `MIN_SPEED_DURATION_SECONDS` (0.5s) 物理时长下限过滤缓冲整包返回的畸高样本。
+ *
+ * @param {object} step 标准化步骤对象
+ * @returns {{ value: number | null, tokens: number, thinkingTokens: number, seconds: number, bufferedHint: boolean, reason: string | null }}
+ */
+export function streamSpeedMetric(step) {
+  const missing = (reason) => ({
+    value: null,
+    tokens: 0,
+    thinkingTokens: 0,
+    seconds: 0,
+    bufferedHint: false,
+    reason,
+  });
+
+  if (!step || step.measurementVersion !== MEASUREMENT_VERSION) {
+    return missing('legacy_cache');
+  }
+  if (step.isImageGenStep) {
+    return missing('stream_timing_unavailable');
+  }
+  const hardReason = step.speedReason;
+  if (
+    hardReason === 'canceled' ||
+    hardReason === 'error' ||
+    hardReason === 'interrupted' ||
+    hardReason === 'invalid_output_tokens' ||
+    hardReason === 'inconsistent_timing'
+  ) {
+    return missing(hardReason);
+  }
+  if (!step.isComplete || !Number.isFinite(step.totalDurationSec) || !(step.totalDurationSec > 0)) {
+    const reason = hardReason || 'incomplete_or_invalid_timing';
+    return missing(
+      step.isCompactionStep && reason === 'incomplete_or_invalid_timing'
+        ? 'compaction_timing_unavailable'
+        : reason
+    );
+  }
+  if (!validCount(step.outputTokens)) {
+    return missing('invalid_output_tokens');
+  }
+  const streamSec = step.nativeStreamSec;
+  if (streamSec === null || streamSec === undefined || !Number.isFinite(streamSec) || streamSec < 0) {
+    return missing('stream_timing_unavailable');
+  }
+  if (streamSec < MIN_SPEED_DURATION_SECONDS) {
+    return missing('short_stream_timing');
+  }
+  if (
+    streamSec > step.totalDurationSec + 0.01 ||
+    (step.nativeTtftSec !== null &&
+      Number.isFinite(step.nativeTtftSec) &&
+      step.nativeTtftSec > step.totalDurationSec + 0.01)
+  ) {
+    return missing('inconsistent_timing');
+  }
+
+  const thinkingTokens = validCount(step.thinkingTokens) ? Number(step.thinkingTokens) : 0;
+  const bufferedHint = Boolean(
+    step.hasToolCalls &&
+      thinkingTokens > 0 &&
+      Number.isFinite(step.thinkingDurationSec) &&
+      step.thinkingDurationSec > streamSec + 0.5
+  );
+
+  return {
+    value: step.outputTokens / streamSec,
+    tokens: step.outputTokens,
+    thinkingTokens,
+    seconds: streamSec,
+    bufferedHint,
+    reason: null,
+  };
+}
+
+/**
  * 创建用于聚合多步骤吞吐率的累加器初始状态。
  *
  * @returns {{ tokens: number, seconds: number, sampleCount: number, excludedCount: number, excludedReasons: Record<string, number> }}

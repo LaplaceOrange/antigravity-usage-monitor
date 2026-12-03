@@ -27,6 +27,7 @@ import {
   extractLiveActivity,
   extractModelSteps,
   speedMetric,
+  streamSpeedMetric,
   summarizeSpeed,
   summarizeTtft,
 } from './trajectory-metrics.mjs';
@@ -459,6 +460,7 @@ export function resolveCliLocalSessionMetrics({
       ),
       otherLocalWaiting,
       tps: m.tps,
+      streamTps: m.streamTps ?? null,
       avgTps: m.avgTps,
       ttft: m.ttft,
       stepCost: m.stepCost,
@@ -580,6 +582,7 @@ export function resolveCliLocalSessionMetrics({
   let latestLimitTokens = 0;
   let hasReportedLimit = false;
   let latestTps = null;
+  let latestStreamTps = null;
   let latestTtft = null;
   let sessionAnomalyCount = 0;
   let latestAnomaly = null;
@@ -639,6 +642,9 @@ export function resolveCliLocalSessionMetrics({
       if (sm.value !== null && Number.isFinite(sm.value)) {
         latestTps = +sm.value.toFixed(1);
       }
+      const ssm = streamSpeedMetric(step);
+      latestStreamTps =
+        ssm.value !== null && Number.isFinite(ssm.value) ? +ssm.value.toFixed(1) : null;
       if (step.ttftSec !== null && Number.isFinite(step.ttftSec) && step.ttftSec >= 0) {
         latestTtft = step.ttftSec;
       }
@@ -671,6 +677,7 @@ export function resolveCliLocalSessionMetrics({
     targetIsWaiting,
     waitingApproval,
     tps: latestTps,
+    streamTps: latestStreamTps,
     avgTps: speedSum?.avgTokPerSec != null ? +speedSum.avgTokPerSec.toFixed(1) : null,
     ttft: latestTtft ?? ttftSum?.avgSec ?? null,
     stepCost: latestStepCostUsd,
@@ -704,6 +711,7 @@ export function resolveCliLocalSessionMetrics({
     targetWaitingApprovalFresh,
     otherLocalWaiting,
     tps: computedMetrics.tps,
+    streamTps: computedMetrics.streamTps,
     avgTps: computedMetrics.avgTps,
     ttft: computedMetrics.ttft,
     stepCost: computedMetrics.stepCost,
@@ -1031,6 +1039,7 @@ export function buildMergedCliCapsuleContext({
     runningSubCount,
     usedPct,
     tps: localMetrics?.tps ?? snapActive?.latestTokPerSec ?? null,
+    streamTps: localMetrics?.streamTps ?? snapActive?.latestStreamTokPerSec ?? null,
     avgTps: localMetrics?.avgTps ?? snapActive?.avgTokPerSec ?? null,
     ttft: localMetrics?.ttft ?? snapActive?.latestTtftSec ?? null,
     stepCost: localMetrics?.stepCost ?? snapActive?.latestStepCostUsd ?? null,

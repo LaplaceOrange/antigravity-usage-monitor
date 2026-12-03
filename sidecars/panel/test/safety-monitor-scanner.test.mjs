@@ -73,6 +73,81 @@ test('discoverSafetyMonitorLogSources resolves custom APPDATA/XDG paths and dedu
   }
 });
 
+test('discoverSafetyMonitorLogSources resolves macOS ~/Library/Logs/Antigravity first, supports legacy fallback, and deduplicates symlinks (#94)', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'ag-sm-darwin-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const macHome = join(root, 'mac-home');
+  const primaryLog = join(macHome, 'Library', 'Logs', 'Antigravity', 'language_server.log');
+  const legacyLog = join(
+    macHome,
+    'Library',
+    'Application Support',
+    'Antigravity',
+    'logs',
+    'language_server.log'
+  );
+  const isolatedEnv = { ANTIGRAVITY_GEMINI_DIR: join(root, 'empty-gemini') };
+
+  // 1. Standard macOS Electron layout: ~/Library/Logs/Antigravity/language_server.log
+  mkdirSync(join(macHome, 'Library', 'Logs', 'Antigravity'), { recursive: true });
+  writeFileSync(primaryLog, '', 'utf8');
+  const primaryOnly = discoverSafetyMonitorLogSources({
+    env: isolatedEnv,
+    platform: 'darwin',
+    homeDir: macHome,
+  });
+  assert.equal(primaryOnly.length, 1);
+  assert.equal(primaryOnly[0].kind, 'desktop');
+  assert.equal(primaryOnly[0].path, primaryLog);
+
+  // 2. When both primary and legacy paths resolve to the same canonical target (symlink workaround),
+  //    deduplicate and keep only the preferred ~/Library/Logs/Antigravity/language_server.log entry.
+  const dedupedForward = discoverSafetyMonitorLogSources({
+    env: isolatedEnv,
+    platform: 'darwin',
+    homeDir: macHome,
+    existsSyncFn: (p) => p === primaryLog || p === legacyLog,
+    realpathSyncFn: (p) => (p === legacyLog ? primaryLog : p),
+  });
+  assert.equal(dedupedForward.length, 1);
+  assert.equal(dedupedForward[0].path, primaryLog);
+
+  // Reverse symlink direction also deduplicates cleanly
+  const dedupedReverse = discoverSafetyMonitorLogSources({
+    env: isolatedEnv,
+    platform: 'darwin',
+    homeDir: macHome,
+    existsSyncFn: (p) => p === primaryLog || p === legacyLog,
+    realpathSyncFn: (p) => (p === primaryLog ? legacyLog : p),
+  });
+  assert.equal(dedupedReverse.length, 1);
+  assert.equal(dedupedReverse[0].path, primaryLog);
+
+  // 3. Legacy Application Support fallback when ~/Library/Logs/Antigravity/language_server.log is absent
+  const legacyHome = join(root, 'mac-legacy-home');
+  const fallbackLog = join(
+    legacyHome,
+    'Library',
+    'Application Support',
+    'Antigravity',
+    'logs',
+    'language_server.log'
+  );
+  mkdirSync(join(legacyHome, 'Library', 'Application Support', 'Antigravity', 'logs'), {
+    recursive: true,
+  });
+  writeFileSync(fallbackLog, '', 'utf8');
+  const fallbackOnly = discoverSafetyMonitorLogSources({
+    env: isolatedEnv,
+    platform: 'darwin',
+    homeDir: legacyHome,
+  });
+  assert.equal(fallbackOnly.length, 1);
+  assert.equal(fallbackOnly[0].kind, 'desktop');
+  assert.equal(fallbackOnly[0].path, fallbackLog);
+});
+
 test('smIsStrictRateLimit429Line rejects timestamps/ports/UUIDs/csrf/runner reasons and detects real 429', () => {
   assert.equal(smIsStrictRateLimit429Line('http_helpers.go', 'URL: https://example.com:2429/v1'), false);
   assert.equal(smIsStrictRateLimit429Line('cascade_manager.go', 'Trace: 0x00429abc elapsed 1.429s'), false);

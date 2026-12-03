@@ -92,6 +92,7 @@ export const FONT_SCALE_KEYS = Object.freeze(['sm', 'md', 'lg', 'xl']);
 export const TOPBAR_SLOT_KEYS = Object.freeze([
   'context',
   'tps',
+  'stream_tps',
   'ttft',
   'avg_tps',
   'cost',
@@ -163,6 +164,7 @@ export const MAX_OVERVIEW_METRICS = 8;
 
 export const OVERVIEW_METRIC_KEYS = Object.freeze([
   'tps',
+  'stream_tps',
   'ttft',
   'avg_tps',
   'step_cost',
@@ -186,6 +188,7 @@ export const STEP_TABLE_COLUMN_KEYS = Object.freeze([
   'time',
   'model',
   'tps',
+  'stream_tps',
   'ttft',
   'duration',
   'tokens_combo',
@@ -1266,6 +1269,20 @@ export const DEFAULT_QUOTA_DISPLAY_MODE = 'used';
 export function normalizeQuotaDisplayMode(raw) {
   const val = String(raw || '').trim().toLowerCase();
   return val === 'remaining' ? 'remaining' : 'used';
+}
+
+export const QUOTA_RESET_TIME_FORMATS = Object.freeze(['relative', 'exact']);
+export const DEFAULT_QUOTA_RESET_TIME_FORMAT = 'relative';
+
+/**
+ * 归一化配额重置时间显示格式（默认 `'relative'` 显示相对倒计时，可选 `'exact'` 显示本地具体时刻）。
+ *
+ * @param {unknown} raw
+ * @returns {'relative'|'exact'}
+ */
+export function normalizeQuotaResetTimeFormat(raw) {
+  const val = String(raw || '').trim().toLowerCase();
+  return val === 'exact' ? 'exact' : 'relative';
 }
 
 export const ACCOUNT_QUOTA_REFRESH_MINUTES = Object.freeze([10, 30, 60, 180, 360, 720, 1440, 0]);

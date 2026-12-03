@@ -6,19 +6,9 @@
  */
 
 import { h, patchAttr, patchText } from '../core/domPatch.js';
-import {
-  formatCachePct,
-  formatMetric,
-  formatSpeedMetric,
-  formatTokens,
-  formatUsd,
-  getCacheToneClass,
-  getSpeedToneClass,
-  getStepCostToneClass,
-  getTtftToneClass,
-  resolveModelDisplayInfo,
-  speedReasonText,
-} from '../core/formatters.js';
+import { formatCachePct, formatMetric, formatSpeedMetric, formatTokens, formatUsd, getCacheToneClass, getSpeedToneClass, getStepCostToneClass, getTtftToneClass } from '../core/formatters.js';
+import { resolveModelDisplayInfo } from '../domain/modelPresentation.js';
+import { formatStreamSpeedHoverTip, speedReasonText } from '../domain/stepDiagnostics.js';
 import { t } from '../i18n/index.js';
 import {
   DEFAULT_STEP_TABLE_COLUMNS,
@@ -199,8 +189,7 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     sortValue: (st) => finiteSortNum(st?.tokPerSec, { allowZero: false }),
     createCell: () => {
       const speedMain = h('strong', {
-        className: 'cell-value tone-muted',
-        style: 'font-size: var(--fs-base-sm);',
+        className: 'cell-value step-cell-metric tone-muted',
       });
       const td = h('td', {}, [speedMain]);
       return { td, refs: { td, speedMain } };
@@ -215,10 +204,52 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
           : hasValidSpeed
             ? ''
             : 'tone-muted';
-      patchAttr(refs.speedMain, 'class', toneCls ? `cell-value ${toneCls}` : 'cell-value');
+      patchAttr(refs.speedMain, 'class', toneCls ? `cell-value step-cell-metric ${toneCls}` : 'cell-value step-cell-metric');
       const hasCustomRowTip = Boolean(Number(st.anomaly?.count) > 0 || isCompactionStepItem(st));
       const reasonTip = !hasValidSpeed && !hasCustomRowTip ? speedReasonText(st.selectedSpeedReason) : '';
       patchAttr(refs.td, 'title', reasonTip || null);
+    },
+  },
+
+  stream_tps: {
+    key: 'stream_tps',
+    thLabel: () => t('stepCol.stream_tps.th'),
+    optLabel: () => t('stepCol.stream_tps.opt'),
+    sigPart: (st, ctx) =>
+      `${st.streamTokPerSec}:${st.streamSpeedReason || ''}:${st.nativeStreamSec ?? ''}:${st.outputTokens ?? ''}:${st.thinkingTokens ?? ''}:${st.streamBufferedHint ? 1 : 0}:${ctx?.showStepSpeedColor === true ? 1 : 0}`,
+    sortValue: (st) => finiteSortNum(st?.streamTokPerSec, { allowZero: false }),
+    createCell: () => {
+      const speedMain = h('strong', {
+        className: 'cell-value step-cell-metric tone-muted',
+      });
+      const td = h('td', {}, [speedMain]);
+      return { td, refs: { td, speedMain } };
+    },
+    updateCell: (refs, st, ctx) => {
+      patchText(refs.speedMain, formatSpeedMetric(st.streamTokPerSec, ' tok/s'));
+      const hasValidSpeed =
+        st.streamTokPerSec != null &&
+        Number.isFinite(Number(st.streamTokPerSec)) &&
+        Number(st.streamTokPerSec) > 0;
+      const toneCls =
+        ctx?.showStepSpeedColor === true
+          ? getSpeedToneClass(st.streamTokPerSec)
+          : hasValidSpeed
+            ? ''
+            : 'tone-muted';
+      patchAttr(
+        refs.speedMain,
+        'class',
+        toneCls ? `cell-value step-cell-metric ${toneCls}` : 'cell-value step-cell-metric'
+      );
+      const tip = formatStreamSpeedHoverTip({
+        outputTokens: st.outputTokens,
+        thinkingTokens: st.thinkingTokens,
+        streamSec: st.nativeStreamSec,
+        bufferedHint: Boolean(st.streamBufferedHint),
+        reason: hasValidSpeed ? null : st.streamSpeedReason,
+      });
+      patchAttr(refs.td, 'title', tip || null);
     },
   },
 
@@ -422,8 +453,7 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     },
     createCell: () => {
       const valEl = h('span', {
-        className: 'cell-value tone-muted',
-        style: 'font-size: var(--fs-base-sm);',
+        className: 'cell-value step-cell-metric tone-muted',
       });
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
@@ -434,7 +464,7 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
       patchAttr(
         refs.valEl,
         'class',
-        `cell-value ${getCacheToneClass(st.cacheHitPct ?? 0, promptTokens)}`
+        `cell-value step-cell-metric ${getCacheToneClass(st.cacheHitPct ?? 0, promptTokens)}`
       );
     },
   },
@@ -446,7 +476,7 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
     sigPart: (st) => `${st.costUsd}`,
     sortValue: (st) => finiteSortNum(st?.costUsd),
     createCell: () => {
-      const valEl = h('span', { style: 'font-weight: 600;' });
+      const valEl = h('span', { className: 'step-cost-value' });
       const td = h('td', {}, [valEl]);
       return { td, refs: { td, valEl } };
     },
@@ -454,7 +484,7 @@ export const STEP_COLUMN_REGISTRY = Object.freeze({
       const costVal = st.costUsd;
       patchText(refs.valEl, formatUsd(costVal, { precise: true }));
       const tone = getStepCostToneClass(costVal);
-      patchAttr(refs.valEl, 'class', tone || null);
+      patchAttr(refs.valEl, 'class', `step-cost-value${tone ? ` ${tone}` : ''}`);
     },
   },
 });

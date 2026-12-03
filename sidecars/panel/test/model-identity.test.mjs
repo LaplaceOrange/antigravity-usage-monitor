@@ -1,19 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isEquivalentTelemetry } from '../src/store/telemetryStore.js';
+import { isEquivalentTelemetry } from '../src/store/telemetryReconcile.js';
 import {
   estimateImageGenStepUsage,
   extractModelSteps,
   normalizeCachedStep,
   MODEL_IDENTITY_VERSION,
 } from '../trajectory-metrics.mjs';
-import {
-  formatLiveActivityLabel,
-  formatUsd,
-  mergeModelsByDisplayName,
-  resolveModelDisplayInfo,
-} from '../src/core/formatters.js';
-import { buildStepsMarkdownReport } from '../src/core/reportExporter.js';
+import { formatLiveActivityLabel } from '../src/domain/agentPresentation.js';
+import { formatUsd } from '../src/core/formatters.js';
+import { mergeModelsByDisplayName, resolveModelDisplayInfo } from '../src/domain/modelPresentation.js';
+import { buildStepsMarkdownReport } from '../src/reports/stepsReport.js';
 import { i18nStore, setI18nLanguage } from '../src/i18n/index.js';
 import { backendHarness } from './backend-harness.mjs';
 

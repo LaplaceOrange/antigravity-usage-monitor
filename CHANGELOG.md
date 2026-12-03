@@ -2,6 +2,22 @@
 
 All notable changes to **Antigravity Usage & Speed Monitor** are documented in this file.
 
+## [1.5.9] - 2026-12
+
+### Added
+- **Exact Local Quota Reset Time Toggle (#95)**: Added the `quotaResetTimeFormat` (`relative` / `exact`, default `relative`) segmented toggle under **Control Center → Structure → Live Overview Layout** with portable backup support, rendering same-day (`Resets at 14:40` / `14:40 重置`) and multi-day (`Resets Dec 3 15:10` / `12/03 15:10 重置`) local timestamps across Live Overview, Hover Quick-View, and Account cards across all 9 locales, with the complementary format always visible on hover.
+- **Opt-In Streaming Output Speed Metric (`stream_tps`, #98)**: Added `streamSpeedMetric()` (`outputTokens / nativeStreamSec`, gated by the existing `0.5s` physical duration floor and timing consistency checks with zero impact on full-request TPS or session mean) as a default-off selectable metric across Live Overview / Hover metric cards (with sparklines and output/thinking/duration verification tooltips), Topbar / Composer capsule, CLI statusLine (`--json` + rendered slots), and Step Table columns across all 9 locales.
+
+### Changed & Optimized
+- **Frontend Modular Architecture & Lifecycle Governance**: Decomposed monolithic panel modules (`telemetryStore.js`, `WindowOverlayShell.js`, `SettingsStructureTab.js`, `SettingsAccountTab.js`, `StepTableWidget.js`, `MetricMatrixWidget.js`, `ConsumptionView.js`, `StepsDetailView.js`) into focused `api/`, `store/`, `domain/`, `features/`, `reports/`, `components/ui/`, and `styles/ui/` layers with unified `createDisposableScope` cleanup, per-key optimistic settings transactions (`settingsTransactions.js`), endpoint-scoped async request contexts, and static frontend/bundle integrity gates (`check-frontend.mjs`, `FRONTEND.md`).
+- **Host UI Translator & Quota RPC Efficiency**: Switched `host-i18n/runtime-translator.mjs` DOM walking to an iterative stack with self-mutation short-circuiting and clean rescan resets, deduplicated concurrent `RetrieveUserQuotaSummary` RPCs in `ls-rpc.mjs`, and unified phased pricing for `savedCost` alongside shared preset-bundle timestamps in `usage-aggregator.mjs`.
+
+### Fixed
+- **Windows Account Vault, Launcher Registry & Crypto Hardening**: Explicitly loaded `Microsoft.PowerShell.Security` before best-effort vault ACL tightening in `account-credentials.ps1` (fixing credential operations when host subprocesses strip `PSModulePath`), preserved `REG_EXPAND_SZ` registry value types in `windows-shortcut-provision.ps1`, captured bounded PowerShell stderr diagnostics in `account-switch.mjs`, and added plaintext/key buffer zeroing with strict scrypt/Base64 validation in `account-vault-crypto.mjs`.
+- **Security Boundaries & Update Safety**: Rejected empty remote addresses in `standalone-server.mjs` loopback checks, bounded MCP stdio header/body framing in `mcp-entry.mjs`, matched `/v1internal:fetchAvailableModels` strictly in `cloudcode-proxy.mjs`, and added zero-subprocess ZIP Central Directory validation (blocking path traversal, symlinks, and archive bombs) in `plugin-updater.mjs`.
+- **Overlay Transport, Telemetry Recovery & Settings UX**: Broadened `httpClient.js` CDP fallback for Safari/Firefox network errors and CSP rejections, prevented stale CDP replay after endpoint switches, recovered from step/conversation revision mismatches with full refetches, preserved Settings Account tab while telemetry hydrates, distinguished load errors from empty states across Session Hub / Host i18n / CLI statusline cards, and kept all 9 locales in sync.
+- **macOS Desktop Log Discovery & Centralized Host Paths (#94)**: Centralized cross-platform Desktop AppData, log directory, `app_storage.json`, `DevToolsActivePort`, and account-vault path resolution in `host-paths.mjs`; prioritized macOS `~/Library/Logs/Antigravity` ahead of `~/Library/Application Support/Antigravity/logs` for Safety Monitor (`safety-monitor-scanner.mjs`, with `realpathSync` symlink deduplication) and CloudCode upstream URL probing (`cloudcode-proxy.mjs`), and expanded `macos-latest` native CI smoke tests (`os-native-smoke.test.mjs`).
+
 ## [1.5.8] - 2026-11
 
 ### Added

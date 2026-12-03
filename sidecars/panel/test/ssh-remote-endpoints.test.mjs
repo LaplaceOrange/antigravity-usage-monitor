@@ -1388,13 +1388,8 @@ test('SSH remote endpoints isolate v1.5.2 fast paths (scope=consumption, consump
 });
 
 test('Frontend resetTelemetryForEndpointSwitch clears consumption/conversation caches and discards late in-flight fast-scope responses', async () => {
-  const {
-    telemetryStore,
-    resetTelemetryForEndpointSwitch,
-    prefetchConsumptionPresets,
-    selectConsumptionTimeRange,
-    fetchTelemetry,
-  } = await import('../src/store/telemetryStore.js');
+  const { telemetryStore } = await import('../src/store/telemetryState.js');
+  const { resetTelemetryForEndpointSwitch, prefetchConsumptionPresets, selectConsumptionTimeRange, fetchTelemetry } = await import('../src/store/telemetryActions.js');
 
   const prevWindow = globalThis.window;
   const prevFetch = globalThis.fetch;

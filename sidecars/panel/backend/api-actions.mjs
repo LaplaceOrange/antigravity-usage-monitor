@@ -136,8 +136,9 @@ function sanitizePositiveFiniteMs(val) {
 function projectDisplayStep(st) {
   const {
     stepIndex, createdAtMs, isCompactionStep, isImageGenStep, isReverted, modelKey, modelShort, modelLabel,
-    modelUpstream, responseModel, modelSource, tokPerSec, ttftSec, totalDurationSec,
-    nativeStreamSec, thinkingDurationSec, hasToolCalls, selectedSpeedReason, anomaly, anomalySig,
+    modelUpstream, responseModel, modelSource, tokPerSec, streamTokPerSec, ttftSec, totalDurationSec,
+    nativeStreamSec, thinkingDurationSec, hasToolCalls, selectedSpeedReason, streamSpeedReason,
+    streamBufferedHint, anomaly, anomalySig,
     safetyReview, safetyReviewSig,
     contextTokens, inputTokens, cacheReadTokens,
     outputTokens, thinkingTokens, responseTokens, cacheHitPct, costUsd, inCostUsd,
@@ -152,8 +153,9 @@ function projectDisplayStep(st) {
     stepIndex, createdAtMs, isCompactionStep, isImageGenStep,
     ...(isReverted ? { isReverted: true } : {}),
     modelKey, modelShort, modelLabel,
-    modelUpstream, responseModel, modelSource, tokPerSec, ttftSec, totalDurationSec,
-    nativeStreamSec, thinkingDurationSec, hasToolCalls, selectedSpeedReason,
+    modelUpstream, responseModel, modelSource, tokPerSec, streamTokPerSec, ttftSec, totalDurationSec,
+    nativeStreamSec, thinkingDurationSec, hasToolCalls, selectedSpeedReason, streamSpeedReason,
+    ...(streamBufferedHint ? { streamBufferedHint: true } : {}),
     ...(anomaly ? { anomaly, anomalySig } : {}),
     ...(safetyReview ? { safetyReview, safetyReviewSig } : {}),
     contextTokens, inputTokens, cacheReadTokens,

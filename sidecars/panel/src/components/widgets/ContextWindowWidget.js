@@ -13,17 +13,13 @@ import {
   patchKeyedList,
   patchText,
 } from '../../core/domPatch.js';
-import { formatTokens, resolveModelDisplayInfo } from '../../core/formatters.js';
+import { formatTokens } from '../../core/formatters.js';
+import { resolveModelDisplayInfo } from '../../domain/modelPresentation.js';
 import { createSvgIcon } from '../../icons/SvgIcon.js';
 import { getEffectiveLocale, t } from '../../i18n/index.js';
-import {
-  formatAgentBadgeText,
-  formatAgentLabel,
-  getAgentBadgeClass,
-  resolveScopedConversation,
-} from '../../store/telemetryStore.js';
-import { uiStore } from '../../store/uiStore.js';
-import { ContextSegmentMeter } from '../ui/ContextSegmentMeter.js';
+import { formatAgentBadgeText, formatAgentLabel, getAgentBadgeClass } from '../../domain/agentPresentation.js';
+import { resolveScopedConversation } from '../../domain/telemetrySelectors.js';
+import { ContextSegmentMeter } from './ContextSegmentMeter.js';
 
 const CTX_PILL_BASE_PAD_PX = 14;
 const CTX_CJK_CHAR_PX = 11;
@@ -179,14 +175,18 @@ export const ContextWindowWidget = defineComponent({
   name: 'ContextWindowWidget',
   setup({ props, onCleanup }) {
     const interactiveInspector = props.interactiveInspector !== false;
+    let localCtxAgentId = 'main';
     const getCtxAgentId =
       typeof props.getCtxAgentId === 'function'
         ? props.getCtxAgentId
-        : () => uiStore.getState().ctxInspectorAgentId;
+        : () => localCtxAgentId;
     const setCtxAgentId =
       typeof props.setCtxAgentId === 'function'
         ? props.setCtxAgentId
-        : (nextId) => uiStore.setState({ ctxInspectorAgentId: nextId });
+        : (nextId) => {
+            localCtxAgentId = nextId;
+            if (latestData) update({ data: latestData });
+          };
     const isVisibleFn =
       typeof props.isVisibleFn === 'function' ? props.isVisibleFn : () => true;
 
