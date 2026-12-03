@@ -88,11 +88,13 @@ export function createStepTableInteractions({ getBoundsEl }) {
       return;
     }
     hideTurnTip();
+    const rows = Array.isArray(diag.rows) ? diag.rows : [];
     patchClasses(anomalyTipEl, {
       'is-danger': diag.severity === 'danger',
       'is-compaction': diag.severity === 'compaction',
       'is-timing': diag.severity === 'timing',
       'is-reverted': diag.severity === 'reverted',
+      'is-rich': Boolean(diag.rich || rows.some((r) => r?.expanded)),
     });
     patchText(anomalyTipTitleEl, diag.title);
     patchAttr(anomalyTipSubEl, 'hidden', !diag.sub);
@@ -101,7 +103,6 @@ export function createStepTableInteractions({ getBoundsEl }) {
     while (anomalyTipListEl.firstChild) {
       anomalyTipListEl.removeChild(anomalyTipListEl.firstChild);
     }
-    const rows = Array.isArray(diag.rows) ? diag.rows : [];
     for (const row of rows) {
       const hasKvValue = row.value !== undefined && row.value !== null && row.value !== '';
       const lineEl = hasKvValue
@@ -122,12 +123,16 @@ export function createStepTableInteractions({ getBoundsEl }) {
           });
       const itemChildren = [lineEl];
       if (row.detail) {
+        const detailCls = [
+          'step-anomaly-tip-detail',
+          row.mono === false ? '' : 'text-mono',
+          row.expanded ? 'is-expanded' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
         itemChildren.push(
           h('div', {
-            className:
-              row.mono === false
-                ? 'step-anomaly-tip-detail'
-                : 'step-anomaly-tip-detail text-mono',
+            className: detailCls,
             text: row.detail,
           })
         );

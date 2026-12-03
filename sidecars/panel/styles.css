@@ -6404,6 +6404,10 @@ html[data-standalone="true"] .app-shell {
   border-color: var(--border-strong);
 }
 
+.step-anomaly-tip.is-rich {
+  max-width: min(360px, calc(100% - 16px));
+}
+
 .step-anomaly-tip[hidden],
 .step-anomaly-tip-sub[hidden],
 .step-anomaly-tip-list[hidden],
@@ -6499,6 +6503,13 @@ html[data-standalone="true"] .app-shell {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+}
+
+.step-anomaly-tip-detail.is-expanded {
+  color: var(--text-secondary);
+  line-height: 1.42;
+  -webkit-line-clamp: 5;
+  margin-top: 1px;
 }
 
 .step-anomaly-tip-hint {

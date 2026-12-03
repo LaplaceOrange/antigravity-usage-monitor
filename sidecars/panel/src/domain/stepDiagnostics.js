@@ -228,7 +228,82 @@ function formatStepSafetyTriggerRule(rule) {
   if (!clean) return '';
   if (clean === 'unquoted_shell_operators') return t('steps.safetyRuleShellOps');
   if (clean === 'unknown_command') return t('steps.safetyRuleUnknownCmd');
+  if (clean === 'unallowed_subcommand_flag') return t('steps.safetyRuleUnallowedFlag');
   return clean;
+}
+
+function extractInlineSafetySignals(text) {
+  const src = String(text || '');
+  if (!src) return [];
+  const out = [];
+  const seen = new Set();
+  const re = /\b(?:Risk\s+Signal|Signal)\s+([A-Z])\b/gi;
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    const tag = `Signal ${m[1].toUpperCase()}`;
+    if (!seen.has(tag)) {
+      seen.add(tag);
+      out.push(tag);
+      if (out.length >= 2) break;
+    }
+  }
+  return out;
+}
+
+function formatStepSafetyReasonRow(reason, sr) {
+  const text = String(reason?.text || '').trim();
+  if (!text) return null;
+  const kind = String(reason?.kind || 'cleared');
+  const tier = reason?.tier === 'heavy' ? 'heavy' : 'light';
+  const sev = Math.max(0, Math.min(10, Math.floor(Number(reason?.severity) || 0)));
+  const conf = Math.max(0, Math.min(10, Math.floor(Number(reason?.confidence) || 0)));
+
+  let label = t('steps.safetyReasonClearedLabel');
+  let value = t('steps.safetyOutcomeCleared');
+  let danger = false;
+
+  if (kind === 'triggered' || kind === 'escalated') {
+    label =
+      kind === 'triggered'
+        ? t('steps.safetyReasonTriggeredLabel')
+        : t('steps.safetyReasonEscalatedLabel');
+    danger = true;
+    const inlineSignals = extractInlineSafetySignals(text);
+    const signals =
+      inlineSignals.length > 0
+        ? inlineSignals
+        : Array.isArray(sr?.riskSignals)
+          ? sr.riskSignals.slice(0, 2)
+          : [];
+    const meta = [];
+    if (signals.length > 0) meta.push(signals.join('/'));
+    if (sev > 0 && conf > 0) meta.push(`S${sev}/C${conf}`);
+    else if (sev > 0) meta.push(`S${sev}`);
+    value =
+      meta.length > 0
+        ? meta.join(' · ')
+        : kind === 'triggered'
+          ? t('steps.safetyOutcomeFlagged')
+          : t('steps.safetyOutcomeEscalated');
+  } else if (kind === 'failed') {
+    label =
+      tier === 'heavy'
+        ? t('steps.safetyReasonHeavyFailedLabel')
+        : t('steps.safetyReasonLightFailedLabel');
+    danger = true;
+    value = /deadline exceeded|timeout/i.test(text)
+      ? t('steps.safetyOutcomeTimeout')
+      : t('steps.safetyOutcomeError');
+  }
+
+  return {
+    text: label,
+    value,
+    detail: text,
+    mono: false,
+    expanded: true,
+    danger,
+  };
 }
 
 function formatStepSafetyCountsText(sr) {
@@ -288,14 +363,28 @@ export function buildStepSafetyReviewDiagnostic(st) {
       danger: r429 > 0,
     });
   }
+  const reasonRows = Array.isArray(sr.reasons)
+    ? sr.reasons.map((r) => formatStepSafetyReasonRow(r, sr)).filter(Boolean)
+    : [];
+  for (const rRow of reasonRows) {
+    rows.push(rRow);
+  }
+  const hints = [];
+  if (reasonRows.length === 0) {
+    hints.push(t('steps.safetyNoDetailHint'));
+  }
+  if (sr.ambiguous) {
+    hints.push(t('steps.safetyAmbiguousHint'));
+  }
   return {
     title: isHeavy
       ? t('steps.safetyStepHeavyTitle', { step: stepNum })
       : t('steps.safetyStepLightTitle', { step: stepNum }),
     sub: blockedMs > 0 ? t('steps.safetyBlockedSub', { dur: formatStepSafetyDuration(blockedMs) }) : '',
     rows,
-    hint: sr.ambiguous ? t('steps.safetyAmbiguousHint') : '',
+    hint: hints.join(' · '),
     severity: isHeavy ? 'danger' : 'warn',
+    rich: reasonRows.length > 0,
   };
 }
 
@@ -317,12 +406,15 @@ export function buildStepSafetyReviewInlineRow(st) {
     ? sr.triggerRules.map(formatStepSafetyTriggerRule).filter(Boolean)
     : [];
   if (rules.length > 0) detailParts.push(rules.join(' · '));
+  const primaryReason = Array.isArray(sr.reasons) ? String(sr.reasons[0]?.text || '').trim() : '';
+  if (primaryReason) detailParts.push(primaryReason);
   if (sr.ambiguous) detailParts.push(t('steps.safetyAmbiguousShort'));
   return {
     text: t('steps.safetyInlineLabel'),
     value: valParts.filter(Boolean).join(' · '),
     detail: detailParts.join(' · '),
     mono: false,
+    expanded: Boolean(primaryReason),
     danger: isHeavy,
   };
 }

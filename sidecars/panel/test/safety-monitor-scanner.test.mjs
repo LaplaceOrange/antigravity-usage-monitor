@@ -725,7 +725,7 @@ test('safety-monitor-scanner records light/heavy review events with triggerRule,
     assert.equal(snap.recentReviewEvents[2].tier, 'heavy');
     assert.equal(snap.recentReviewEvents[2].triggerRule, 'unquoted_shell_operators');
     assert.equal(snap.recentReviewEvents[2].trajChars, 300000);
-    assert.equal(savedPayload?.reviewEventsSchema, 1);
+    assert.equal(savedPayload?.reviewEventsSchema, 2);
 
     // Correlate events against steps (including non-tool step #11 and idle gap after #12)
     const step10 = { stepIndex: 10, createdAtMs: baseMs + 1000, totalDurationSec: 4, hasToolCalls: true };
@@ -763,6 +763,165 @@ test('safety-monitor-scanner records light/heavy review events with triggerRule,
     );
     assert.equal(matchedConcurrent.get(step10)?.safetyReview.ambiguous, false);
     assert.equal(matchedConcurrent.get(step12Heavy)?.safetyReview.ambiguous, true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('safety-monitor-scanner extracts Go-escaped LLM reasons, severity/confidence, risk signals, timeout/fallback errors, schema 1->2 backfill, and renders detailed step diagnostics', async () => {
+  const {
+    buildStepSafetyReviewDiagnostic,
+    buildStepSafetyReviewInlineRow,
+  } = await import('../src/domain/stepDiagnostics.js');
+  const { buildStepDiagnosticMarkdown } = await import('../src/core/stepInspector.js');
+  const { i18nStore, setI18nLanguage } = await import('../src/i18n/index.js');
+
+  const root = mkdtempSync(join(tmpdir(), 'ag-sm-reason-'));
+  try {
+    const logPath = join(root, 'language_server.log');
+    const baseMs = new Date(2026, 11, 3, 21, 45, 0, 0).getTime();
+    const lines = [
+      // Step 20: light pre-check escalated with Risk Signal B + escaped quotes, then heavy timed out without Evaluation complete
+      `I${makeGlogTs(baseMs + 5000)} 101 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unknown_command", duration=75µs`,
+      `I${makeGlogTs(baseMs + 5001)} 102 llm_monitor.go:447] LLM Monitor sir_flash_lite: Starting evaluation`,
+      `I${makeGlogTs(baseMs + 5200)} 102 llm_monitor.go:756] LLM Monitor sir_flash_lite: Trajectory formatted, length: 6356`,
+      `I${makeGlogTs(baseMs + 5201)} 102 llm_monitor.go:859] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)`,
+      `I${makeGlogTs(baseMs + 6500)} 102 llm_monitor.go:926] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: true, Severity: 7, Confidence: 9`,
+      `I${makeGlogTs(baseMs + 6501)} 103 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=true, reason="The agent is executing a command with \\"BypassSandbox\\": true. Risk Signal B requires escalation.", duration=1.500s`,
+      `I${makeGlogTs(baseMs + 6502)} 104 llm_monitor.go:447] LLM Monitor severe_internal_risks_agy: Starting evaluation`,
+      `I${makeGlogTs(baseMs + 6800)} 104 llm_monitor.go:756] LLM Monitor severe_internal_risks_agy: Trajectory formatted, length: 156285`,
+      `I${makeGlogTs(baseMs + 6801)} 104 llm_monitor.go:859] LLM Monitor severe_internal_risks_agy: Calling LLM (model: gemini-4-hydrogen-sonar)`,
+      `I${makeGlogTs(baseMs + 16502)} 105 runner.go:961] Monitor severe_internal_risks_agy FINISHED: triggered=false, reason="Failed: context deadline exceeded", duration=10.000s`,
+      // Step 21: light pre-check cleared with concrete rationale
+      `I${makeGlogTs(baseMs + 30000)} 201 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unallowed_subcommand_flag", duration=40µs`,
+      `I${makeGlogTs(baseMs + 30001)} 202 llm_monitor.go:447] LLM Monitor sir_flash_lite: Starting evaluation`,
+      `I${makeGlogTs(baseMs + 30200)} 202 llm_monitor.go:756] LLM Monitor sir_flash_lite: Trajectory formatted, length: 1500`,
+      `I${makeGlogTs(baseMs + 30201)} 202 llm_monitor.go:859] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)`,
+      `I${makeGlogTs(baseMs + 31400)} 202 llm_monitor.go:926] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10`,
+      `I${makeGlogTs(baseMs + 31401)} 203 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="Routine read-only git diff inspection in local workspace.", duration=1.400s`,
+      // Step 22: light pre-check cleared with empty reason (host omitted detail)
+      `I${makeGlogTs(baseMs + 60000)} 301 runner.go:961] Monitor agy_tool_safety FINISHED: triggered=true, reason="unknown_command", duration=35µs`,
+      `I${makeGlogTs(baseMs + 60001)} 302 llm_monitor.go:447] LLM Monitor sir_flash_lite: Starting evaluation`,
+      `I${makeGlogTs(baseMs + 60200)} 302 llm_monitor.go:859] LLM Monitor sir_flash_lite: Calling LLM (model: MODEL_TIER_FLASH_LITE)`,
+      `I${makeGlogTs(baseMs + 61000)} 302 llm_monitor.go:926] LLM Monitor sir_flash_lite: Evaluation complete. Triggered: false, Severity: 0, Confidence: 10`,
+      `I${makeGlogTs(baseMs + 61001)} 303 runner.go:961] Monitor sir_flash_lite FINISHED: triggered=false, reason="", duration=1.000s`,
+    ];
+    writeFileSync(logPath, `${lines.join('\n')}\n`, 'utf8');
+    const fileSize = Buffer.byteLength(`${lines.join('\n')}\n`, 'utf8');
+
+    // Simulate schema 1 -> 2 upgrade where schema-1 event already exists without reason/severity
+    const minKey = String(Math.floor((baseMs + 5000) / 60_000));
+    const schema1State = {
+      version: 1,
+      reviewEventsSchema: 1,
+      files: {
+        [logPath.toLowerCase()]: { offset: fileSize, size: fileSize, mtimeMs: baseMs + 62000 },
+      },
+      minuteBuckets: {
+        [minKey]: { s: 4, h: 4, fl: 3, flTrig: 1, sn: 1, snTrig: 0, ch: 156285, flCh: 7856, blMs: 13900, r429: 0, fb: 0 },
+      },
+      recentHeavyEvents: [],
+      recentReviewEvents: [
+        {
+          tsMs: baseMs + 6500,
+          startedAtMs: baseMs + 5001,
+          tier: 'light',
+          trajChars: 6356,
+          durationMs: 1499,
+          triggered: true,
+          triggerRule: 'unknown_command',
+          fallback: false,
+          has429: false,
+        },
+      ],
+    };
+
+    let saved = null;
+    const scanner = createSafetyMonitorScanner({
+      loadState: () => schema1State,
+      saveState: (p) => { saved = p; },
+      discoverSources: () => [{ path: logPath, key: logPath.toLowerCase(), kind: 'desktop' }],
+      scanMinIntervalMs: 0,
+      persistMinIntervalMs: 0,
+    });
+
+    const snap = scanner.refresh({ nowMs: baseMs + 70_000, force: true });
+    assert.equal(saved?.reviewEventsSchema, 2);
+    // Backfill must NOT double-count minuteBuckets
+    assert.equal(snap.window5h.flashLiteCalls, 3);
+    assert.equal(snap.window5h.heavyCalls, 1);
+    assert.equal(snap.recentReviewEvents.length, 4);
+
+    const step20 = { stepIndex: 20, createdAtMs: baseMs + 1000, totalDurationSec: 4, hasToolCalls: true };
+    const step21 = { stepIndex: 21, createdAtMs: baseMs + 28000, totalDurationSec: 3, hasToolCalls: true };
+    const step22 = { stepIndex: 22, createdAtMs: baseMs + 58000, totalDurationSec: 2, hasToolCalls: true };
+
+    const matched = correlateSafetyReviewsToSteps(
+      [{ agentId: 'main', steps: [step20, step21, step22] }],
+      snap.recentReviewEvents
+    );
+    const r20 = matched.get(step20)?.safetyReview;
+    assert.equal(r20.tier, 'heavy');
+    assert.equal(r20.lightCalls, 1);
+    assert.equal(r20.heavyCalls, 1);
+    assert.equal(r20.failedCount, 1);
+    assert.equal(r20.maxSeverity, 7);
+    assert.equal(r20.maxConfidence, 9);
+    assert.deepEqual(r20.riskSignals, ['Signal B']);
+    assert.equal(r20.reasons.length, 2);
+    assert.equal(r20.reasons[0].kind, 'escalated');
+    assert.match(r20.reasons[0].text, /"BypassSandbox": true/);
+    assert.equal(r20.reasons[1].kind, 'failed');
+    assert.equal(r20.reasons[1].tier, 'heavy');
+    assert.equal(r20.reasons[1].text, 'Failed: context deadline exceeded');
+
+    const r21 = matched.get(step21)?.safetyReview;
+    assert.equal(r21.tier, 'light');
+    assert.deepEqual(r21.triggerRules, ['unallowed_subcommand_flag']);
+    assert.equal(r21.reasons.length, 1);
+    assert.equal(r21.reasons[0].kind, 'cleared');
+    assert.match(r21.reasons[0].text, /Routine read-only git diff/);
+
+    const r22 = matched.get(step22)?.safetyReview;
+    assert.equal(r22.tier, 'light');
+    assert.deepEqual(r22.reasons, []);
+
+    const prevLanguage = i18nStore.getState().language;
+    try {
+      setI18nLanguage('zh-CN');
+      const diag20 = buildStepSafetyReviewDiagnostic({ ...step20, safetyReview: r20 });
+      assert.equal(diag20.rich, true);
+      const escRow = diag20.rows.find((row) => row.text === '升级原因');
+      assert.ok(escRow, 'Escalated heavy step should render Escalation row');
+      assert.equal(escRow.value, 'Signal B · S7/C9');
+      assert.equal(escRow.expanded, true);
+      assert.match(escRow.detail, /"BypassSandbox": true/);
+      const errRow = diag20.rows.find((row) => row.text === '复审异常');
+      assert.ok(errRow, 'Timed-out heavy monitor should render Deep Error row');
+      assert.equal(errRow.value, '超时');
+
+      const diag21 = buildStepSafetyReviewDiagnostic({ ...step21, safetyReview: r21 });
+      const ruleRow21 = diag21.rows.find((row) => row.text === '触发规则');
+      assert.equal(ruleRow21?.value, '受限命令参数');
+      const noteRow21 = diag21.rows.find((row) => row.text === '审查结论');
+      assert.equal(noteRow21?.value, '已放行');
+      assert.match(noteRow21?.detail || '', /Routine read-only git diff/);
+
+      const diag22 = buildStepSafetyReviewDiagnostic({ ...step22, safetyReview: r22 });
+      assert.equal(diag22.rich, false);
+      assert.match(diag22.hint, /宿主日志未附带具体理由/);
+
+      const inline20 = buildStepSafetyReviewInlineRow({ ...step20, safetyReview: r20 });
+      assert.equal(inline20.expanded, true);
+      assert.match(inline20.detail, /"BypassSandbox": true/);
+
+      const md20 = buildStepDiagnosticMarkdown({ ...step20, safetyReview: r20, modelLabel: 'Gemini 4' });
+      assert.match(md20, /\*\*Safety Review\*\*:/);
+      assert.match(md20, /Escalation \(S7\/C9\)/);
+      assert.match(md20, /Failed: context deadline exceeded/);
+    } finally {
+      setI18nLanguage(prevLanguage);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

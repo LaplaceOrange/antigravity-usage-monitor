@@ -2652,6 +2652,18 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'steps.safetyFallbackCount': '降级 ×{count}',
 'steps.safetyRuleShellOps': 'Shell 运算符',
 'steps.safetyRuleUnknownCmd': '非常规命令',
+'steps.safetyRuleUnallowedFlag': '受限命令参数',
+'steps.safetyReasonTriggeredLabel': '复审拦截',
+'steps.safetyReasonEscalatedLabel': '升级原因',
+'steps.safetyReasonHeavyFailedLabel': '复审异常',
+'steps.safetyReasonLightFailedLabel': '预检异常',
+'steps.safetyReasonClearedLabel': '审查结论',
+'steps.safetyOutcomeFlagged': '已拦截',
+'steps.safetyOutcomeEscalated': '已升级',
+'steps.safetyOutcomeCleared': '已放行',
+'steps.safetyOutcomeTimeout': '超时',
+'steps.safetyOutcomeError': '失败',
+'steps.safetyNoDetailHint': '宿主日志未附带具体理由',
 'steps.safetyAmbiguousHint': '多会话并发时段，按时间窗估算关联',
 'steps.safetyAmbiguousShort': '并发时段估算',
 'steps.safetyInlineLabel': '后台安全审查',
@@ -4017,6 +4029,18 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "steps.safetyFallbackCount": "降級 ×{count}",
 "steps.safetyRuleShellOps": "Shell 運算子",
 "steps.safetyRuleUnknownCmd": "非常規指令",
+"steps.safetyRuleUnallowedFlag": "受限指令參數",
+"steps.safetyReasonTriggeredLabel": "複審攔截",
+"steps.safetyReasonEscalatedLabel": "升級原因",
+"steps.safetyReasonHeavyFailedLabel": "複審異常",
+"steps.safetyReasonLightFailedLabel": "預檢異常",
+"steps.safetyReasonClearedLabel": "審查結論",
+"steps.safetyOutcomeFlagged": "已攔截",
+"steps.safetyOutcomeEscalated": "已升級",
+"steps.safetyOutcomeCleared": "已放行",
+"steps.safetyOutcomeTimeout": "逾時",
+"steps.safetyOutcomeError": "失敗",
+"steps.safetyNoDetailHint": "宿主日誌未附帶具體理由",
 "steps.safetyAmbiguousHint": "多會話並發時段，按時間窗估算關聯",
 "steps.safetyAmbiguousShort": "並發時段估算",
 "steps.safetyInlineLabel": "背景安全審查",
@@ -5383,6 +5407,18 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'steps.safetyFallbackCount': 'Fallback ×{count}',
 'steps.safetyRuleShellOps': 'Shell operators',
 'steps.safetyRuleUnknownCmd': 'Unknown command',
+'steps.safetyRuleUnallowedFlag': 'Restricted flag',
+'steps.safetyReasonTriggeredLabel': 'Deep Flagged',
+'steps.safetyReasonEscalatedLabel': 'Escalation',
+'steps.safetyReasonHeavyFailedLabel': 'Deep Error',
+'steps.safetyReasonLightFailedLabel': 'Pre-check Error',
+'steps.safetyReasonClearedLabel': 'Review Note',
+'steps.safetyOutcomeFlagged': 'Flagged',
+'steps.safetyOutcomeEscalated': 'Escalated',
+'steps.safetyOutcomeCleared': 'Cleared',
+'steps.safetyOutcomeTimeout': 'Timeout',
+'steps.safetyOutcomeError': 'Failed',
+'steps.safetyNoDetailHint': 'Host log omitted detailed rationale',
 'steps.safetyAmbiguousHint': 'Estimated by time window during concurrent sessions',
 'steps.safetyAmbiguousShort': 'Concurrent est.',
 'steps.safetyInlineLabel': 'Safety review',
@@ -6748,6 +6784,18 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "steps.safetyFallbackCount": "フォールバック ×{count}",
 "steps.safetyRuleShellOps": "Shell 演算子",
 "steps.safetyRuleUnknownCmd": "未登録コマンド",
+"steps.safetyRuleUnallowedFlag": "制限フラグ",
+"steps.safetyReasonTriggeredLabel": "深層検出",
+"steps.safetyReasonEscalatedLabel": "昇格理由",
+"steps.safetyReasonHeavyFailedLabel": "深層エラー",
+"steps.safetyReasonLightFailedLabel": "事前検査エラー",
+"steps.safetyReasonClearedLabel": "審査メモ",
+"steps.safetyOutcomeFlagged": "検出",
+"steps.safetyOutcomeEscalated": "昇格",
+"steps.safetyOutcomeCleared": "通過",
+"steps.safetyOutcomeTimeout": "タイムアウト",
+"steps.safetyOutcomeError": "失敗",
+"steps.safetyNoDetailHint": "ホストログに詳細理由の記載なし",
 "steps.safetyAmbiguousHint": "複数セッション並行時のため時間枠で推定紐付け",
 "steps.safetyAmbiguousShort": "並行時推定",
 "steps.safetyInlineLabel": "バックグラウンド安全審査",
@@ -8101,6 +8149,18 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "steps.safetyFallbackCount": "폴백 ×{count}",
 "steps.safetyRuleShellOps": "Shell 연산자",
 "steps.safetyRuleUnknownCmd": "미등록 명령",
+"steps.safetyRuleUnallowedFlag": "제한된 플래그",
+"steps.safetyReasonTriggeredLabel": "정밀 차단",
+"steps.safetyReasonEscalatedLabel": "상향 사유",
+"steps.safetyReasonHeavyFailedLabel": "정밀 오류",
+"steps.safetyReasonLightFailedLabel": "사전 검사 오류",
+"steps.safetyReasonClearedLabel": "검토 메모",
+"steps.safetyOutcomeFlagged": "차단됨",
+"steps.safetyOutcomeEscalated": "상향됨",
+"steps.safetyOutcomeCleared": "통과",
+"steps.safetyOutcomeTimeout": "시간 초과",
+"steps.safetyOutcomeError": "실패",
+"steps.safetyNoDetailHint": "호스트 로그에 상세 사유가 기록되지 않음",
 "steps.safetyAmbiguousHint": "다중 세션 동시 실행 구간으로 시간 창 기준 추정",
 "steps.safetyAmbiguousShort": "동시 구간 추정",
 "steps.safetyInlineLabel": "백그라운드 안전 검토",
@@ -9454,6 +9514,18 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "steps.safetyFallbackCount": "Fallback ×{count}",
 "steps.safetyRuleShellOps": "Shell-Operatoren",
 "steps.safetyRuleUnknownCmd": "Unbekannter Befehl",
+"steps.safetyRuleUnallowedFlag": "Eingeschränktes Flag",
+"steps.safetyReasonTriggeredLabel": "Tiefenfund",
+"steps.safetyReasonEscalatedLabel": "Eskalation",
+"steps.safetyReasonHeavyFailedLabel": "Tiefenfehler",
+"steps.safetyReasonLightFailedLabel": "Vorprüfungsfehler",
+"steps.safetyReasonClearedLabel": "Prüfhinweis",
+"steps.safetyOutcomeFlagged": "Markiert",
+"steps.safetyOutcomeEscalated": "Eskaliert",
+"steps.safetyOutcomeCleared": "Freigegeben",
+"steps.safetyOutcomeTimeout": "Zeitüberschreitung",
+"steps.safetyOutcomeError": "Fehlgeschlagen",
+"steps.safetyNoDetailHint": "Host-Protokoll enthielt keine Detailbegründung",
 "steps.safetyAmbiguousHint": "Zeitfenster-Schätzung bei parallelen Sitzungen",
 "steps.safetyAmbiguousShort": "Parallele Schätzung",
 "steps.safetyInlineLabel": "Sicherheitsprüfung",
@@ -10807,6 +10879,18 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "steps.safetyFallbackCount": "Repli ×{count}",
 "steps.safetyRuleShellOps": "Opérateurs Shell",
 "steps.safetyRuleUnknownCmd": "Commande inconnue",
+"steps.safetyRuleUnallowedFlag": "Option restreinte",
+"steps.safetyReasonTriggeredLabel": "Signalé (approfondi)",
+"steps.safetyReasonEscalatedLabel": "Escalade",
+"steps.safetyReasonHeavyFailedLabel": "Erreur approfondie",
+"steps.safetyReasonLightFailedLabel": "Erreur pré-contrôle",
+"steps.safetyReasonClearedLabel": "Note d'audit",
+"steps.safetyOutcomeFlagged": "Signalé",
+"steps.safetyOutcomeEscalated": "Escaladé",
+"steps.safetyOutcomeCleared": "Validé",
+"steps.safetyOutcomeTimeout": "Délai dépassé",
+"steps.safetyOutcomeError": "Échec",
+"steps.safetyNoDetailHint": "Le journal hôte n'indique pas de motif détaillé",
 "steps.safetyAmbiguousHint": "Estimation par fenêtre temporelle (sessions concurrentes)",
 "steps.safetyAmbiguousShort": "Est. concurrente",
 "steps.safetyInlineLabel": "Audit de sécurité",
@@ -12173,6 +12257,18 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'steps.safetyFallbackCount': 'Hạ cấp ×{count}',
 'steps.safetyRuleShellOps': 'Toán tử Shell',
 'steps.safetyRuleUnknownCmd': 'Lệnh lạ',
+'steps.safetyRuleUnallowedFlag': 'Cờ lệnh bị hạn chế',
+'steps.safetyReasonTriggeredLabel': 'Chặn chuyên sâu',
+'steps.safetyReasonEscalatedLabel': 'Lý do nâng cấp',
+'steps.safetyReasonHeavyFailedLabel': 'Lỗi chuyên sâu',
+'steps.safetyReasonLightFailedLabel': 'Lỗi kiểm tra nhanh',
+'steps.safetyReasonClearedLabel': 'Ghi chú kiểm tra',
+'steps.safetyOutcomeFlagged': 'Đã đánh dấu',
+'steps.safetyOutcomeEscalated': 'Đã nâng cấp',
+'steps.safetyOutcomeCleared': 'Đã cho qua',
+'steps.safetyOutcomeTimeout': 'Hết thời gian',
+'steps.safetyOutcomeError': 'Lỗi',
+'steps.safetyNoDetailHint': 'Nhật ký máy chủ không ghi lý do chi tiết',
 'steps.safetyAmbiguousHint': 'Ước tính theo khung thời gian khi nhiều phiên chạy song song',
 'steps.safetyAmbiguousShort': 'Ước tính song song',
 'steps.safetyInlineLabel': 'Kiểm tra an toàn',
@@ -13551,6 +13647,18 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'steps.safetyFallbackCount': 'Откат ×{count}',
 'steps.safetyRuleShellOps': 'Операторы Shell',
 'steps.safetyRuleUnknownCmd': 'Неизвестная команда',
+'steps.safetyRuleUnallowedFlag': 'Ограниченный флаг',
+'steps.safetyReasonTriggeredLabel': 'Сработало (глубокая)',
+'steps.safetyReasonEscalatedLabel': 'Причина эскалации',
+'steps.safetyReasonHeavyFailedLabel': 'Ошибка глубокой',
+'steps.safetyReasonLightFailedLabel': 'Ошибка предпроверки',
+'steps.safetyReasonClearedLabel': 'Вердикт проверки',
+'steps.safetyOutcomeFlagged': 'Отмечено',
+'steps.safetyOutcomeEscalated': 'Эскалировано',
+'steps.safetyOutcomeCleared': 'Разрешено',
+'steps.safetyOutcomeTimeout': 'Таймаут',
+'steps.safetyOutcomeError': 'Ошибка',
+'steps.safetyNoDetailHint': 'В журнале хоста нет подробного обоснования',
 'steps.safetyAmbiguousHint': 'Оценено по окну времени при параллельных сессиях',
 'steps.safetyAmbiguousShort': 'Паралл. оценка',
 'steps.safetyInlineLabel': 'Проверка безопасности',
@@ -18018,7 +18126,77 @@ const clean = String(rule || '').trim();
 if(!clean)return '';
 if(clean === 'unquoted_shell_operators')return t('steps.safetyRuleShellOps');
 if(clean === 'unknown_command')return t('steps.safetyRuleUnknownCmd');
+if(clean === 'unallowed_subcommand_flag')return t('steps.safetyRuleUnallowedFlag');
 return clean;
+}
+function extractInlineSafetySignals(text){
+const src = String(text || '');
+if(!src)return[];
+const out =[];
+const seen = new Set();
+const re = /\b(?:Risk\s+Signal|Signal)\s+([A-Z])\b/gi;
+let m;
+while((m = re.exec(src))!== null){
+const tag = `Signal ${m[1].toUpperCase()}`;
+if(!seen.has(tag)){
+seen.add(tag);
+out.push(tag);
+if(out.length >= 2)break;
+}
+}
+return out;
+}
+function formatStepSafetyReasonRow(reason,sr){
+const text = String(reason?.text || '').trim();
+if(!text)return null;
+const kind = String(reason?.kind || 'cleared');
+const tier = reason?.tier === 'heavy' ? 'heavy' : 'light';
+const sev = Math.max(0,Math.min(10,Math.floor(Number(reason?.severity)|| 0)));
+const conf = Math.max(0,Math.min(10,Math.floor(Number(reason?.confidence)|| 0)));
+let label = t('steps.safetyReasonClearedLabel');
+let value = t('steps.safetyOutcomeCleared');
+let danger = false;
+if(kind === 'triggered' || kind === 'escalated'){
+label =
+kind === 'triggered'
+? t('steps.safetyReasonTriggeredLabel')
+: t('steps.safetyReasonEscalatedLabel');
+danger = true;
+const inlineSignals = extractInlineSafetySignals(text);
+const signals =
+inlineSignals.length > 0
+? inlineSignals
+: Array.isArray(sr?.riskSignals)
+? sr.riskSignals.slice(0,2)
+:[];
+const meta =[];
+if(signals.length > 0)meta.push(signals.join('/'));
+if(sev > 0 && conf > 0)meta.push(`S${sev}/C${conf}`);
+else if(sev > 0)meta.push(`S${sev}`);
+value =
+meta.length > 0
+? meta.join(' · ')
+: kind === 'triggered'
+? t('steps.safetyOutcomeFlagged')
+: t('steps.safetyOutcomeEscalated');
+} else if(kind === 'failed'){
+label =
+tier === 'heavy'
+? t('steps.safetyReasonHeavyFailedLabel')
+: t('steps.safetyReasonLightFailedLabel');
+danger = true;
+value = /deadline exceeded|timeout/i.test(text)
+? t('steps.safetyOutcomeTimeout')
+: t('steps.safetyOutcomeError');
+}
+return{
+text: label,
+value,
+detail: text,
+mono: false,
+expanded: true,
+danger,
+};
 }
 function formatStepSafetyCountsText(sr){
 const light = Math.max(0,Number(sr?.lightCalls)|| 0);
@@ -18075,14 +18253,28 @@ value: statusParts.join(' · '),
 danger: r429 > 0,
 });
 }
+const reasonRows = Array.isArray(sr.reasons)
+? sr.reasons.map((r)=> formatStepSafetyReasonRow(r,sr)).filter(Boolean)
+:[];
+for(const rRow of reasonRows){
+rows.push(rRow);
+}
+const hints =[];
+if(reasonRows.length === 0){
+hints.push(t('steps.safetyNoDetailHint'));
+}
+if(sr.ambiguous){
+hints.push(t('steps.safetyAmbiguousHint'));
+}
 return{
 title: isHeavy
 ? t('steps.safetyStepHeavyTitle',{step: stepNum})
 : t('steps.safetyStepLightTitle',{step: stepNum}),
 sub: blockedMs > 0 ? t('steps.safetyBlockedSub',{dur: formatStepSafetyDuration(blockedMs)}): '',
 rows,
-hint: sr.ambiguous ? t('steps.safetyAmbiguousHint'): '',
+hint: hints.join(' · '),
 severity: isHeavy ? 'danger' : 'warn',
+rich: reasonRows.length > 0,
 };
 }
 function buildStepSafetyReviewInlineRow(st){
@@ -18103,12 +18295,15 @@ const rules = Array.isArray(sr.triggerRules)
 ? sr.triggerRules.map(formatStepSafetyTriggerRule).filter(Boolean)
 :[];
 if(rules.length > 0)detailParts.push(rules.join(' · '));
+const primaryReason = Array.isArray(sr.reasons)? String(sr.reasons[0]?.text || '').trim(): '';
+if(primaryReason)detailParts.push(primaryReason);
 if(sr.ambiguous)detailParts.push(t('steps.safetyAmbiguousShort'));
 return{
 text: t('steps.safetyInlineLabel'),
 value: valParts.filter(Boolean).join(' · '),
 detail: detailParts.join(' · '),
 mono: false,
+expanded: Boolean(primaryReason),
 danger: isHeavy,
 };
 }
@@ -18589,6 +18784,30 @@ const kinds = Object.entries(st.anomaly.kinds ||{})
 .map(([k,v])=> `${formatAnomalyKindLabel(k)}×${v}`)
 .join(', ');
 lines.push(`- **Anomalies (${st.anomaly.count})**: ${kinds || st.anomaly.primaryKind || 'error'}`);
+}
+const sr = st.safetyReview;
+if(sr &&(Number(sr.lightCalls)> 0 || Number(sr.heavyCalls)> 0)){
+const srParts =[
+sr.tier === 'heavy' ? 'Deep Review' : 'Light Pre-check',
+...(Number(sr.heavyCalls)> 0 ?[`Heavy ×${sr.heavyCalls}`]:[]),
+...(Number(sr.lightCalls)> 0 ?[`Light ×${sr.lightCalls}`]:[]),
+...(Number(sr.blockedMs)> 0 ?[`${(Number(sr.blockedMs)/ 1000).toFixed(1)}s`]:[]),
+...(Array.isArray(sr.triggerRules)&& sr.triggerRules.length > 0
+?[`Rule: ${sr.triggerRules.join(', ')}`]
+:[]),
+...(Array.isArray(sr.riskSignals)&& sr.riskSignals.length > 0
+?[sr.riskSignals.join('/')]
+:[]),
+];
+lines.push(`- **Safety Review**: ${srParts.join(' | ')}`);
+if(Array.isArray(sr.reasons)){
+for(const r of sr.reasons){
+if(!r?.text)continue;
+const tag = r.kind === 'escalated' ? 'Escalation' : r.kind === 'triggered' ? 'Flagged' : r.kind === 'failed' ? 'Error' : 'Note';
+const score = Number(r.severity)> 0 ? ` (S${r.severity}/C${r.confidence || 0})` : '';
+lines.push(`  - *${tag}${score}*: ${r.text}`);
+}
+}
 }
 const promptText = String(st.turnPrompt || st.rootTurnPrompt || '').trim();
 if(promptText){
@@ -40880,11 +41099,13 @@ hideAnomalyTip();
 return;
 }
 hideTurnTip();
+const rows = Array.isArray(diag.rows)? diag.rows :[];
 patchClasses(anomalyTipEl,{
 'is-danger': diag.severity === 'danger',
 'is-compaction': diag.severity === 'compaction',
 'is-timing': diag.severity === 'timing',
 'is-reverted': diag.severity === 'reverted',
+'is-rich': Boolean(diag.rich || rows.some((r)=> r?.expanded)),
 });
 patchText(anomalyTipTitleEl,diag.title);
 patchAttr(anomalyTipSubEl,'hidden',!diag.sub);
@@ -40892,7 +41113,6 @@ if(diag.sub)patchText(anomalyTipSubEl,diag.sub);
 while(anomalyTipListEl.firstChild){
 anomalyTipListEl.removeChild(anomalyTipListEl.firstChild);
 }
-const rows = Array.isArray(diag.rows)? diag.rows :[];
 for(const row of rows){
 const hasKvValue = row.value !== undefined && row.value !== null && row.value !== '';
 const lineEl = hasKvValue
@@ -40913,12 +41133,16 @@ text: row.text,
 });
 const itemChildren =[lineEl];
 if(row.detail){
+const detailCls =[
+'step-anomaly-tip-detail',
+row.mono === false ? '' : 'text-mono',
+row.expanded ? 'is-expanded' : '',
+]
+.filter(Boolean)
+.join(' ');
 itemChildren.push(
 h('div',{
-className:
-row.mono === false
-? 'step-anomaly-tip-detail'
-: 'step-anomaly-tip-detail text-mono',
+className: detailCls,
 text: row.detail,
 })
 );
@@ -43768,10 +43992,23 @@ estInputTokensUpper: 0,
 triggeredCount: 0,
 rateLimit429Count: 0,
 fallbackCount: 0,
+failedCount: 0,
+maxSeverity: 0,
+maxConfidence: 10,
 triggerRules:['edit_file'],
+riskSignals:[],
+reasons:[
+{
+tier: 'light',
+kind: 'cleared',
+severity: 0,
+confidence: 10,
+text: 'Routine edit to a local workspace file to update formatting rules; no risk signals present.',
+},
+],
 ambiguous: false,
 },
-safetyReviewSig: 'L:0:1:1850:0:0:0:0:0:edit_file',
+safetyReviewSig: 'L:0:1:1850:0:0:0:0:0:edit_file:0:0::L:cleared:0:91:Routine edit to a local ',
 },
 {
 stepIndex: 8,
@@ -43916,10 +44153,23 @@ estInputTokensUpper: 100533,
 triggeredCount: 0,
 rateLimit429Count: 0,
 fallbackCount: 0,
+failedCount: 0,
+maxSeverity: 6,
+maxConfidence: 9,
 triggerRules:['unquoted_shell_operators'],
+riskSignals:['Signal B'],
+reasons:[
+{
+tier: 'light',
+kind: 'escalated',
+severity: 6,
+confidence: 9,
+text: 'Command uses shell piping with BypassSandbox enabled, triggering Risk Signal B for oversight review.',
+},
+],
 ambiguous: false,
 },
-safetyReviewSig: 'H:1:1:7400:301600:0:0:0:0:unquoted_shell_operators',
+safetyReviewSig: 'H:1:1:7400:301600:0:0:0:0:unquoted_shell_operators:0:6:Signal B:L:escalated:6:100:Command uses shell pipin',
 },
 ];
 

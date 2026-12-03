@@ -34,7 +34,7 @@ import {
 } from './host-paths.mjs';
 
 export const SM_STATE_SCHEMA_VERSION = 1;
-export const SM_REVIEW_EVENTS_SCHEMA = 1;
+export const SM_REVIEW_EVENTS_SCHEMA = 2;
 export const SM_SCAN_MIN_INTERVAL_MS = 4000;
 export const SM_PERSIST_MIN_INTERVAL_MS = 10_000;
 export const SM_READ_CHUNK_BYTES = 256 * 1024;
@@ -45,6 +45,8 @@ export const SM_FIVE_HOURS_MS = 5 * 60 * 60 * 1000;
 export const SM_DAY_MS = 24 * 60 * 60 * 1000;
 export const SM_MAX_RECENT_HEAVY_EVENTS = 512;
 export const SM_MAX_RECENT_REVIEW_EVENTS = 2000;
+export const SM_MAX_REVIEW_REASON_CHARS = 320;
+export const SM_STEP_MAX_REASONS = 2;
 export const SM_MAX_ACTIVE_TIDS = 256;
 export const SM_ACTIVE_TID_TTL_MS = 5 * 60 * 1000;
 export const SM_MAX_CLI_LOG_FILES = 16;
@@ -60,13 +62,14 @@ const SM_TRAJ_LEN_RE = /^LLM Monitor ([^:]+):\s*Trajectory formatted,\s*length:\
 const SM_START_EVAL_RE = /^LLM Monitor ([^:]+):\s*Starting evaluation\b/;
 const SM_CALLING_LLM_RE = /^LLM Monitor ([^:]+):\s*Calling LLM\s*\(model:\s*([^)]+)\)/;
 const SM_EVAL_COMPLETE_RE =
-  /^LLM Monitor ([^:]+):\s*Evaluation complete\.\s*Triggered:\s*(true|false)\b/i;
+  /^LLM Monitor ([^:]+):\s*Evaluation complete\.\s*Triggered:\s*(true|false)\b(?:.*?Severity:\s*(\d+))?(?:.*?Confidence:\s*(\d+))?/i;
 const SM_RUNNER_FALLBACK_RE =
   /^Monitor ([^:]+):\s*parent\s+sir_flash_lite\s+failed,\s*running it anyway\b/i;
 const SM_RUNNER_FINISHED_RE =
-  /^Monitor ([^\s:]+)\s+FINISHED:\s*triggered=(true|false)\b.*?\bduration=([0-9.]+)(ns|µs|us|ms|s)\b/i;
+  /^Monitor\s+([^\s:]+)\s+FINISHED:\s*triggered=(true|false)\b(?:.*?\breason="((?:\\.|[^"\\])*)")?.*?\bduration=([0-9.]+)(ns|µs|us|ms|s)\b/i;
 const SM_TOOL_SAFETY_TRIGGERED_RE =
-  /^Monitor\s+agy_tool_safety\s+FINISHED:\s*triggered=true\b.*?\breason="([^"]*)"/i;
+  /^Monitor\s+agy_tool_safety\s+FINISHED:\s*triggered=true\b.*?\breason="((?:\\.|[^"\\])*)"/i;
+const SM_RISK_SIGNAL_RE = /\b(?:Risk\s+Signal|Signal)\s+([A-Z])\b/gi;
 const SM_STRICT_429_RE =
   /RESOURCE_EXHAUSTED|(?:http(?:\/\d(?:\.\d)?)?\s+status|status(?:_?code)?|http\s+error|error\s+code|code|got\s+status|returned)\s*[:=]?\s*429\b|\bhttp\s*429\b|\b429\s+too\s+many\s+requests\b/i;
 
@@ -289,10 +292,74 @@ function smSanitizeMinuteBucket(raw) {
   return anyPositive ? out : null;
 }
 
+function smUnescapeGoQuoted(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  if (!raw.includes('\\')) return raw;
+  return raw.replace(/\\(\\|"|n|r|t|u[0-9a-fA-F]{4})/g, (_, seq) => {
+    if (seq === '\\') return '\\';
+    if (seq === '"') return '"';
+    if (seq === 'n' || seq === 'r' || seq === 't') return ' ';
+    if (seq.startsWith('u')) {
+      const code = parseInt(seq.slice(1), 16);
+      return Number.isFinite(code) ? String.fromCharCode(code) : '';
+    }
+    return seq;
+  });
+}
+
+function smClampScore(raw) {
+  const n = Math.floor(Number(raw) || 0);
+  return Math.max(0, Math.min(10, n));
+}
+
 function smNormalizeTriggerRule(raw) {
-  const s = String(raw || '').trim();
+  const s = smUnescapeGoQuoted(String(raw || '')).trim();
   if (!s) return '';
   return s.replace(/^unsupported_tool\s*:\s*/i, '').trim().slice(0, 48);
+}
+
+function smNormalizeReviewReason(raw) {
+  const text = smUnescapeGoQuoted(String(raw || ''))
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return '';
+  if (text.length <= SM_MAX_REVIEW_REASON_CHARS) return text;
+  const sliced = text.slice(0, SM_MAX_REVIEW_REASON_CHARS - 1);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const cut = lastSpace >= SM_MAX_REVIEW_REASON_CHARS - 60 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.replace(/[.,;:\s]+$/, '')}…`;
+}
+
+function smExtractRiskSignals(text) {
+  const src = String(text || '');
+  if (!src) return [];
+  const found = [];
+  const seen = new Set();
+  SM_RISK_SIGNAL_RE.lastIndex = 0;
+  let m;
+  while ((m = SM_RISK_SIGNAL_RE.exec(src)) !== null) {
+    const label = `Signal ${m[1].toUpperCase()}`;
+    if (!seen.has(label)) {
+      seen.add(label);
+      found.push(label);
+      if (found.length >= 3) break;
+    }
+  }
+  return found;
+}
+
+function smClassifyReasonKind(ev) {
+  if (ev?.failed) return 'failed';
+  if (ev?.tier === 'heavy' && ev?.triggered) return 'triggered';
+  if (ev?.tier === 'light' && ev?.triggered) return 'escalated';
+  return 'cleared';
+}
+
+function smReasonPriority(item) {
+  if (item.kind === 'triggered') return 0;
+  if (item.kind === 'escalated') return 1;
+  if (item.kind === 'failed') return item.tier === 'heavy' ? 2 : 3;
+  return 4;
 }
 
 function smSanitizeHeavyEvent(raw) {
@@ -316,6 +383,7 @@ function smSanitizeReviewEvent(raw) {
   if (tsMs <= 0) return null;
   const startedAtMs = Math.max(0, Math.floor(Number(raw.startedAtMs) || tsMs));
   const tier = raw.tier === 'heavy' ? 'heavy' : 'light';
+  const reason = smNormalizeReviewReason(raw.reason);
   return {
     tsMs,
     startedAtMs: startedAtMs > 0 ? Math.min(startedAtMs, tsMs) : tsMs,
@@ -326,6 +394,10 @@ function smSanitizeReviewEvent(raw) {
     triggerRule: smNormalizeTriggerRule(raw.triggerRule),
     fallback: raw.fallback === true,
     has429: raw.has429 === true,
+    severity: smClampScore(raw.severity),
+    confidence: smClampScore(raw.confidence),
+    failed: raw.failed === true || /^Failed:/i.test(reason),
+    reason,
   };
 }
 
@@ -339,6 +411,15 @@ export function buildStepSafetyReviewSig(sr) {
   if (!sr || typeof sr !== 'object') return '';
   const tier = sr.tier === 'heavy' ? 'H' : 'L';
   const rules = Array.isArray(sr.triggerRules) ? sr.triggerRules.join(',') : '';
+  const signals = Array.isArray(sr.riskSignals) ? sr.riskSignals.join(',') : '';
+  const reasonSig = Array.isArray(sr.reasons)
+    ? sr.reasons
+        .map(
+          (r) =>
+            `${r?.tier === 'heavy' ? 'H' : 'L'}:${r?.kind || ''}:${Math.max(0, Number(r?.severity) || 0)}:${String(r?.text || '').length}:${String(r?.text || '').slice(0, 24)}`
+        )
+        .join('|')
+    : '';
   return [
     tier,
     Math.max(0, Number(sr.heavyCalls) || 0),
@@ -350,6 +431,10 @@ export function buildStepSafetyReviewSig(sr) {
     Math.max(0, Number(sr.fallbackCount) || 0),
     sr.ambiguous ? 1 : 0,
     rules,
+    Math.max(0, Number(sr.failedCount) || 0),
+    Math.max(0, Number(sr.maxSeverity) || 0),
+    signals,
+    reasonSig,
   ].join(':');
 }
 
@@ -452,7 +537,7 @@ export function correlateSafetyReviewsToSteps(
       ? otherActiveIntervals.slice().sort((a, b) => a[0] - b[0])
       : null;
 
-  /** @type {Map<object, { lightCalls: number, heavyCalls: number, blockedMs: number, heavyTrajChars: number, triggeredCount: number, rateLimit429Count: number, fallbackCount: number, rulesSet: Set<string>, rules: string[], ambiguous: boolean }>} */
+  /** @type {Map<object, { lightCalls: number, heavyCalls: number, blockedMs: number, heavyTrajChars: number, triggeredCount: number, rateLimit429Count: number, fallbackCount: number, failedCount: number, maxSeverity: number, maxConfidence: number, rulesSet: Set<string>, rules: string[], signalsSet: Set<string>, signals: string[], rawReasons: Array<{ tier: 'light'|'heavy', kind: string, severity: number, confidence: number, text: string }>, ambiguous: boolean }>} */
   const accByStep = new Map();
 
   for (let i = 0; i < reviewEvents.length; i += 1) {
@@ -503,8 +588,14 @@ export function correlateSafetyReviewsToSteps(
         triggeredCount: 0,
         rateLimit429Count: 0,
         fallbackCount: 0,
+        failedCount: 0,
+        maxSeverity: 0,
+        maxConfidence: 0,
         rulesSet: new Set(),
         rules: [],
+        signalsSet: new Set(),
+        signals: [],
+        rawReasons: [],
         ambiguous: false,
       };
       accByStep.set(best.step, acc);
@@ -520,15 +611,59 @@ export function correlateSafetyReviewsToSteps(
     acc.blockedMs += Math.max(0, Number(ev.durationMs) || 0);
     if (ev.has429) acc.rateLimit429Count += 1;
     if (ev.fallback) acc.fallbackCount += 1;
+    if (ev.failed) acc.failedCount += 1;
     if (isAmbiguous) acc.ambiguous = true;
+
+    const sev = smClampScore(ev.severity);
+    const conf = smClampScore(ev.confidence);
+    if (sev > acc.maxSeverity || (sev === acc.maxSeverity && conf > acc.maxConfidence)) {
+      acc.maxSeverity = sev;
+      acc.maxConfidence = conf;
+    }
+
     const rule = smNormalizeTriggerRule(ev.triggerRule);
     if (rule && !acc.rulesSet.has(rule) && acc.rules.length < 3) {
       acc.rulesSet.add(rule);
       acc.rules.push(rule);
     }
+
+    const reasonText = smNormalizeReviewReason(ev.reason);
+    if (reasonText) {
+      if (ev.triggered) {
+        const sigs = smExtractRiskSignals(reasonText);
+        for (let s = 0; s < sigs.length; s += 1) {
+          if (!acc.signalsSet.has(sigs[s]) && acc.signals.length < 3) {
+            acc.signalsSet.add(sigs[s]);
+            acc.signals.push(sigs[s]);
+          }
+        }
+      }
+      acc.rawReasons.push({
+        tier: ev.tier === 'heavy' ? 'heavy' : 'light',
+        kind: smClassifyReasonKind(ev),
+        severity: sev,
+        confidence: conf,
+        text: reasonText,
+      });
+    }
   }
 
   for (const [step, acc] of accByStep.entries()) {
+    const reasons = [];
+    if (acc.rawReasons.length > 0) {
+      acc.rawReasons.sort(
+        (a, b) => smReasonPriority(a) - smReasonPriority(b) || b.severity - a.severity
+      );
+      const seenText = new Set();
+      for (let i = 0; i < acc.rawReasons.length; i += 1) {
+        const item = acc.rawReasons[i];
+        const normKey = item.text.toLowerCase();
+        if (seenText.has(normKey)) continue;
+        seenText.add(normKey);
+        reasons.push(item);
+        if (reasons.length >= SM_STEP_MAX_REASONS) break;
+      }
+    }
     const safetyReview = {
       tier: acc.heavyCalls > 0 ? 'heavy' : 'light',
       lightCalls: acc.lightCalls,
@@ -540,7 +675,12 @@ export function correlateSafetyReviewsToSteps(
       triggeredCount: acc.triggeredCount,
       rateLimit429Count: acc.rateLimit429Count,
       fallbackCount: acc.fallbackCount,
+      failedCount: acc.failedCount,
+      maxSeverity: acc.maxSeverity,
+      maxConfidence: acc.maxConfidence,
       triggerRules: acc.rules,
+      riskSignals: acc.signals,
+      reasons,
       ambiguous: acc.ambiguous,
     };
     result.set(step, {
@@ -875,7 +1015,7 @@ export function createSafetyMonitorScanner({
     const clean = smSanitizeReviewEvent(ev);
     if (!clean) return false;
     const n = recentReviewEvents.length;
-    // 在有序尾部及近邻窗口去重（兼容回填时乱序插入或补齐 triggerRule）
+    // 在有序尾部及近邻窗口去重（兼容回填时乱序插入或补齐 triggerRule / severity / reason）
     let lo = 0;
     let hi = n - 1;
     let scanIdx = n;
@@ -892,10 +1032,36 @@ export function createSafetyMonitorScanner({
       const prev = recentReviewEvents[i];
       if (prev.tsMs > clean.tsMs + 5) break;
       if (prev.tier === clean.tier && prev.trajChars === clean.trajChars) {
-        if (!prev.triggerRule && clean.triggerRule) prev.triggerRule = clean.triggerRule;
-        if (!prev.fallback && clean.fallback) prev.fallback = true;
-        if (!prev.has429 && clean.has429) prev.has429 = true;
-        return false;
+        let enriched = false;
+        if (!prev.triggerRule && clean.triggerRule) {
+          prev.triggerRule = clean.triggerRule;
+          enriched = true;
+        }
+        if (!prev.fallback && clean.fallback) {
+          prev.fallback = true;
+          enriched = true;
+        }
+        if (!prev.has429 && clean.has429) {
+          prev.has429 = true;
+          enriched = true;
+        }
+        if (!prev.failed && clean.failed) {
+          prev.failed = true;
+          enriched = true;
+        }
+        if (clean.severity > (prev.severity || 0)) {
+          prev.severity = clean.severity;
+          enriched = true;
+        }
+        if (clean.confidence > (prev.confidence || 0)) {
+          prev.confidence = clean.confidence;
+          enriched = true;
+        }
+        if (clean.reason && (!prev.reason || clean.reason.length > prev.reason.length)) {
+          prev.reason = clean.reason;
+          enriched = true;
+        }
+        return enriched;
       }
     }
     recentReviewEvents.push(clean);
@@ -909,6 +1075,140 @@ export function createSafetyMonitorScanner({
       recentReviewEvents.splice(0, recentReviewEvents.length - SM_MAX_RECENT_REVIEW_EVENTS);
     }
     return true;
+  }
+
+  function attachRunnerFinishReason(tier, tsMs, triggered, durMs, reason, isFailed) {
+    const n = recentReviewEvents.length;
+    if (n === 0) return { matched: false, updated: false };
+    let lo = 0;
+    let hi = n - 1;
+    let scanIdx = n;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (recentReviewEvents[mid].tsMs >= tsMs - 250) {
+        scanIdx = mid;
+        hi = mid - 1;
+      } else {
+        lo = mid + 1;
+      }
+    }
+    let best = null;
+    let bestScore = Infinity;
+    for (let i = scanIdx; i < n; i += 1) {
+      const ev = recentReviewEvents[i];
+      if (ev.tsMs > tsMs + 250) break;
+      if (ev.tier !== tier || ev.triggered !== triggered) continue;
+      const dt = Math.abs(ev.tsMs - tsMs);
+      const dDur =
+        durMs > 0 && ev.durationMs > 0 ? Math.abs(ev.durationMs - durMs) * 0.25 : 0;
+      const emptyBonus = ev.reason ? 500 : 0;
+      const score = dt + dDur + emptyBonus;
+      if (score < bestScore) {
+        bestScore = score;
+        best = ev;
+      }
+    }
+    if (!best) return { matched: false, updated: false };
+    let updated = false;
+    if (reason && (!best.reason || reason.length > best.reason.length)) {
+      best.reason = reason;
+      updated = true;
+    }
+    if (isFailed && !best.failed) {
+      best.failed = true;
+      updated = true;
+    }
+    return { matched: true, updated };
+  }
+
+  function finalizeFailedMonitorFromRunner(
+    fileState,
+    monName,
+    tier,
+    tsMs,
+    durMs,
+    reason,
+    bucket,
+    stats,
+    eventsOnly
+  ) {
+    let matchedTid = null;
+    let cur = null;
+    let bestDiff = Infinity;
+    for (const [entryTid, entry] of fileState.activeByTid.entries()) {
+      const matchesTier =
+        tier === 'heavy'
+          ? smIsHeavyMonitor(entry.name, entry.model)
+          : smIsFlashLiteMonitor(entry.name, entry.model);
+      if (!matchesTier) continue;
+      const startRef = entry.startedAtMs || entry.calledAtMs || 0;
+      if (startRef > tsMs + 50) continue;
+      const elapsed = startRef > 0 ? Math.max(0, tsMs - startRef) : durMs;
+      const diff = durMs > 0 ? Math.abs(elapsed - durMs) : elapsed;
+      if (diff <= 5000 && diff < bestDiff) {
+        bestDiff = diff;
+        matchedTid = entryTid;
+        cur = entry;
+      }
+    }
+    if (matchedTid !== null) {
+      fileState.activeByTid.delete(matchedTid);
+    }
+
+    const safeDurMs = Math.max(0, Math.min(120_000, durMs));
+    const startedAtMs =
+      cur?.startedAtMs || cur?.calledAtMs || Math.max(0, tsMs - safeDurMs);
+    const trajChars = Number(cur?.trajChars) || 0;
+    const triggerRule = cur?.triggerRule || '';
+    const fallback = tier === 'heavy' ? cur?.fallback === true : false;
+    const has429 =
+      fileState.last429LocalAtMs > 0 &&
+      fileState.last429LocalAtMs >= (startedAtMs || tsMs) - 4000 &&
+      fileState.last429LocalAtMs <= tsMs + 1000;
+
+    if (!eventsOnly) {
+      if (tier === 'heavy') {
+        if (!cur?.countedCall) bucket.sn += 1;
+        bucket.ch += trajChars;
+        bucket.blMs += safeDurMs;
+        recordHeavyEvent({
+          tsMs,
+          startedAtMs: startedAtMs || tsMs,
+          name: cur?.name || monName,
+          model: cur?.model || 'gemini-4-hydrogen-sonar',
+          trajChars,
+          triggered: false,
+          durationMs: safeDurMs,
+        });
+        stats.urgent = true;
+      } else {
+        if (!cur?.countedCall) bucket.fl += 1;
+        bucket.flCh += trajChars;
+        bucket.blMs += safeDurMs;
+      }
+      if (tsMs > lastAnyMonitorAtMs) lastAnyMonitorAtMs = tsMs;
+      stats.mutated = true;
+    }
+
+    if (
+      recordReviewEvent({
+        tsMs,
+        startedAtMs: startedAtMs || tsMs,
+        tier,
+        trajChars,
+        durationMs: safeDurMs,
+        triggered: false,
+        triggerRule,
+        fallback,
+        has429,
+        severity: 0,
+        confidence: 0,
+        failed: true,
+        reason,
+      })
+    ) {
+      stats.mutated = true;
+    }
   }
 
   function pruneActiveTids(activeByTid, refMs) {
@@ -1056,6 +1356,8 @@ export function createSafetyMonitorScanner({
       if (mDone) {
         const name = mDone[1].trim();
         const triggered = mDone[2].toLowerCase() === 'true';
+        const severity = smClampScore(mDone[3]);
+        const confidence = smClampScore(mDone[4]);
         const cur = fileState.activeByTid.get(tid) || null;
         fileState.activeByTid.delete(tid);
         const model = cur?.model || '';
@@ -1098,6 +1400,10 @@ export function createSafetyMonitorScanner({
               triggerRule,
               fallback,
               has429,
+              severity,
+              confidence,
+              failed: false,
+              reason: '',
             })
           ) {
             stats.mutated = true;
@@ -1123,6 +1429,10 @@ export function createSafetyMonitorScanner({
               triggerRule,
               fallback: false,
               has429,
+              severity,
+              confidence,
+              failed: false,
+              reason: '',
             })
           ) {
             stats.mutated = true;
@@ -1169,17 +1479,47 @@ export function createSafetyMonitorScanner({
         }
         return;
       }
-      if (!eventsOnly) {
-        const mFin = SM_RUNNER_FINISHED_RE.exec(msg);
-        if (mFin) {
-          const monName = mFin[1].trim();
-          if (smIsHeavyMonitor(monName) || smIsFlashLiteMonitor(monName)) {
-            const durMs = smParseDurationMs(mFin[3], mFin[4]);
-            // 仅作为首轮不完整截断兜底：若前面未收到 llm_monitor complete，才补充耗时
-            if (durMs > 0 && bucket.blMs === 0) {
-              bucket.blMs += Math.min(120_000, durMs);
+      const mFin = SM_RUNNER_FINISHED_RE.exec(msg);
+      if (mFin) {
+        const monName = mFin[1].trim();
+        const isHeavy = smIsHeavyMonitor(monName);
+        const isLight = !isHeavy && smIsFlashLiteMonitor(monName);
+        if (isHeavy || isLight) {
+          const finTriggered = mFin[2].toLowerCase() === 'true';
+          const finReason = smNormalizeReviewReason(mFin[3] || '');
+          const durMs = smParseDurationMs(mFin[4], mFin[5]);
+          const isFailed = /^Failed:/i.test(finReason);
+          if (finReason || isFailed) {
+            const tier = isHeavy ? 'heavy' : 'light';
+            const res = attachRunnerFinishReason(
+              tier,
+              tsMs,
+              finTriggered,
+              durMs,
+              finReason,
+              isFailed
+            );
+            if (res.updated) {
               stats.mutated = true;
             }
+            if (!res.matched && isFailed) {
+              finalizeFailedMonitorFromRunner(
+                fileState,
+                monName,
+                tier,
+                tsMs,
+                durMs,
+                finReason,
+                bucket,
+                stats,
+                eventsOnly
+              );
+            }
+          }
+          // 仅作为首轮不完整截断兜底：若前面未收到 llm_monitor complete，才补充耗时
+          if (!eventsOnly && durMs > 0 && bucket.blMs === 0) {
+            bucket.blMs += Math.min(120_000, durMs);
+            stats.mutated = true;
           }
         }
       }

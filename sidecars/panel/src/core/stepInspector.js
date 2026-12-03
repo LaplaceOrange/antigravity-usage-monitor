@@ -301,6 +301,30 @@ export function buildStepDiagnosticMarkdown(
       .join(', ');
     lines.push(`- **Anomalies (${st.anomaly.count})**: ${kinds || st.anomaly.primaryKind || 'error'}`);
   }
+  const sr = st.safetyReview;
+  if (sr && (Number(sr.lightCalls) > 0 || Number(sr.heavyCalls) > 0)) {
+    const srParts = [
+      sr.tier === 'heavy' ? 'Deep Review' : 'Light Pre-check',
+      ...(Number(sr.heavyCalls) > 0 ? [`Heavy ×${sr.heavyCalls}`] : []),
+      ...(Number(sr.lightCalls) > 0 ? [`Light ×${sr.lightCalls}`] : []),
+      ...(Number(sr.blockedMs) > 0 ? [`${(Number(sr.blockedMs) / 1000).toFixed(1)}s`] : []),
+      ...(Array.isArray(sr.triggerRules) && sr.triggerRules.length > 0
+        ? [`Rule: ${sr.triggerRules.join(', ')}`]
+        : []),
+      ...(Array.isArray(sr.riskSignals) && sr.riskSignals.length > 0
+        ? [sr.riskSignals.join('/')]
+        : []),
+    ];
+    lines.push(`- **Safety Review**: ${srParts.join(' | ')}`);
+    if (Array.isArray(sr.reasons)) {
+      for (const r of sr.reasons) {
+        if (!r?.text) continue;
+        const tag = r.kind === 'escalated' ? 'Escalation' : r.kind === 'triggered' ? 'Flagged' : r.kind === 'failed' ? 'Error' : 'Note';
+        const score = Number(r.severity) > 0 ? ` (S${r.severity}/C${r.confidence || 0})` : '';
+        lines.push(`  - *${tag}${score}*: ${r.text}`);
+      }
+    }
+  }
   const promptText = String(st.turnPrompt || st.rootTurnPrompt || '').trim();
   if (promptText) {
     lines.push('', '> ' + promptText.replace(/\r?\n/g, '\n> '));
