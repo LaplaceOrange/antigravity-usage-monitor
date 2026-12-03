@@ -2552,6 +2552,9 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'cons.topConvsSortCost': '费用',
 'cons.topConvsSortTokens': 'Token',
 'cons.topConvCacheMeta': '缓存 {pct}%',
+'cons.safetyModelAvgDur': '均耗 {dur}',
+'cons.safetyModelInRange': '输入 ~{low}–{high}',
+'cons.safetyModelCacheUnknown': '缓存 —',
 'cons.topConvJumpTip': '点击跳转到该会话调用记录',
 'cons.modelsSortAria': '模型排行排序方式',
 'cons.modelsSortTokens': 'Token',
@@ -2647,6 +2650,9 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'steps.safetyLightCount': '轻量 ×{count}',
 'steps.safetyHeavyCount': '深度 ×{count}',
 'steps.safetyEstInputLabel': '复审估算',
+'steps.safetyModelsLabel': '审查模型',
+'steps.safetyEstLightInputLabel': '预检输入',
+'steps.safetyEstOutputLabel': '可见输出',
 'steps.safetyTriggerLabel': '触发规则',
 'steps.safetyThrottleLabel': '限流 / 降级',
 'steps.safetyFallbackCount': '降级 ×{count}',
@@ -3930,6 +3936,9 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "cons.topConvsSortCost": "費用",
 "cons.topConvsSortTokens": "Token",
 "cons.topConvCacheMeta": "快取 {pct}%",
+"cons.safetyModelAvgDur": "均耗 {dur}",
+"cons.safetyModelInRange": "輸入 ~{low}–{high}",
+"cons.safetyModelCacheUnknown": "快取 —",
 "cons.topConvJumpTip": "點擊跳轉至該對話呼叫紀錄",
 "cons.modelsSortAria": "模型排行排序方式",
 "cons.modelsSortTokens": "Token",
@@ -4024,6 +4033,9 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "steps.safetyLightCount": "輕量 ×{count}",
 "steps.safetyHeavyCount": "深度 ×{count}",
 "steps.safetyEstInputLabel": "複審估算",
+"steps.safetyModelsLabel": "審查模型",
+"steps.safetyEstLightInputLabel": "預檢輸入",
+"steps.safetyEstOutputLabel": "可見輸出",
 "steps.safetyTriggerLabel": "觸發規則",
 "steps.safetyThrottleLabel": "限流 / 降級",
 "steps.safetyFallbackCount": "降級 ×{count}",
@@ -5307,6 +5319,9 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'cons.topConvsSortCost': 'Cost',
 'cons.topConvsSortTokens': 'Tokens',
 'cons.topConvCacheMeta': 'Cache {pct}%',
+'cons.safetyModelAvgDur': 'Avg {dur}',
+'cons.safetyModelInRange': 'In ~{low}–{high}',
+'cons.safetyModelCacheUnknown': 'Cache —',
 'cons.topConvJumpTip': 'Click to inspect this session in Steps',
 'cons.modelsSortAria': 'Sort models ranking',
 'cons.modelsSortTokens': 'Tokens',
@@ -5402,6 +5417,9 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'steps.safetyLightCount': 'Light ×{count}',
 'steps.safetyHeavyCount': 'Deep ×{count}',
 'steps.safetyEstInputLabel': 'Est. input',
+'steps.safetyModelsLabel': 'Review model',
+'steps.safetyEstLightInputLabel': 'Pre-check in',
+'steps.safetyEstOutputLabel': 'Visible out',
 'steps.safetyTriggerLabel': 'Trigger',
 'steps.safetyThrottleLabel': '429 / Fallback',
 'steps.safetyFallbackCount': 'Fallback ×{count}',
@@ -6685,6 +6703,9 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "cons.topConvsSortCost": "費用",
 "cons.topConvsSortTokens": "トークン",
 "cons.topConvCacheMeta": "キャッシュ {pct}%",
+"cons.safetyModelAvgDur": "平均 {dur}",
+"cons.safetyModelInRange": "入力 ~{low}–{high}",
+"cons.safetyModelCacheUnknown": "キャッシュ —",
 "cons.topConvJumpTip": "クリックしてステップ詳細でこのセッションを表示",
 "cons.modelsSortAria": "モデルランキングの並び順",
 "cons.modelsSortTokens": "トークン",
@@ -6779,6 +6800,9 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "steps.safetyLightCount": "軽量 ×{count}",
 "steps.safetyHeavyCount": "詳細 ×{count}",
 "steps.safetyEstInputLabel": "入力推定",
+"steps.safetyModelsLabel": "審査モデル",
+"steps.safetyEstLightInputLabel": "事前検査入力",
+"steps.safetyEstOutputLabel": "可視出力",
 "steps.safetyTriggerLabel": "トリガー規則",
 "steps.safetyThrottleLabel": "429 / フォールバック",
 "steps.safetyFallbackCount": "フォールバック ×{count}",
@@ -8050,6 +8074,9 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "cons.topConvsSortCost": "비용",
 "cons.topConvsSortTokens": "토큰",
 "cons.topConvCacheMeta": "캐시 {pct}%",
+"cons.safetyModelAvgDur": "평균 {dur}",
+"cons.safetyModelInRange": "입력 ~{low}–{high}",
+"cons.safetyModelCacheUnknown": "캐시 —",
 "cons.topConvJumpTip": "클릭하여 호출 상세에서 이 세션 확인",
 "cons.modelsSortAria": "모델 순위 정렬",
 "cons.modelsSortTokens": "토큰",
@@ -8144,6 +8171,9 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "steps.safetyLightCount": "경량 ×{count}",
 "steps.safetyHeavyCount": "심층 ×{count}",
 "steps.safetyEstInputLabel": "입력 추정",
+"steps.safetyModelsLabel": "검토 모델",
+"steps.safetyEstLightInputLabel": "사전 검사 입력",
+"steps.safetyEstOutputLabel": "표시 출력",
 "steps.safetyTriggerLabel": "트리거 규칙",
 "steps.safetyThrottleLabel": "429 / 폴백",
 "steps.safetyFallbackCount": "폴백 ×{count}",
@@ -9415,6 +9445,9 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "cons.topConvsSortCost": "Kosten",
 "cons.topConvsSortTokens": "Tokens",
 "cons.topConvCacheMeta": "Cache {pct}%",
+"cons.safetyModelAvgDur": "Ø {dur}",
+"cons.safetyModelInRange": "Eingabe ~{low}–{high}",
+"cons.safetyModelCacheUnknown": "Cache —",
 "cons.topConvJumpTip": "Klicken, um diese Sitzung unter Schritte zu prüfen",
 "cons.modelsSortAria": "Modellrangliste sortieren",
 "cons.modelsSortTokens": "Tokens",
@@ -9509,6 +9542,9 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "steps.safetyLightCount": "Leicht ×{count}",
 "steps.safetyHeavyCount": "Tief ×{count}",
 "steps.safetyEstInputLabel": "Gesch. Eingabe",
+"steps.safetyModelsLabel": "Prüfmodell",
+"steps.safetyEstLightInputLabel": "Vorprüfung Ein",
+"steps.safetyEstOutputLabel": "Sichtbare Ausg.",
 "steps.safetyTriggerLabel": "Auslöser",
 "steps.safetyThrottleLabel": "429 / Fallback",
 "steps.safetyFallbackCount": "Fallback ×{count}",
@@ -10780,6 +10816,9 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "cons.topConvsSortCost": "Coût",
 "cons.topConvsSortTokens": "Tokens",
 "cons.topConvCacheMeta": "Cache {pct}%",
+"cons.safetyModelAvgDur": "Moy. {dur}",
+"cons.safetyModelInRange": "Entrée ~{low}–{high}",
+"cons.safetyModelCacheUnknown": "Cache —",
 "cons.topConvJumpTip": "Cliquer pour inspecter cette session dans Étapes",
 "cons.modelsSortAria": "Trier le classement des modèles",
 "cons.modelsSortTokens": "Tokens",
@@ -10874,6 +10913,9 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "steps.safetyLightCount": "Léger ×{count}",
 "steps.safetyHeavyCount": "Approfondi ×{count}",
 "steps.safetyEstInputLabel": "Entrée est.",
+"steps.safetyModelsLabel": "Modèle d'audit",
+"steps.safetyEstLightInputLabel": "Entrée pré-contrôle",
+"steps.safetyEstOutputLabel": "Sortie visible",
 "steps.safetyTriggerLabel": "Déclencheur",
 "steps.safetyThrottleLabel": "429 / Repli",
 "steps.safetyFallbackCount": "Repli ×{count}",
@@ -12157,6 +12199,9 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'cons.topConvsSortCost': 'Chi phí',
 'cons.topConvsSortTokens': 'Token',
 'cons.topConvCacheMeta': 'Cache {pct}%',
+'cons.safetyModelAvgDur': 'TB {dur}',
+'cons.safetyModelInRange': 'Đầu vào ~{low}–{high}',
+'cons.safetyModelCacheUnknown': 'Cache —',
 'cons.topConvJumpTip': 'Bấm để kiểm tra phiên này trong mục Chi tiết',
 'cons.modelsSortAria': 'Sắp xếp xếp hạng model',
 'cons.modelsSortTokens': 'Token',
@@ -12252,6 +12297,9 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'steps.safetyLightCount': 'Nhẹ ×{count}',
 'steps.safetyHeavyCount': 'Sâu ×{count}',
 'steps.safetyEstInputLabel': 'Ước tính đầu vào',
+'steps.safetyModelsLabel': 'Model kiểm tra',
+'steps.safetyEstLightInputLabel': 'Đầu vào nhanh',
+'steps.safetyEstOutputLabel': 'Đầu ra hiển thị',
 'steps.safetyTriggerLabel': 'Quy tắc kích hoạt',
 'steps.safetyThrottleLabel': '429 / Hạ cấp',
 'steps.safetyFallbackCount': 'Hạ cấp ×{count}',
@@ -13547,6 +13595,9 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'cons.topConvsSortCost': 'Стоимость',
 'cons.topConvsSortTokens': 'Токены',
 'cons.topConvCacheMeta': 'Кэш {pct}%',
+'cons.safetyModelAvgDur': 'Ср. {dur}',
+'cons.safetyModelInRange': 'Вход ~{low}–{high}',
+'cons.safetyModelCacheUnknown': 'Кэш —',
 'cons.topConvJumpTip': 'Нажмите, чтобы открыть шаги этой сессии',
 'cons.modelsSortAria': 'Сортировка рейтинга моделей',
 'cons.modelsSortTokens': 'Токены',
@@ -13642,6 +13693,9 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'steps.safetyLightCount': 'Лёгкая ×{count}',
 'steps.safetyHeavyCount': 'Глубокая ×{count}',
 'steps.safetyEstInputLabel': 'Оценка входа',
+'steps.safetyModelsLabel': 'Модель проверки',
+'steps.safetyEstLightInputLabel': 'Вход предпроверки',
+'steps.safetyEstOutputLabel': 'Видимый выход',
 'steps.safetyTriggerLabel': 'Триггер',
 'steps.safetyThrottleLabel': '429 / Откат',
 'steps.safetyFallbackCount': 'Откат ×{count}',
@@ -17486,6 +17540,13 @@ anomalyDangerCount: Math.max(0,Number(m.anomalyDangerCount || 0)),
 anomalyTotalDelaySec: Math.max(0,Number(m.anomalyTotalDelaySec || 0)),
 anomalyByKind:
 m.anomalyByKind && typeof m.anomalyByKind === 'object' ?{...m.anomalyByKind} :{},
+isSafetyMonitor: Boolean(m.isSafetyMonitor),
+isEstimated: Boolean(m.isEstimated || m.isSafetyMonitor),
+safetyBlockedMs: Math.max(0,Number(m.safetyBlockedMs || 0)),
+estInputTokensLower: Math.max(0,Number(m.estInputTokensLower || 0)),
+estInputTokensUpper: Math.max(0,Number(m.estInputTokensUpper || 0)),
+estOutputTokensLower: Math.max(0,Number(m.estOutputTokensLower || 0)),
+estOutputTokensUpper: Math.max(0,Number(m.estOutputTokensUpper || 0)),
 };
 if(m.upstreamName)acc.upstreamSet.add(m.upstreamName);
 byDisplay.set(key,acc);
@@ -17511,6 +17572,13 @@ acc.responseTokens += respTok;
 acc.totalTokens += totTok;
 acc.costUsd += costUsd;
 acc.unpricedCalls += unpricedCalls;
+acc.isSafetyMonitor = acc.isSafetyMonitor && Boolean(m.isSafetyMonitor);
+acc.isEstimated = acc.isEstimated || Boolean(m.isEstimated || m.isSafetyMonitor);
+acc.safetyBlockedMs += Math.max(0,Number(m.safetyBlockedMs || 0));
+acc.estInputTokensLower += Math.max(0,Number(m.estInputTokensLower || 0));
+acc.estInputTokensUpper += Math.max(0,Number(m.estInputTokensUpper || 0));
+acc.estOutputTokensLower += Math.max(0,Number(m.estOutputTokensLower || 0));
+acc.estOutputTokensUpper += Math.max(0,Number(m.estOutputTokensUpper || 0));
 acc.anomalySteps += Math.max(0,Number(m.anomalySteps || 0));
 acc.anomalyCount += Math.max(0,Number(m.anomalyCount || 0));
 acc.anomalyDangerCount += Math.max(0,Number(m.anomalyDangerCount || 0));
@@ -17555,7 +17623,11 @@ sourceLabels: acc.sourceLabels,
 };
 }
 const promptTok = acc.inputTokens + acc.cacheReadTokens;
-const cacheHitPct = promptTok > 0 ? +((acc.cacheReadTokens / promptTok)* 100).toFixed(1): 0;
+const cacheHitPct = acc.isEstimated
+? null
+: promptTok > 0
+? +((acc.cacheReadTokens / promptTok)* 100).toFixed(1)
+: 0;
 const rawAvgTps =
 acc.allSpeedExact && acc.speedSeconds > 0
 ? acc.speedTokens / acc.speedSeconds
@@ -17585,6 +17657,18 @@ cacheHitPct,
 avgTokPerSec,
 avgTtftSec,
 ttftSampleCount: acc.ttftSampleCount,
+...(acc.isEstimated
+?{
+isSafetyMonitor: acc.isSafetyMonitor,
+isEstimated: true,
+safetyBlockedMs: acc.safetyBlockedMs,
+safetyAvgMs: acc.calls > 0 ? Math.round(acc.safetyBlockedMs / acc.calls): 0,
+estInputTokensLower: acc.estInputTokensLower,
+estInputTokensUpper: acc.estInputTokensUpper,
+estOutputTokensLower: acc.estOutputTokensLower,
+estOutputTokensUpper: acc.estOutputTokensUpper,
+}
+:{}),
 ...(acc.anomalyCount > 0
 ?{
 anomalySteps: acc.anomalySteps,
@@ -18224,12 +18308,43 @@ value: formatStepSafetyCountsText(sr),
 danger: isHeavy,
 },
 ];
+const models = Array.isArray(sr.models)? sr.models.filter(Boolean):[];
+if(models.length === 1){
+rows.push({
+text: t('steps.safetyModelsLabel'),
+value: models[0],
+});
+} else if(models.length > 1){
+rows.push({
+text: t('steps.safetyModelsLabel'),
+value: `×${models.length}`,
+detail: models.join(' · '),
+mono: true,
+expanded: true,
+});
+}
 const lowTok = Math.max(0,Number(sr.estInputTokensLower)|| 0);
 const highTok = Math.max(0,Number(sr.estInputTokensUpper)|| 0);
 if(isHeavy && highTok > 0){
 rows.push({
 text: t('steps.safetyEstInputLabel'),
 value: `~${formatTokens(lowTok)}–${formatTokens(highTok)}`,
+});
+}
+const lightLowTok = Math.max(0,Number(sr.estLightInputTokensLower)|| 0);
+const lightHighTok = Math.max(0,Number(sr.estLightInputTokensUpper)|| 0);
+if(lightHighTok > 0){
+rows.push({
+text: t('steps.safetyEstLightInputLabel'),
+value: `~${formatTokens(lightLowTok)}–${formatTokens(lightHighTok)}`,
+});
+}
+const outLowTok = Math.max(0,Number(sr.estOutputTokensLower)|| 0);
+const outHighTok = Math.max(0,Number(sr.estOutputTokensUpper)|| 0);
+if(outHighTok > 0){
+rows.push({
+text: t('steps.safetyEstOutputLabel'),
+value: `~${formatTokens(outLowTok)}–${formatTokens(outHighTok)}`,
 });
 }
 const rules = Array.isArray(sr.triggerRules)
@@ -18792,6 +18907,9 @@ sr.tier === 'heavy' ? 'Deep Review' : 'Light Pre-check',
 ...(Number(sr.heavyCalls)> 0 ?[`Heavy ×${sr.heavyCalls}`]:[]),
 ...(Number(sr.lightCalls)> 0 ?[`Light ×${sr.lightCalls}`]:[]),
 ...(Number(sr.blockedMs)> 0 ?[`${(Number(sr.blockedMs)/ 1000).toFixed(1)}s`]:[]),
+...(Array.isArray(sr.models)&& sr.models.length > 0
+?[`Model: ${sr.models.join(', ')}`]
+:[]),
 ...(Array.isArray(sr.triggerRules)&& sr.triggerRules.length > 0
 ?[`Rule: ${sr.triggerRules.join(', ')}`]
 :[]),
@@ -20511,6 +20629,7 @@ Number(acc.costUsd || 0).toFixed(4),
 ]),
 ];
 for(const m of models){
+const isEst = Boolean(m.isSafetyMonitor || m.isEstimated);
 rows.push(
 csvRow([
 'model',
@@ -20520,9 +20639,13 @@ Number(m.inputTokens || 0),
 Number(m.cacheReadTokens || 0),
 Number(m.outputTokens || 0),
 Number(m.totalTokens || 0),
-formatPctNumber(m.cacheHitPct || 0),
+isEst ? '' : formatPctNumber(m.cacheHitPct || 0),
 Number(m.costUsd || 0).toFixed(4),
-m.avgTokPerSec != null ? `avg_tps=${Number(m.avgTokPerSec).toFixed(1)}` : '',
+isEst
+? 'estimated=true;safety_monitor=true'
+: m.avgTokPerSec != null
+? `avg_tps=${Number(m.avgTokPerSec).toFixed(1)}`
+: '',
 ])
 );
 }
@@ -22997,6 +23120,10 @@ a[k]?.calls !== b[k]?.calls ||
 (a[k]?.avgTokPerSec ?? null)!==(b[k]?.avgTokPerSec ?? null)||
 (a[k]?.avgTtftSec ?? null)!==(b[k]?.avgTtftSec ?? null)||
 (a[k]?.cacheHitPct ?? null)!==(b[k]?.cacheHitPct ?? null)||
+Boolean(a[k]?.isSafetyMonitor)!== Boolean(b[k]?.isSafetyMonitor)||
+Number(a[k]?.safetyBlockedMs || 0)!== Number(b[k]?.safetyBlockedMs || 0)||
+Number(a[k]?.estInputTokensUpper || 0)!== Number(b[k]?.estInputTokensUpper || 0)||
+Number(a[k]?.estOutputTokensUpper || 0)!== Number(b[k]?.estOutputTokensUpper || 0)||
 Number(a[k]?.anomalyCount || 0)!== Number(b[k]?.anomalyCount || 0)||
 Number(a[k]?.anomalySteps || 0)!== Number(b[k]?.anomalySteps || 0)
 ){
@@ -42811,11 +42938,37 @@ focusRightEl,
 },
 };
 }
+function formatSafetyAvgDuration(rawMs){
+const ms = Math.max(0,Number(rawMs)|| 0);
+if(ms <= 0)return '';
+if(ms < 1000)return `${Math.round(ms)}ms`;
+return `${Number((ms / 1000).toFixed(1))}s`;
+}
 
 function updateBreakdownItemRow(refs,item,totalsCtx,sortMode = 'tokens'){
 const displayLabel = item.label || item.name || item.shortName || '—';
+const isEst = Boolean(item.isSafetyMonitor || item.isEstimated);
+const estLowIn = Math.max(0,Number(item.estInputTokensLower)|| 0);
+const estHighIn = Math.max(0,Number(item.estInputTokensUpper)|| 0);
+const estRangeText =
+isEst && estHighIn > 0
+? t('cons.safetyModelInRange',{
+low: formatTokensPrecise(estLowIn),
+high: formatTokensPrecise(estHighIn),
+})
+: '';
+const safetyAvgDur = isEst ? formatSafetyAvgDuration(item.safetyAvgMs): '';
+const rowTitle = isEst
+?[
+item.title || displayLabel,
+estRangeText,
+safetyAvgDur ? t('cons.safetyModelAvgDur',{dur: safetyAvgDur}): '',
+]
+.filter(Boolean)
+.join(' · ')
+: item.title || displayLabel;
 patchText(refs.nameTextEl,displayLabel);
-patchAttr(refs.nameEl,'title',item.title || displayLabel);
+patchAttr(refs.nameEl,'title',rowTitle);
 const total = Number(item.totalTokens || 0);
 const costVal = Number(item.costUsd || 0);
 const callsCount = Number(item.calls || 0);
@@ -42824,6 +42977,7 @@ callsCount > 0 && Number(item.unpricedCalls || 0)>= callsCount && !(costVal > 0)
 const costText = formatUsd(isAllUnpriced ? null : costVal,{
 precise: costVal > 0 && costVal < 0.1,
 });
+const fmtTok =(n)=>(isEst ? `~${formatTokensPrecise(n)}` : formatTokensPrecise(n));
 const avgTps =
 item.avgTokPerSec != null &&
 Number.isFinite(Number(item.avgTokPerSec))&&
@@ -42895,11 +43049,13 @@ effCostPer1M !== null
 cost: formatUsd(effCostPer1M,{precise: effCostPer1M < 0.1}),
 })
 : '';
-const cachePart = t('cons.topConvCacheMeta',{pct: cachePctStr});
+const cachePart = isEst
+? t('cons.safetyModelCacheUnknown')
+: t('cons.topConvCacheMeta',{pct: cachePctStr});
 patchText(refs.focusLeftEl,unitPart ? `${unitPart} · ${cachePart}` : cachePart);
 patchText(
 refs.focusRightEl,
-`${formatTokensPrecise(total)} · ${t('cons.callsCount',{calls: callsCount})}`
+`${fmtTok(total)} · ${t('cons.callsCount',{calls: callsCount})}`
 );
 return;
 }
@@ -42912,7 +43068,11 @@ patchAttr(refs.pctBadge,'title',avgTps !== null ? t('cons.speedRelTip'): null);
 patchText(refs.pctBadge,avgTps !== null ? `${Math.round(speedPct)}%` : '');
 patchText(
 refs.totalTokEl,
-avgTtft !== null ? t('cons.focusTtft',{ttft: formatMetric(avgTtft,'s')}): ''
+avgTtft !== null
+? t('cons.focusTtft',{ttft: formatMetric(avgTtft,'s')})
+: safetyAvgDur
+? t('cons.safetyModelAvgDur',{dur: safetyAvgDur})
+: ''
 );
 patchText(refs.costEl,formatSpeedMetric(avgTps,' tok/s'));
 patchAttr(refs.segBar.el,'hidden',true);
@@ -42928,7 +43088,11 @@ patchAttr(refs.perfFootEl,'hidden',true);
 patchAttr(refs.focusFootEl,'hidden',false);
 patchText(
 refs.focusLeftEl,
-t('cons.focusSpeedMeta',{
+isEst
+? safetyAvgDur
+? t('cons.safetyModelAvgDur',{dur: safetyAvgDur})
+: t('cons.safetyModelCacheUnknown')
+: t('cons.focusSpeedMeta',{
 ttft: formatMetric(avgTtft,'s'),
 cache: cachePctStr,
 out: formatTokensPrecise(outTok),
@@ -42947,7 +43111,7 @@ callsBase > 0 && callsCount > 0
 patchAttr(refs.pctBadge,'hidden',false);
 patchAttr(refs.pctBadge,'title',null);
 patchText(refs.pctBadge,formatPctNumber(callsShare,{withSymbol: true}));
-patchText(refs.totalTokEl,formatTokensPrecise(total));
+patchText(refs.totalTokEl,fmtTok(total));
 patchText(refs.costEl,t('cons.callsCount',{calls: callsCount}));
 patchAttr(refs.segBar.el,'hidden',true);
 patchAttr(refs.metricBarEl,'hidden',false);
@@ -42964,11 +43128,18 @@ const avgPerCall = callsCount > 0 ? total / callsCount : 0;
 patchText(
 refs.focusLeftEl,
 t('cons.focusCallsMeta',{
-avgTok: formatTokensPrecise(avgPerCall),
+avgTok: fmtTok(avgPerCall),
 cost: costText,
 })
 );
-patchText(refs.focusRightEl,t('cons.topConvCacheMeta',{pct: cachePctStr}));
+patchText(
+refs.focusRightEl,
+isEst
+? safetyAvgDur
+? t('cons.safetyModelAvgDur',{dur: safetyAvgDur})
+: t('cons.safetyModelCacheUnknown')
+: t('cons.topConvCacheMeta',{pct: cachePctStr})
+);
 return;
 }
 patchText(refs.inLbl,t('cons.footInput'));
@@ -42983,7 +43154,7 @@ grandTotalTokens > 0 && total > 0 ? Math.min(1,Math.max(0.008,total / grandTotal
 patchAttr(refs.pctBadge,'hidden',false);
 patchAttr(refs.pctBadge,'title',null);
 patchText(refs.pctBadge,formatPctNumber(share,{withSymbol: true}));
-patchText(refs.totalTokEl,formatTokensPrecise(total));
+patchText(refs.totalTokEl,fmtTok(total));
 patchText(refs.costEl,costText);
 const responseTok =
 item.responseTokens != null
@@ -43001,36 +43172,12 @@ scaleRatio,
 });
 patchAttr(refs.tokenFootEl,'hidden',false);
 patchAttr(refs.focusFootEl,'hidden',true);
-patchText(refs.inVal,formatTokensPrecise(item.inputTokens || 0));
-patchText(refs.cacheVal,formatTokensPrecise(item.cacheReadTokens || 0));
-patchText(refs.outVal,formatTokensPrecise(responseTok));
-patchText(refs.thinkVal,formatTokensPrecise(thinkingTok));
+patchAttr(refs.perfFootEl,'hidden',true);
+patchText(refs.inVal,fmtTok(item.inputTokens || 0));
+patchText(refs.cacheVal,isEst ? '—' : formatTokensPrecise(item.cacheReadTokens || 0));
+patchText(refs.outVal,fmtTok(responseTok));
+patchText(refs.thinkVal,isEst ? '—' : formatTokensPrecise(thinkingTok));
 patchText(refs.callsVal,String(callsCount));
-const hasPerfMeta = avgTps !== null || avgTtft !== null || effCostPer1M !== null;
-patchAttr(refs.perfFootEl,'hidden',!hasPerfMeta);
-if(hasPerfMeta){
-if(avgTps !== null || avgTtft !== null){
-patchText(
-refs.perfMainEl,
-t('steps.modelPerfFoot',{
-tps: formatSpeedMetric(avgTps,' tok/s'),
-ttft: formatMetric(avgTtft,'s'),
-cache: cachePctStr,
-})
-);
-} else{
-patchText(refs.perfMainEl,t('cons.topConvCacheMeta',{pct: cachePctStr}));
-}
-patchAttr(refs.perfUnitCostEl,'hidden',effCostPer1M === null);
-patchText(
-refs.perfUnitCostEl,
-effCostPer1M !== null
-? t('cons.modelUnitCost',{
-cost: formatUsd(effCostPer1M,{precise: effCostPer1M < 0.1}),
-})
-: ''
-);
-}
 }
 
 function createConsumptionBreakdownRowBuilders({
@@ -56099,7 +56246,7 @@ nextSortSig !== lastAnimatedSortSig;
 patchKeyedList(modelsListEl,models,{
 keyFn:(m)=> m.displayText || m.label || m.shortName,
 sigFn:(m)=>
-`${localeSig}:${modelsCurrencySig}:${modelsSortBy}:${m.displayText}:${m.displayTitle}:${m.totalTokens}:${m.inputTokens}:${m.cacheReadTokens}:${m.responseTokens}:${m.thinkingTokens}:${m.costUsd}:${m.unpricedCalls}:${m.calls}:${m.avgTokPerSec ?? ''}:${m.avgTtftSec ?? ''}:${m.cacheHitPct ?? ''}:${modelsTotalTok}:${modelsTotalCost.toFixed(4)}:${modelsTotalCalls}:${modelsMaxAvgTps}`,
+`${localeSig}:${modelsCurrencySig}:${modelsSortBy}:${m.displayText}:${m.displayTitle}:${m.totalTokens}:${m.inputTokens}:${m.cacheReadTokens}:${m.responseTokens}:${m.thinkingTokens}:${m.costUsd}:${m.unpricedCalls}:${m.calls}:${m.avgTokPerSec ?? ''}:${m.avgTtftSec ?? ''}:${m.cacheHitPct ?? ''}:${m.isSafetyMonitor ? 1 : 0}:${m.safetyBlockedMs || 0}:${m.estInputTokensUpper || 0}:${m.estOutputTokensUpper || 0}:${modelsTotalTok}:${modelsTotalCost.toFixed(4)}:${modelsTotalCalls}:${modelsMaxAvgTps}`,
 createRow: createBreakdownItemRow,
 updateRow:(refs,m)=>{
 updateBreakdownItemRow(

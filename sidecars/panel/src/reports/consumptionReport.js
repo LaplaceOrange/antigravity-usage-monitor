@@ -93,6 +93,7 @@ export function buildConsumptionCsv(
   ];
 
   for (const m of models) {
+    const isEst = Boolean(m.isSafetyMonitor || m.isEstimated);
     rows.push(
       csvRow([
         'model',
@@ -102,9 +103,13 @@ export function buildConsumptionCsv(
         Number(m.cacheReadTokens || 0),
         Number(m.outputTokens || 0),
         Number(m.totalTokens || 0),
-        formatPctNumber(m.cacheHitPct || 0),
+        isEst ? '' : formatPctNumber(m.cacheHitPct || 0),
         Number(m.costUsd || 0).toFixed(4),
-        m.avgTokPerSec != null ? `avg_tps=${Number(m.avgTokPerSec).toFixed(1)}` : '',
+        isEst
+          ? 'estimated=true;safety_monitor=true'
+          : m.avgTokPerSec != null
+            ? `avg_tps=${Number(m.avgTokPerSec).toFixed(1)}`
+            : '',
       ])
     );
   }

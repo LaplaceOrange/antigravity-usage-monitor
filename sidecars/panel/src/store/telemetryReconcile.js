@@ -723,6 +723,10 @@ export function isEquivalentTelemetry(prev, next) {
         (a[k]?.avgTokPerSec ?? null) !== (b[k]?.avgTokPerSec ?? null) ||
         (a[k]?.avgTtftSec ?? null) !== (b[k]?.avgTtftSec ?? null) ||
         (a[k]?.cacheHitPct ?? null) !== (b[k]?.cacheHitPct ?? null) ||
+        Boolean(a[k]?.isSafetyMonitor) !== Boolean(b[k]?.isSafetyMonitor) ||
+        Number(a[k]?.safetyBlockedMs || 0) !== Number(b[k]?.safetyBlockedMs || 0) ||
+        Number(a[k]?.estInputTokensUpper || 0) !== Number(b[k]?.estInputTokensUpper || 0) ||
+        Number(a[k]?.estOutputTokensUpper || 0) !== Number(b[k]?.estOutputTokensUpper || 0) ||
         Number(a[k]?.anomalyCount || 0) !== Number(b[k]?.anomalyCount || 0) ||
         Number(a[k]?.anomalySteps || 0) !== Number(b[k]?.anomalySteps || 0)
       ) {

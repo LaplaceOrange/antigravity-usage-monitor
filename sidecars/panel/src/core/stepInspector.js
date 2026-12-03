@@ -308,6 +308,9 @@ export function buildStepDiagnosticMarkdown(
       ...(Number(sr.heavyCalls) > 0 ? [`Heavy ×${sr.heavyCalls}`] : []),
       ...(Number(sr.lightCalls) > 0 ? [`Light ×${sr.lightCalls}`] : []),
       ...(Number(sr.blockedMs) > 0 ? [`${(Number(sr.blockedMs) / 1000).toFixed(1)}s`] : []),
+      ...(Array.isArray(sr.models) && sr.models.length > 0
+        ? [`Model: ${sr.models.join(', ')}`]
+        : []),
       ...(Array.isArray(sr.triggerRules) && sr.triggerRules.length > 0
         ? [`Rule: ${sr.triggerRules.join(', ')}`]
         : []),

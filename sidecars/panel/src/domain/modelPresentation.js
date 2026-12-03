@@ -436,6 +436,13 @@ export function mergeModelsByDisplayName(models = [], settings = {}, options = {
         anomalyTotalDelaySec: Math.max(0, Number(m.anomalyTotalDelaySec || 0)),
         anomalyByKind:
           m.anomalyByKind && typeof m.anomalyByKind === 'object' ? { ...m.anomalyByKind } : {},
+        isSafetyMonitor: Boolean(m.isSafetyMonitor),
+        isEstimated: Boolean(m.isEstimated || m.isSafetyMonitor),
+        safetyBlockedMs: Math.max(0, Number(m.safetyBlockedMs || 0)),
+        estInputTokensLower: Math.max(0, Number(m.estInputTokensLower || 0)),
+        estInputTokensUpper: Math.max(0, Number(m.estInputTokensUpper || 0)),
+        estOutputTokensLower: Math.max(0, Number(m.estOutputTokensLower || 0)),
+        estOutputTokensUpper: Math.max(0, Number(m.estOutputTokensUpper || 0)),
       };
       if (m.upstreamName) acc.upstreamSet.add(m.upstreamName);
       byDisplay.set(key, acc);
@@ -463,6 +470,13 @@ export function mergeModelsByDisplayName(models = [], settings = {}, options = {
     acc.totalTokens += totTok;
     acc.costUsd += costUsd;
     acc.unpricedCalls += unpricedCalls;
+    acc.isSafetyMonitor = acc.isSafetyMonitor && Boolean(m.isSafetyMonitor);
+    acc.isEstimated = acc.isEstimated || Boolean(m.isEstimated || m.isSafetyMonitor);
+    acc.safetyBlockedMs += Math.max(0, Number(m.safetyBlockedMs || 0));
+    acc.estInputTokensLower += Math.max(0, Number(m.estInputTokensLower || 0));
+    acc.estInputTokensUpper += Math.max(0, Number(m.estInputTokensUpper || 0));
+    acc.estOutputTokensLower += Math.max(0, Number(m.estOutputTokensLower || 0));
+    acc.estOutputTokensUpper += Math.max(0, Number(m.estOutputTokensUpper || 0));
 
     acc.anomalySteps += Math.max(0, Number(m.anomalySteps || 0));
     acc.anomalyCount += Math.max(0, Number(m.anomalyCount || 0));
@@ -511,7 +525,11 @@ export function mergeModelsByDisplayName(models = [], settings = {}, options = {
       };
     }
     const promptTok = acc.inputTokens + acc.cacheReadTokens;
-    const cacheHitPct = promptTok > 0 ? +((acc.cacheReadTokens / promptTok) * 100).toFixed(1) : 0;
+    const cacheHitPct = acc.isEstimated
+      ? null
+      : promptTok > 0
+        ? +((acc.cacheReadTokens / promptTok) * 100).toFixed(1)
+        : 0;
     const rawAvgTps =
       acc.allSpeedExact && acc.speedSeconds > 0
         ? acc.speedTokens / acc.speedSeconds
@@ -542,6 +560,18 @@ export function mergeModelsByDisplayName(models = [], settings = {}, options = {
       avgTokPerSec,
       avgTtftSec,
       ttftSampleCount: acc.ttftSampleCount,
+      ...(acc.isEstimated
+        ? {
+            isSafetyMonitor: acc.isSafetyMonitor,
+            isEstimated: true,
+            safetyBlockedMs: acc.safetyBlockedMs,
+            safetyAvgMs: acc.calls > 0 ? Math.round(acc.safetyBlockedMs / acc.calls) : 0,
+            estInputTokensLower: acc.estInputTokensLower,
+            estInputTokensUpper: acc.estInputTokensUpper,
+            estOutputTokensLower: acc.estOutputTokensLower,
+            estOutputTokensUpper: acc.estOutputTokensUpper,
+          }
+        : {}),
       ...(acc.anomalyCount > 0
         ? {
             anomalySteps: acc.anomalySteps,

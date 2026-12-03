@@ -334,12 +334,43 @@ export function buildStepSafetyReviewDiagnostic(st) {
       danger: isHeavy,
     },
   ];
+  const models = Array.isArray(sr.models) ? sr.models.filter(Boolean) : [];
+  if (models.length === 1) {
+    rows.push({
+      text: t('steps.safetyModelsLabel'),
+      value: models[0],
+    });
+  } else if (models.length > 1) {
+    rows.push({
+      text: t('steps.safetyModelsLabel'),
+      value: `×${models.length}`,
+      detail: models.join(' · '),
+      mono: true,
+      expanded: true,
+    });
+  }
   const lowTok = Math.max(0, Number(sr.estInputTokensLower) || 0);
   const highTok = Math.max(0, Number(sr.estInputTokensUpper) || 0);
   if (isHeavy && highTok > 0) {
     rows.push({
       text: t('steps.safetyEstInputLabel'),
       value: `~${formatTokens(lowTok)}–${formatTokens(highTok)}`,
+    });
+  }
+  const lightLowTok = Math.max(0, Number(sr.estLightInputTokensLower) || 0);
+  const lightHighTok = Math.max(0, Number(sr.estLightInputTokensUpper) || 0);
+  if (lightHighTok > 0) {
+    rows.push({
+      text: t('steps.safetyEstLightInputLabel'),
+      value: `~${formatTokens(lightLowTok)}–${formatTokens(lightHighTok)}`,
+    });
+  }
+  const outLowTok = Math.max(0, Number(sr.estOutputTokensLower) || 0);
+  const outHighTok = Math.max(0, Number(sr.estOutputTokensUpper) || 0);
+  if (outHighTok > 0) {
+    rows.push({
+      text: t('steps.safetyEstOutputLabel'),
+      value: `~${formatTokens(outLowTok)}–${formatTokens(outHighTok)}`,
     });
   }
   const rules = Array.isArray(sr.triggerRules)

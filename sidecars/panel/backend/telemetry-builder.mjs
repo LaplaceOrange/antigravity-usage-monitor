@@ -58,6 +58,7 @@ import { recordAccountQuotaSnapshot } from './account-quota-history.mjs';
 import {
   SM_DAY_MS,
   SM_RETENTION_MS,
+  buildSafetyMonitorModelBreakdown,
   correlateSafetyReviewsToSteps,
   refreshSafetyMonitorTelemetry,
   summarizeSafetyMonitorForRange,
@@ -1213,6 +1214,14 @@ function collectExternalActiveToolIntervals({
   return intervals.length > 0 ? intervals : null;
 }
 
+function appendSafetyModelsToBreakdown(baseBreakdown, safetyRange, poolFilter = '') {
+  const base = Array.isArray(baseBreakdown) ? baseBreakdown : [];
+  if ((poolFilter && poolFilter !== 'all') || !safetyRange) return base;
+  const safetyModels = buildSafetyMonitorModelBreakdown(safetyRange);
+  if (safetyModels.length === 0) return base;
+  return [...base, ...safetyModels];
+}
+
 function attachSafetyReviewsToActiveConversation(
   activeConversation,
   {
@@ -1272,6 +1281,7 @@ function attachSafetyReviewsToActiveConversation(
   });
   const matchedByStep = correlateSafetyReviewsToSteps(agentStepLists, reviewEvents, {
     otherActiveIntervals,
+    modelAliases: safetyMonitorSnapshot?.discoveredModelAliases || null,
   });
   if (matchedByStep.size === 0) return activeConversation;
 
@@ -2869,7 +2879,11 @@ export async function buildTelemetryPayloadInternal(
       weeklyCapacityEstimate,
     },
     ...(!isRemote ? { cacheRebuild: getLocalCacheRebuildStatus() } : {}),
-    modelBreakdown,
+    modelBreakdown: appendSafetyModelsToBreakdown(
+      modelBreakdown,
+      selectedSafetyRange,
+      selectedWindow.pool
+    ),
   };
 
   const endpointSig = isRemote
@@ -3314,7 +3328,11 @@ function tryBuildFastConsumptionPayload(filterOpts = {}) {
       topWorkspaces: enrichTopWorkspaces(agg.topWorkspaces, snap.sessions?.conversations),
       ...(safetyRange ? { safetyRange } : {}),
     },
-    modelBreakdown: agg.modelBreakdown,
+    modelBreakdown: appendSafetyModelsToBreakdown(
+      agg.modelBreakdown,
+      safetyRange,
+      agg.selectedWindow.pool
+    ),
   };
 }
 
@@ -3342,6 +3360,11 @@ function tryBuildConsumptionPresetsPayload(filterOpts = {}) {
       : null;
     enrichedRanges[rangeKey] = {
       ...entry,
+      modelBreakdown: appendSafetyModelsToBreakdown(
+        entry?.modelBreakdown,
+        safetyRange,
+        entry?.selectedRange?.pool
+      ),
       topConversations: enrichTopConversationTitles(
         entry?.topConversations,
         snap.sessions?.conversations

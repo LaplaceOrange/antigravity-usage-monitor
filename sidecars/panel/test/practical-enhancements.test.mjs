@@ -800,17 +800,14 @@ test('Feature 6: model ranking multi-metric sort with efficiency footer & valida
   consView = ConsumptionView();
   document.body.appendChild(consView.el);
 
-  // Default sorted by Tokens -> model-high-tok first with Token share (66.7%) & full info
+  // Default sorted by Tokens -> model-high-tok first with Token share (66.7%) & clean token breakdown only
   let rows = consView.el.querySelectorAll('.cons-item-row');
   assert.equal(rows.length, 2);
   assert.equal(rows[0].querySelector('.cons-row-title-text').textContent, 'model-high-tok');
   assert.equal(rows[0].querySelector('.cons-share-pill').textContent, '66.7%');
   const perfFoot = rows[0].querySelector('.cons-model-perf-foot');
-  assert.equal(perfFoot.hasAttribute('hidden'), false);
-  assert.match(perfFoot.querySelector('.cons-model-perf-main').textContent, /32\.5 tok\/s/);
-  assert.match(perfFoot.querySelector('.cons-model-perf-main').textContent, /2\.1s/);
-  assert.equal(perfFoot.querySelector('.cons-model-anom-tag'), null);
-  assert.match(perfFoot.querySelector('.cons-model-unit-cost').textContent, /\$0\.75\/1M/);
+  assert.equal(perfFoot.hasAttribute('hidden'), true);
+  assert.equal(rows[0].querySelector('.cons-item-foot').hasAttribute('hidden'), false);
   assert.equal(rows[0].querySelector('.cons-model-focus-foot').hasAttribute('hidden'), true);
 
   // Switch model ranking sort to Speed -> model-fast-costly first, pct becomes relative speed (100%), focuses on speed
