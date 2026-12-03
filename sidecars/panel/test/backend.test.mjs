@@ -872,11 +872,13 @@ test('cached usage follows rolling boundaries and reprices unchanged steps', asy
   const first = await build();
   assert.equal(first.consumption.account.totalTokens, 900);
   assert.equal(first.consumption.account.costUsd, 0.09);
+  assert.equal(first.conversations[0].sessionCostUsd, 0.18);
 
   now += 1;
   const crossing = await build();
   assert.equal(crossing.consumption.account.totalTokens, 920);
   assert.equal(crossing.consumption.account.calls, 1);
+  assert.equal(crossing.conversations[0].sessionCostUsd, 0.18);
 
   now += 1;
   h.state.localCatalog = priceCatalog(1000);
@@ -885,6 +887,7 @@ test('cached usage follows rolling boundaries and reprices unchanged steps', asy
   assert.equal(repriced.consumption.account.totalTokens, 920);
   assert.equal(repriced.consumption.account.costUsd, 0.92);
   assert.equal(repriced.activeConversation.recentSteps[0].costUsd, 0.92);
+  assert.equal(repriced.conversations[0].sessionCostUsd, 1.82);
 });
 
 test('modelBreakdown exposes avgTtftSec, cacheHitPct, and subagent scoped breakdowns + fit math helpers', async () => {

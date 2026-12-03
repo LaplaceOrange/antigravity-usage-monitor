@@ -2334,6 +2334,14 @@ export async function buildTelemetryPayloadInternal(
   const uiBundleVersion = computeRuntimeCodeVersion();
 
   // 预计算近期会话与运行中会话的轻量缓存速览指标（零额外 RPC 与零 SQLite 冷会话水合开销）
+  const lastSnapshot = lastCompletedTelemetrySnapshotsByEndpoint.get(endpointId);
+  const quickCosts =
+    lastSnapshot?.quickCosts &&
+    lastSnapshot.catalogRevision === modelInputs.catalogRevision &&
+    lastSnapshot.phaseEpoch === modelInputs.phaseEpoch &&
+    isDeepStrictEqual(lastSnapshot.aggContext?.modelInputs?.dynamicModelMap, dynamicModelMap)
+      ? lastSnapshot.quickCosts
+      : new WeakMap();
   const quickStatsMemo = new Map();
   const getConversationQuickStats = (rootConv) => {
     const cidKey = String(rootConv?.cascadeId || '').toLowerCase();
@@ -2347,12 +2355,24 @@ export async function buildTelemetryPayloadInternal(
     let totalCost = 0;
     let unpricedCalls = 0;
     const accumulateStepsCost = (steps) => {
+      if (!steps.length) return;
+      const cached = quickCosts.get(steps);
+      // Keep the original addition order when several agents contribute to one rounded price.
+      const startingCost = totalCost;
+      if (cached && cached.startingCost === startingCost) {
+        totalCost = cached.totalCost;
+        unpricedCalls += cached.unpricedCalls;
+        return;
+      }
+      let missing = 0;
       for (const st of steps) {
         const mInfo = resolveStepModel(st);
         const c = computeStepCost(st, mInfo.pricing);
-        if (c === null) unpricedCalls += 1;
+        if (c === null) missing += 1;
         else totalCost += c;
       }
+      quickCosts.set(steps, { startingCost, totalCost, unpricedCalls: missing });
+      unpricedCalls += missing;
     };
     accumulateStepsCost(rootSteps);
 
@@ -2864,6 +2884,7 @@ export async function buildTelemetryPayloadInternal(
       }
     }
     lastCompletedTelemetrySnapshotsByEndpoint.set(endpointId, {
+      quickCosts,
       endpointId,
       isRemote,
       endpointSig,

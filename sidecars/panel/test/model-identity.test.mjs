@@ -13,8 +13,18 @@ import { mergeModelsByDisplayName, resolveModelDisplayInfo } from '../src/domain
 import { buildStepsMarkdownReport } from '../src/reports/stepsReport.js';
 import { i18nStore, setI18nLanguage } from '../src/i18n/index.js';
 import { backendHarness } from './backend-harness.mjs';
+import { formatUpstreamModelId } from '../backend/model-pricing.mjs';
 
 const FLASH = 'MODEL_PLACEHOLDER_M318', ARGON = 'MODEL_PLACEHOLDER_M418';
+test('opaque upstream annotations follow model metadata and alternate route IDs', () => {
+  const info = { label: 'Gemini Carbon' };
+  const route = 'gemini-pro-orchestrator';
+  assert.equal(formatUpstreamModelId(route, info), `${route} (carbon-4)`);
+  info.label = 'Gemini Argon';
+  assert.equal(formatUpstreamModelId(route, info), `${route} (argon-4)`);
+  assert.equal(formatUpstreamModelId('flash-worker-agy', info), 'flash-worker-agy (argon-4)');
+  assert.equal(formatUpstreamModelId(route, null), `${route} (carbon-4)`);
+});
 const PROMO_CLOCK_MS = Date.parse('2026-11-17T12:00:20Z');
 const createdAtMs = PROMO_CLOCK_MS - 20_000;
 function step(index, model, checkpoint = false) {
