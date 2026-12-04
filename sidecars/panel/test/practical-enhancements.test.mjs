@@ -3442,7 +3442,11 @@ test('Issue #60: background safety monitor is always-on without a settings toggl
     assert.equal(firstSafetyFill.style.getPropertyValue('--safety-w'), '1.5%');
     assert.equal(firstSafetyFill.classList.contains('is-active'), true);
     assert.equal(quotaWidget.el.querySelector('.quota-legend-item.is-safety-item').hidden, false);
-    assert.match(firstTrack.getAttribute('title') || '', /1\.5%/);
+    assert.equal(firstTrack.getAttribute('title'), null);
+    firstSafetyFill.dispatchEvent({ type: 'mouseenter', target: firstSafetyFill, clientX: 120 });
+    assert.equal(quotaWidget.refs.hoverPopoverEl.hidden, false);
+    assert.match(quotaWidget.refs.hoverPopoverEl.textContent, /1\.5%/);
+    firstSafetyFill.dispatchEvent({ type: 'mouseleave', target: firstSafetyFill });
 
     // 2. SafetyMonitorCard hides on remote endpoints (enabled=false) and shows by default on local endpoints
     assert.ok(consView.refs.safetyMonitorCard, 'ConsumptionView mounts SafetyMonitorCard');

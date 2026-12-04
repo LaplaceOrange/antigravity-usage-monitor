@@ -1551,6 +1551,90 @@
   );
 }
 
+.quota-panel .progress-fill.is-active:hover,
+.quota-panel .progress-fill-safety.is-active:hover,
+.quota-panel .progress-fill-external.is-active:hover,
+.quota-panel .progress-fill-reserved.is-active:hover {
+  filter: brightness(1.1);
+}
+
+/* 可用额度分段自定义悬停浮窗 */
+.quota-hover-popover {
+  min-width: 132px;
+  max-width: min(280px, calc(100% - 12px));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.quota-seg-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.quota-seg-tip-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.quota-seg-tip-label {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.quota-seg-tip-pct {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.quota-seg-tip-cost {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding-left: 20px;
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.quota-seg-tip-usd {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.quota-seg-tip-sep {
+  color: var(--text-muted);
+}
+
+.quota-seg-tip-fx {
+  color: var(--text-muted);
+}
+
+.quota-seg-tip-line {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.quota-seg-tip-line.is-warn {
+  color: var(--metric-warn);
+  font-weight: 500;
+}
+
+.quota-seg-tip-sub {
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
 /* 可用额度标题旁圈问号触发器及实测倍率预估悬浮卡片 */
 .quota-panel {
   position: relative;
@@ -1803,6 +1887,10 @@
 }
 
 /* --- 4. 上下文双列图例网格 (Context 10-Channel Legend Grid) --- */
+.ctx-panel {
+  position: relative;
+}
+
 .ctx-legend-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1827,6 +1915,164 @@
   gap: 5px;
   color: var(--text-secondary);
   white-space: nowrap;
+  min-width: 0;
+}
+
+.legend-label {
+  display: inline-block;
+  line-height: 1.25;
+}
+
+/* 仅当该上下文通道解析出实际注入项明细时，在下方文字呈现细腻点状虚线提示可悬停（严格仅文字本身触发） */
+.legend-label.has-detail {
+  border-bottom: 1px dotted color-mix(in srgb, var(--text-muted) 85%, transparent);
+  padding-bottom: 1px;
+  cursor: help;
+  transition:
+    color var(--dur-instant) var(--ease-fast),
+    border-color var(--dur-instant) var(--ease-fast);
+}
+
+.legend-label.has-detail.is-detail-hover,
+.legend-label.has-detail:hover {
+  color: var(--text-primary);
+  border-bottom-color: var(--accent-primary);
+}
+
+/* 上下文通道与注入明细自定义悬浮浮窗 */
+.ctx-hover-popover {
+  min-width: 172px;
+  max-width: min(304px, calc(100% - 12px));
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ctx-hover-popover.is-rich-detail {
+  min-width: 224px;
+  max-width: min(328px, calc(100% - 12px));
+  padding: 8px 10px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.ctx-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.ctx-tip-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ctx-tip-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.ctx-tip-count {
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.45;
+  flex-shrink: 0;
+}
+
+.ctx-tip-metric {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ctx-tip-summary {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  line-height: 1.38;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctx-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 196px;
+  overflow-y: auto;
+  padding-top: 5px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.ctx-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ctx-detail-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ctx-detail-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ctx-detail-name {
+  font-size: var(--fs-xs);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctx-detail-tag {
+  padding: 0 4px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  font-size: var(--fs-2xs);
+  line-height: 1.4;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ctx-detail-tok {
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ctx-detail-sub {
+  font-size: var(--fs-2xs);
+  color: var(--text-muted);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 2px;
 }
 
 .swatch {

@@ -214,6 +214,12 @@ export const I18N_MESSAGES_EN_US = Object.freeze({
   'ctx.ch.skillsTitle': 'Installed Skills index and instructions',
   'ctx.ch.userRules': 'User Rules',
   'ctx.ch.userRulesTitle': 'Global and workspace custom user_rules',
+  'ctx.detail.itemCount': '{count} injected',
+  'ctx.detail.toolCount': '{count} tools',
+  'ctx.detail.scopeBuiltin': 'Built-in',
+  'ctx.detail.scopeGlobal': 'Global',
+  'ctx.detail.scopeWorkspace': 'Workspace',
+  'ctx.detail.scopePlugin': 'Plugin',
 
   // Quota Pools Widget
   'quota.weeklyShort': 'Weekly',
@@ -233,6 +239,7 @@ export const I18N_MESSAGES_EN_US = Object.freeze({
   'quota.legendRemaining': 'Remaining',
   'quota.legendExternal': 'Non-self',
   'quota.legendReserved': 'Reserved',
+  'quota.hoverLeases': '{leases} in-flight',
   'quota.paceTipSafeUsed': '{elapsed}% of cycle elapsed ({actual}% used) · Projected ~{proj}% used by reset',
   'quota.paceTipSafeRemaining': '{remTime}% of cycle left ({actual}% remaining) · Projected ~{proj}% left at reset',
   'quota.paceTipOverPaceUsed': '{elapsed}% of cycle elapsed ({actual}% used) · At current pace, depletes in ~{depleteIn} ({earlyBy} early)',

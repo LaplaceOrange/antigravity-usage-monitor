@@ -38,6 +38,40 @@ export function isEquivalentTelemetry(prev, next) {
   if (!prev || !next) return false;
   if (prev === next) return true;
 
+  const sameDetailList = (a, b) => {
+    if (a === b) return true;
+    const la = Array.isArray(a) ? a : null;
+    const lb = Array.isArray(b) ? b : null;
+    if (!la || !lb) return (!la || la.length === 0) && (!lb || lb.length === 0);
+    if (la.length !== lb.length) return false;
+    for (let i = 0; i < la.length; i += 1) {
+      const ia = la[i];
+      const ib = lb[i];
+      if (
+        ia?.name !== ib?.name ||
+        ia?.tokens !== ib?.tokens ||
+        ia?.scope !== ib?.scope ||
+        ia?.pluginName !== ib?.pluginName ||
+        ia?.toolCount !== ib?.toolCount ||
+        Boolean(ia?.exact) !== Boolean(ib?.exact)
+      ) {
+        return false;
+      }
+    }
+    return true;
+  };
+  const sameChannelDetails = (a, b) => {
+    if (a === b) return true;
+    if (!a && !b) return true;
+    if (!a || !b) return false;
+    return (
+      sameDetailList(a.skills, b.skills) &&
+      sameDetailList(a.userRules, b.userRules) &&
+      sameDetailList(a.mcpTools, b.mcpTools) &&
+      sameDetailList(a.systemTools, b.systemTools) &&
+      sameDetailList(a.systemPrompt, b.systemPrompt)
+    );
+  };
   const sameArr = (a, b) => {
     if (a === b) return true;
     if (!Array.isArray(a) || !Array.isArray(b)) return false;
@@ -555,7 +589,8 @@ export function isEquivalentTelemetry(prev, next) {
       pa?.context?.mcpToolsTokens !== na?.context?.mcpToolsTokens ||
       pa?.context?.skillsTokens !== na?.context?.skillsTokens ||
       pa?.context?.systemPromptTokens !== na?.context?.systemPromptTokens ||
-      pa?.context?.userRulesTokens !== na?.context?.userRulesTokens
+      pa?.context?.userRulesTokens !== na?.context?.userRulesTokens ||
+      !sameChannelDetails(pa?.context?.channelDetails, na?.context?.channelDetails)
     ) {
       return false;
     }
@@ -627,6 +662,7 @@ export function isEquivalentTelemetry(prev, next) {
   if (pCtx?.skillsTokens !== nCtx?.skillsTokens) return false;
   if (pCtx?.systemPromptTokens !== nCtx?.systemPromptTokens) return false;
   if (pCtx?.userRulesTokens !== nCtx?.userRulesTokens) return false;
+  if (!sameChannelDetails(pCtx?.channelDetails, nCtx?.channelDetails)) return false;
   if ((pAct?.recentSteps?.length || 0) !== (nAct?.recentSteps?.length || 0)) return false;
   for (let i = 0; pAct?.recentSteps !== nAct?.recentSteps && i < (pAct?.recentSteps?.length || 0); i++) {
     const before = pAct.recentSteps[i], after = nAct.recentSteps[i];

@@ -1021,9 +1021,34 @@ html[data-standalone="true"][data-modern-ui="true"] .app-shell {
   animation: anim-modern-tip-fade 150ms var(--ease-modern);
 }
 
+[data-modern-ui="true"] .ui-hover-popover,
+:host([data-modern-ui="true"]) .ui-hover-popover {
+  border: none;
+  background: var(--modern-surface-card);
+  box-shadow: var(--shadow-popover);
+  transition:
+    opacity 170ms var(--ease-modern),
+    transform 195ms var(--ease-modern);
+}
+
+[data-modern-ui="true"] .ui-hover-popover.is-open.is-tracking,
+:host([data-modern-ui="true"]) .ui-hover-popover.is-open.is-tracking {
+  transition:
+    opacity 170ms var(--ease-modern),
+    transform 195ms var(--ease-modern),
+    left 125ms var(--ease-modern),
+    top 125ms var(--ease-modern);
+}
+
 [data-modern-ui="true"] .step-anomaly-tip-list,
-[data-modern-ui="true"] .step-anomaly-tip-hint {
+[data-modern-ui="true"] .step-anomaly-tip-hint,
+[data-modern-ui="true"] .ctx-detail-list {
   border-color: var(--modern-surface-hover);
+}
+
+[data-modern-ui="true"] .ctx-tip-count,
+[data-modern-ui="true"] .ctx-detail-tag {
+  background: var(--modern-surface-subtle);
 }
 
 [data-modern-ui="true"] .quota-rate-shared-badge,

@@ -537,6 +537,41 @@ function normalizeOwnerAccount(value) {
  */
 const MAX_PRESERVED_BREAKDOWN_STEPS = 64;
 
+function scaleStaticChannelDetails(rawDetails, scale = 1) {
+  if (!rawDetails || typeof rawDetails !== 'object') return null;
+  const effScale = Number.isFinite(scale) && scale > 0 ? scale : 1;
+  const out = {};
+  for (const key of ['systemTools', 'mcpTools', 'skills', 'systemPrompt', 'userRules']) {
+    const list = Array.isArray(rawDetails[key]) ? rawDetails[key] : null;
+    if (!list || list.length === 0) continue;
+    out[key] = list.map((item) => ({
+      ...item,
+      tokens:
+        effScale === 1
+          ? Math.max(0, Math.round(Number(item.tokens || 0)))
+          : Math.max(Number(item.tokens || 0) > 0 ? 1 : 0, Math.round(Number(item.tokens || 0) * effScale)),
+    }));
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function hasStaticContextBreakdownWithoutDetails(cached) {
+  const steps = Array.isArray(cached?.steps) ? cached.steps : [];
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const cb = steps[i]?.contextBreakdown;
+    if (!cb || typeof cb !== 'object') continue;
+    if (cb.details && typeof cb.details === 'object') return false;
+    const staticSum =
+      Number(cb.systemToolsTokens || 0) +
+      Number(cb.mcpToolsTokens || 0) +
+      Number(cb.skillsTokens || 0) +
+      Number(cb.systemPromptTokens || 0) +
+      Number(cb.userRulesTokens || 0);
+    return staticSum > 0;
+  }
+  return false;
+}
+
 function extractStaticContextFromStep(st) {
   const bd = st?.contextBreakdown;
   if (!bd || typeof bd !== 'object') return null;
@@ -562,6 +597,7 @@ function extractStaticContextFromStep(st) {
     Math.max(0, Number(st?.inputTokens || 0)) + Math.max(0, Number(st?.cacheReadTokens || 0));
   const scale =
     rawTotal > 0 && promptTokens >= rawTotal * 0.5 ? promptTokens / rawTotal : 1;
+  const details = scaleStaticChannelDetails(bd.details, scale);
 
   return {
     systemPromptTokens: Math.round(sysPrompt * scale),
@@ -569,6 +605,7 @@ function extractStaticContextFromStep(st) {
     mcpToolsTokens: Math.round(mcpTools * scale),
     skillsTokens: Math.round(skills * scale),
     userRulesTokens: Math.round(userRules * scale),
+    ...(details ? { details } : {}),
   };
 }
 
@@ -3625,6 +3662,7 @@ export async function enumerateAndSyncConversations({
                     Number(prev.contextGroupsTelemetry || 0) >= 3 &&
                     Number(prev.anomalyTelemetry || 0) >= 2 &&
                     prev.imageGenTelemetry &&
+                    Number(prev.contextDetailsTelemetry || 0) >= 1 &&
                     !hasMissingStepFields(prev) &&
                     !hasMissingTurnRailFields(prev) &&
                     Array.isArray(prev.subagentRefs) &&
@@ -3975,6 +4013,7 @@ export async function enumerateAndSyncConversations({
               contextGroupsTelemetry: 3,
               anomalyTelemetry: 2,
               imageGenTelemetry: 1,
+              contextDetailsTelemetry: 1,
               steps: mergedSteps,
               ...(contextPreserved.lastKnownStaticContext
                 ? { lastKnownStaticContext: contextPreserved.lastKnownStaticContext }
@@ -4024,6 +4063,7 @@ export async function enumerateAndSyncConversations({
               Number(prev.contextGroupsTelemetry || 0) < 3 ||
               Number(prev.anomalyTelemetry || 0) < 2 ||
               !prev.imageGenTelemetry ||
+              Number(prev.contextDetailsTelemetry || 0) < 1 ||
               metaChanged;
 
             if (!stepsContentChanged) cacheEntry.steps = prev.steps;
@@ -4406,10 +4446,16 @@ export async function enumerateAndSyncConversations({
     const needsAnomalyUpgrade =
       Number(cached.anomalyTelemetry || 0) < 2 &&
       (Boolean(reqLower) || cached.rawStepCount != null || conv.inSummaries);
+    const needsContextDetailsUpgrade =
+      Number(cached.contextDetailsTelemetry || 0) < 1 &&
+      !cached.offlineTranscriptFallback &&
+      hasLiveBacking &&
+      hasStaticContextBreakdownWithoutDetails(cached);
     if (
       (!cached.turnRailTelemetry ||
         !cached.anomalyTelemetry ||
         needsAnomalyUpgrade ||
+        needsContextDetailsUpgrade ||
         hasMissingTurnRailFields(cached) ||
         needsWakeupTurnRefresh(conv, cached) ||
         hasDroppedContextGroups(cached)) &&

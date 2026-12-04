@@ -2384,6 +2384,12 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'ctx.ch.skillsTitle': '已挂载的 Skills 技能索引与说明',
 'ctx.ch.userRules': '用户规则',
 'ctx.ch.userRulesTitle': '全局与工作区自定义规则 (user_rules)',
+'ctx.detail.itemCount': '已注入 {count} 项',
+'ctx.detail.toolCount': '{count} 工具',
+'ctx.detail.scopeBuiltin': '内置',
+'ctx.detail.scopeGlobal': '全局',
+'ctx.detail.scopeWorkspace': '工作区',
+'ctx.detail.scopePlugin': '插件',
 
 'quota.weeklyShort': '周限',
 'quota.weeklyPool': '周限 ({pool})',
@@ -2402,6 +2408,7 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'quota.legendRemaining': '剩余',
 'quota.legendExternal': '非自用',
 'quota.legendReserved': '预占',
+'quota.hoverLeases': '{leases} 笔并发中',
 'quota.paceTipSafeUsed': '周期已过 {elapsed}%（已用 {actual}%）· 按当前速率预计周期末消耗 ~{proj}%',
 'quota.paceTipSafeRemaining': '周期余时 {remTime}%（剩余 {actual}%）· 按当前速率预计周期末剩余 ~{proj}%',
 'quota.paceTipOverPaceUsed': '周期已过 {elapsed}%（已用 {actual}%）· 按当前速率约 {depleteIn} 后耗尽（早于重置 {earlyBy}）',
@@ -3773,6 +3780,12 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "ctx.ch.skillsTitle": "已安裝的 Skills 索引與說明",
 "ctx.ch.userRules": "使用者規則",
 "ctx.ch.userRulesTitle": "全域與工作區自訂規則 (user_rules)",
+"ctx.detail.itemCount": "已注入 {count} 項",
+"ctx.detail.toolCount": "{count} 工具",
+"ctx.detail.scopeBuiltin": "內建",
+"ctx.detail.scopeGlobal": "全域",
+"ctx.detail.scopeWorkspace": "工作區",
+"ctx.detail.scopePlugin": "外掛",
 "quota.weeklyShort": "週限",
 "quota.weeklyPool": "週限 ({pool})",
 "quota.loading": "讀取中...",
@@ -3790,6 +3803,7 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "quota.legendRemaining": "剩餘",
 "quota.legendExternal": "非自用",
 "quota.legendReserved": "預佔",
+"quota.hoverLeases": "{leases} 筆並發中",
 "quota.paceTipSafeUsed": "週期已過 {elapsed}%（已用 {actual}%）· 按目前速率預計週期末消耗 ~{proj}%",
 "quota.paceTipSafeRemaining": "週期餘時 {remTime}%（剩餘 {actual}%）· 按目前速率預計週期末剩餘 ~{proj}%",
 "quota.paceTipOverPaceUsed": "週期已過 {elapsed}%（已用 {actual}%）· 按目前速率約 {depleteIn} 後耗盡（早於重設 {earlyBy}）",
@@ -5155,6 +5169,12 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'ctx.ch.skillsTitle': 'Installed Skills index and instructions',
 'ctx.ch.userRules': 'User Rules',
 'ctx.ch.userRulesTitle': 'Global and workspace custom user_rules',
+'ctx.detail.itemCount': '{count} injected',
+'ctx.detail.toolCount': '{count} tools',
+'ctx.detail.scopeBuiltin': 'Built-in',
+'ctx.detail.scopeGlobal': 'Global',
+'ctx.detail.scopeWorkspace': 'Workspace',
+'ctx.detail.scopePlugin': 'Plugin',
 
 'quota.weeklyShort': 'Weekly',
 'quota.weeklyPool': 'Weekly ({pool})',
@@ -5173,6 +5193,7 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'quota.legendRemaining': 'Remaining',
 'quota.legendExternal': 'Non-self',
 'quota.legendReserved': 'Reserved',
+'quota.hoverLeases': '{leases} in-flight',
 'quota.paceTipSafeUsed': '{elapsed}% of cycle elapsed ({actual}% used) · Projected ~{proj}% used by reset',
 'quota.paceTipSafeRemaining': '{remTime}% of cycle left ({actual}% remaining) · Projected ~{proj}% left at reset',
 'quota.paceTipOverPaceUsed': '{elapsed}% of cycle elapsed ({actual}% used) · At current pace, depletes in ~{depleteIn} ({earlyBy} early)',
@@ -6544,6 +6565,12 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "ctx.ch.skillsTitle": "読み込み済みスキルのインデックスと手順",
 "ctx.ch.userRules": "ユーザールール",
 "ctx.ch.userRulesTitle": "グローバルおよびワークスペースのカスタム user_rules",
+"ctx.detail.itemCount": "注入 {count} 件",
+"ctx.detail.toolCount": "{count} ツール",
+"ctx.detail.scopeBuiltin": "内蔵",
+"ctx.detail.scopeGlobal": "全体",
+"ctx.detail.scopeWorkspace": "ワークスペース",
+"ctx.detail.scopePlugin": "プラグイン",
 "quota.weeklyShort": "週間",
 "quota.weeklyPool": "週間 ({pool})",
 "quota.loading": "読み込み中...",
@@ -6561,6 +6588,7 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "quota.legendRemaining": "残り",
 "quota.legendExternal": "他者利用",
 "quota.legendReserved": "予約",
+"quota.hoverLeases": "進行中 {leases} 件",
 "quota.paceTipSafeUsed": "周期経過 {elapsed}%（使用 {actual}%）· 現在のペースで期末予想 ~{proj}% 使用",
 "quota.paceTipSafeRemaining": "周期残り {remTime}%（残量 {actual}%）· 現在のペースで期末予想 ~{proj}% 残",
 "quota.paceTipOverPaceUsed": "周期経過 {elapsed}%（使用 {actual}%）· 現在のペースで約 {depleteIn} 後に枯渇（リセットより {earlyBy} 早い）",
@@ -7917,6 +7945,12 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "ctx.ch.skillsTitle": "설치된 스킬 인덱스 및 지침",
 "ctx.ch.userRules": "사용자 규칙",
 "ctx.ch.userRulesTitle": "전역 및 워크스페이스 사용자 지정 규칙 (user_rules)",
+"ctx.detail.itemCount": "주입 {count}개",
+"ctx.detail.toolCount": "도구 {count}",
+"ctx.detail.scopeBuiltin": "기본",
+"ctx.detail.scopeGlobal": "전역",
+"ctx.detail.scopeWorkspace": "워크스페이스",
+"ctx.detail.scopePlugin": "플러그인",
 "quota.weeklyShort": "주간",
 "quota.weeklyPool": "주간 ({pool})",
 "quota.loading": "불러오는 중...",
@@ -7934,6 +7968,7 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "quota.legendRemaining": "잔여",
 "quota.legendExternal": "외부 사용",
 "quota.legendReserved": "예약",
+"quota.hoverLeases": "진행 중 {leases}건",
 "quota.paceTipSafeUsed": "주기 경과 {elapsed}% (사용 {actual}%) · 현재 속도 기준 종료 시 약 {proj}% 사용 예상",
 "quota.paceTipSafeRemaining": "주기 잔여 {remTime}% (남음 {actual}%) · 현재 속도 기준 종료 시 약 {proj}% 잔여 예상",
 "quota.paceTipOverPaceUsed": "주기 경과 {elapsed}% (사용 {actual}%) · 현재 속도면 약 {depleteIn} 후 소진 (초기화보다 {earlyBy} 빠름)",
@@ -9290,6 +9325,12 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "ctx.ch.skillsTitle": "Index und Anleitungen installierter Skills",
 "ctx.ch.userRules": "Nutzerregeln",
 "ctx.ch.userRulesTitle": "Globale und Arbeitsbereichs-user_rules",
+"ctx.detail.itemCount": "{count} injiziert",
+"ctx.detail.toolCount": "{count} Tools",
+"ctx.detail.scopeBuiltin": "Integriert",
+"ctx.detail.scopeGlobal": "Global",
+"ctx.detail.scopeWorkspace": "Arbeitsbereich",
+"ctx.detail.scopePlugin": "Plugin",
 "quota.weeklyShort": "Woche",
 "quota.weeklyPool": "Woche ({pool})",
 "quota.loading": "Lädt...",
@@ -9307,6 +9348,7 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "quota.legendRemaining": "Verbleibend",
 "quota.legendExternal": "Fremdnutzung",
 "quota.legendReserved": "Reserviert",
+"quota.hoverLeases": "{leases} aktiv",
 "quota.paceTipSafeUsed": "{elapsed}% des Zyklus vorbei ({actual}% genutzt) · Prognose bis Reset: ~{proj}% genutzt",
 "quota.paceTipSafeRemaining": "{remTime}% des Zyklus übrig ({actual}% Rest) · Prognose bei Reset: ~{proj}% Rest",
 "quota.paceTipOverPaceUsed": "{elapsed}% des Zyklus vorbei ({actual}% genutzt) · Aktuelles Tempo: leer in ~{depleteIn} ({earlyBy} vor Reset)",
@@ -10663,6 +10705,12 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "ctx.ch.skillsTitle": "Index et instructions des Skills installés",
 "ctx.ch.userRules": "Règles utilisateur",
 "ctx.ch.userRulesTitle": "Règles personnalisées globales et de l'espace de travail (user_rules)",
+"ctx.detail.itemCount": "{count} injectés",
+"ctx.detail.toolCount": "{count} outils",
+"ctx.detail.scopeBuiltin": "Intégré",
+"ctx.detail.scopeGlobal": "Global",
+"ctx.detail.scopeWorkspace": "Espace",
+"ctx.detail.scopePlugin": "Plugin",
 "quota.weeklyShort": "Hebdo",
 "quota.weeklyPool": "Hebdo ({pool})",
 "quota.loading": "Chargement...",
@@ -10680,6 +10728,7 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "quota.legendRemaining": "Restant",
 "quota.legendExternal": "Usage externe",
 "quota.legendReserved": "Réservé",
+"quota.hoverLeases": "{leases} en cours",
 "quota.paceTipSafeUsed": "{elapsed}% du cycle écoulé ({actual}% utilisé) · Projection fin de cycle : ~{proj}%",
 "quota.paceTipSafeRemaining": "{remTime}% du cycle restant ({actual}% restant) · Projection au reset : ~{proj}% restant",
 "quota.paceTipOverPaceUsed": "{elapsed}% du cycle écoulé ({actual}% utilisé) · Au rythme actuel, épuisé dans ~{depleteIn} ({earlyBy} avant reset)",
@@ -12045,6 +12094,12 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'ctx.ch.skillsTitle': 'Danh mục và hướng dẫn các Skills đã cài',
 'ctx.ch.userRules': 'User Rules',
 'ctx.ch.userRulesTitle': 'Quy tắc user_rules toàn cục và theo workspace',
+'ctx.detail.itemCount': 'Đã nạp {count} mục',
+'ctx.detail.toolCount': '{count} công cụ',
+'ctx.detail.scopeBuiltin': 'Tích hợp',
+'ctx.detail.scopeGlobal': 'Toàn cục',
+'ctx.detail.scopeWorkspace': 'Workspace',
+'ctx.detail.scopePlugin': 'Plugin',
 
 'quota.weeklyShort': 'Tuần',
 'quota.weeklyPool': 'Tuần ({pool})',
@@ -12063,6 +12118,7 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'quota.legendRemaining': 'Còn lại',
 'quota.legendExternal': 'Ngoài máy',
 'quota.legendReserved': 'Giữ chỗ',
+'quota.hoverLeases': '{leases} đang chạy',
 'quota.paceTipSafeUsed': 'Đã qua {elapsed}% chu kỳ (đã dùng {actual}%) · Dự kiến hết chu kỳ ~{proj}%',
 'quota.paceTipSafeRemaining': 'Còn {remTime}% chu kỳ (còn {actual}%) · Dự kiến lúc đặt lại còn ~{proj}%',
 'quota.paceTipOverPaceUsed': 'Đã qua {elapsed}% chu kỳ (đã dùng {actual}%) · Tốc độ hiện tại sẽ hết sau ~{depleteIn} (sớm hơn đặt lại {earlyBy})',
@@ -13443,6 +13499,12 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'ctx.ch.skillsTitle': 'Индекс и инструкции установленных навыков (Skills)',
 'ctx.ch.userRules': 'Правила пользователя',
 'ctx.ch.userRulesTitle': 'Глобальные и проектные пользовательские правила (user_rules)',
+'ctx.detail.itemCount': 'Внедрено: {count}',
+'ctx.detail.toolCount': '{count} инстр.',
+'ctx.detail.scopeBuiltin': 'Встроен.',
+'ctx.detail.scopeGlobal': 'Глоб.',
+'ctx.detail.scopeWorkspace': 'Проект',
+'ctx.detail.scopePlugin': 'Плагин',
 
 'quota.weeklyShort': 'Неделя',
 'quota.weeklyPool': 'Недельная ({pool})',
@@ -13461,6 +13523,7 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'quota.legendRemaining': 'Осталось',
 'quota.legendExternal': 'Извне',
 'quota.legendReserved': 'Резерв',
+'quota.hoverLeases': '{leases} в процессе',
 'quota.paceTipSafeUsed': 'Прошло {elapsed}% цикла (исп. {actual}%) · Прогноз к сбросу: ~{proj}%',
 'quota.paceTipSafeRemaining': 'Осталось {remTime}% цикла (ост. {actual}%) · Прогноз к сбросу: ~{proj}% ост.',
 'quota.paceTipOverPaceUsed': 'Прошло {elapsed}% цикла (исп. {actual}%) · В текущем темпе хватит на ~{depleteIn} (на {earlyBy} раньше сброса)',
@@ -15926,7 +15989,15 @@ function positionFloatingPopup(
 hostEl,
 anchorEl,
 popupEl,
-{margin = 6,gap = 4,maxHeight = 256,minFlipSpace = 140,align = 'left'} ={}
+{
+margin = 6,
+gap = 4,
+maxHeight = 256,
+minFlipSpace = 140,
+align = 'left',
+pointerX = null,
+preferAbove = false,
+} ={}
 ){
 if(!hostEl || !anchorEl || !popupEl || !popupEl.style)return;
 if(popupEl.hasAttribute?.('hidden'))return;
@@ -15968,14 +16039,21 @@ Math.ceil(Number(rawRect?.width || 0))
 const popupW = Math.min(effectiveMaxW,naturalW > 0 ? naturalW : 210);
 const safeLeft = bound.left + margin;
 const safeRight = bound.right - margin;
-let targetLeft =
+const hasPointerX = pointerX !== null && Number.isFinite(Number(pointerX));
+let targetLeft;
+if(hasPointerX){
+const clampedX = Math.max(anchorRect.left,Math.min(anchorRect.right,Number(pointerX)));
+targetLeft = clampedX - popupW / 2;
+} else{
+targetLeft =
 align === 'right'
 ? anchorRect.right - popupW
 : align === 'center'
 ? anchorRect.left +(anchorRect.width - popupW)/ 2
 : anchorRect.left;
+}
 if(targetLeft + popupW > safeRight){
-const rightAligned = anchorRect.right - popupW;
+const rightAligned = hasPointerX ? safeRight - popupW : anchorRect.right - popupW;
 targetLeft = rightAligned >= safeLeft ? rightAligned : Math.max(safeLeft,safeRight - popupW);
 }
 if(targetLeft < safeLeft){
@@ -15990,17 +16068,20 @@ Number(popupEl.offsetHeight || 0),
 Math.ceil(Number(rawRect?.height || 0))
 );
 const desiredH = maxHeight > 0 ? Math.min(maxHeight,naturalH || maxHeight): naturalH || 240;
-const shouldOpenAbove =
-spaceBelow < Math.min(desiredH,minFlipSpace)&& spaceAbove > spaceBelow;
+const shouldOpenAbove = preferAbove
+? spaceAbove >= desiredH ||(spaceBelow < desiredH && spaceAbove >= spaceBelow)
+: spaceBelow < Math.min(desiredH,minFlipSpace)&& spaceAbove > spaceBelow;
 patchClasses(popupEl,{'is-above': shouldOpenAbove});
-const allowedH =
-maxHeight > 0
-? Math.max(88,Math.floor(Math.min(maxHeight,shouldOpenAbove ? spaceAbove : spaceBelow)))
+const chosenSpace = shouldOpenAbove ? spaceAbove : spaceBelow;
+const clampBySpace = maxHeight > 0 ||(preferAbove && naturalH > chosenSpace);
+const capH = maxHeight > 0 ? Math.min(maxHeight,chosenSpace): chosenSpace;
+const allowedH = clampBySpace
+? Math.max(Math.min(72,Math.floor(chosenSpace)),Math.floor(capH))
 : desiredH;
-if(maxHeight > 0){
+if(clampBySpace && allowedH > 0){
 popupEl.style.maxHeight = `${allowedH}px`;
 }
-const finalH = Math.min(allowedH,naturalH > 0 ? naturalH : desiredH);
+const finalH = Math.min(allowedH > 0 ? allowedH : desiredH,naturalH > 0 ? naturalH : desiredH);
 const targetTop = shouldOpenAbove
 ? Math.max(bound.top + margin,anchorRect.top - gap - finalH)
 : anchorRect.bottom + gap;
@@ -22477,6 +22558,40 @@ const { isEquivalentTelemetry, applyConversationSliceToTelemetry, applyCachedCon
 function isEquivalentTelemetry(prev,next){
 if(!prev || !next)return false;
 if(prev === next)return true;
+const sameDetailList =(a,b)=>{
+if(a === b)return true;
+const la = Array.isArray(a)? a : null;
+const lb = Array.isArray(b)? b : null;
+if(!la || !lb)return(!la || la.length === 0)&&(!lb || lb.length === 0);
+if(la.length !== lb.length)return false;
+for(let i = 0;i < la.length;i += 1){
+const ia = la[i];
+const ib = lb[i];
+if(
+ia?.name !== ib?.name ||
+ia?.tokens !== ib?.tokens ||
+ia?.scope !== ib?.scope ||
+ia?.pluginName !== ib?.pluginName ||
+ia?.toolCount !== ib?.toolCount ||
+Boolean(ia?.exact)!== Boolean(ib?.exact)
+){
+return false;
+}
+}
+return true;
+};
+const sameChannelDetails =(a,b)=>{
+if(a === b)return true;
+if(!a && !b)return true;
+if(!a || !b)return false;
+return(
+sameDetailList(a.skills,b.skills)&&
+sameDetailList(a.userRules,b.userRules)&&
+sameDetailList(a.mcpTools,b.mcpTools)&&
+sameDetailList(a.systemTools,b.systemTools)&&
+sameDetailList(a.systemPrompt,b.systemPrompt)
+);
+};
 const sameArr =(a,b)=>{
 if(a === b)return true;
 if(!Array.isArray(a)|| !Array.isArray(b))return false;
@@ -22988,7 +23103,8 @@ pa?.context?.systemToolsTokens !== na?.context?.systemToolsTokens ||
 pa?.context?.mcpToolsTokens !== na?.context?.mcpToolsTokens ||
 pa?.context?.skillsTokens !== na?.context?.skillsTokens ||
 pa?.context?.systemPromptTokens !== na?.context?.systemPromptTokens ||
-pa?.context?.userRulesTokens !== na?.context?.userRulesTokens
+pa?.context?.userRulesTokens !== na?.context?.userRulesTokens ||
+!sameChannelDetails(pa?.context?.channelDetails,na?.context?.channelDetails)
 ){
 return false;
 }
@@ -23059,6 +23175,7 @@ if(pCtx?.mcpToolsTokens !== nCtx?.mcpToolsTokens)return false;
 if(pCtx?.skillsTokens !== nCtx?.skillsTokens)return false;
 if(pCtx?.systemPromptTokens !== nCtx?.systemPromptTokens)return false;
 if(pCtx?.userRulesTokens !== nCtx?.userRulesTokens)return false;
+if(!sameChannelDetails(pCtx?.channelDetails,nCtx?.channelDetails))return false;
 if((pAct?.recentSteps?.length || 0)!==(nAct?.recentSteps?.length || 0))return false;
 for(let i = 0;pAct?.recentSteps !== nAct?.recentSteps && i <(pAct?.recentSteps?.length || 0);i++){
 const before = pAct.recentSteps[i],after = nAct.recentSteps[i];
@@ -25864,6 +25981,251 @@ if(entry.title !== undefined)patchAttr(it.btn,'title',entry.title);
 return { ActionMenu };
 })();
 
+// --- src/components/ui/HoverPopover.js ---
+const { createHoverPopover } = (() => {
+const RETRACT_FALLBACK_MS = 200;
+
+function createHoverPopover({
+getHostEl,
+className = '',
+onCleanup = null,
+onHide = null,
+} ={}){
+const baseClass = className ? `ui-hover-popover ${className}` : 'ui-hover-popover';
+const el = h('div',{
+className: baseClass,
+role: 'tooltip',
+hidden: true,
+});
+el.hidden = true;
+let open = false;
+let interactiveMode = false;
+let closeTimer = null;
+let retractTimer = null;
+let openRaf = 0;
+let trackRaf = 0;
+let activeAnchorEl = null;
+let activeOpts = null;
+let disposed = false;
+const canAnimateTransitions =()=>
+typeof window !== 'undefined' &&
+typeof window.requestAnimationFrame === 'function' &&
+typeof window.getComputedStyle === 'function' &&
+typeof el.getBoundingClientRect === 'function';
+const cancelFrameTimers =()=>{
+if(
+openRaf &&
+typeof window !== 'undefined' &&
+typeof window.cancelAnimationFrame === 'function'
+){
+window.cancelAnimationFrame(openRaf);
+}
+openRaf = 0;
+if(
+trackRaf &&
+typeof window !== 'undefined' &&
+typeof window.cancelAnimationFrame === 'function'
+){
+window.cancelAnimationFrame(trackRaf);
+}
+trackRaf = 0;
+};
+const cancelClose =()=>{
+if(closeTimer){
+clearTimeout(closeTimer);
+closeTimer = null;
+}
+};
+const cancelRetract =()=>{
+if(retractTimer){
+clearTimeout(retractTimer);
+retractTimer = null;
+}
+};
+const finalizeHidden =()=>{
+cancelRetract();
+if(open)return;
+el.hidden = true;
+patchAttr(el,'hidden',true);
+patchClasses(el,{'is-above': false});
+};
+function hide({immediate = false} ={}){
+cancelClose();
+cancelFrameTimers();
+const wasHidden = el.hasAttribute?.('hidden');
+if(!open && wasHidden)return;
+const shouldNotify = open;
+open = false;
+interactiveMode = false;
+activeAnchorEl = null;
+activeOpts = null;
+patchClasses(el,{
+'is-open': false,
+'is-interactive': false,
+'is-tracking': false,
+});
+if(shouldNotify){
+onHide?.();
+}
+if(immediate || !canAnimateTransitions()|| wasHidden){
+finalizeHidden();
+return;
+}
+cancelRetract();
+retractTimer = setTimeout(finalizeHidden,RETRACT_FALLBACK_MS);
+}
+function scheduleHide(delayMs = 120){
+if(disposed)return;
+cancelClose();
+if(!interactiveMode || delayMs <= 0){
+hide();
+return;
+}
+closeTimer = setTimeout(()=>{
+closeTimer = null;
+hide();
+},delayMs);
+}
+function reposition(pointerX = null){
+if(disposed || !open || !activeAnchorEl)return;
+const hostEl = typeof getHostEl === 'function' ? getHostEl(): null;
+if(!hostEl)return;
+const opts = activeOpts ||{};
+positionFloatingPopup(hostEl,activeAnchorEl,el,{
+margin: opts.margin ?? 6,
+gap: opts.gap ?? 6,
+maxHeight: opts.maxHeight ?? 0,
+minFlipSpace: opts.minFlipSpace ?? 90,
+align: opts.align ?? 'center',
+pointerX: pointerX !== null ? pointerX : opts.pointerX ?? null,
+preferAbove: opts.preferAbove !== false,
+});
+}
+function show({
+anchorEl,
+contentNodes =[],
+interactive = false,
+pointerX = null,
+preferAbove = true,
+align = 'center',
+gap = 6,
+margin = 6,
+maxHeight = 0,
+minFlipSpace = 90,
+extraClasses = null,
+} ={}){
+if(disposed || !anchorEl){
+hide();
+return;
+}
+cancelClose();
+cancelRetract();
+cancelFrameTimers();
+const wasAlreadyOpen = open && !el.hasAttribute?.('hidden');
+while(el.firstChild){
+el.removeChild(el.firstChild);
+}
+for(const node of contentNodes){
+if(node)el.appendChild(node);
+}
+interactiveMode = Boolean(interactive);
+activeAnchorEl = anchorEl;
+activeOpts ={
+pointerX,
+preferAbove,
+align,
+gap,
+margin,
+maxHeight,
+minFlipSpace,
+};
+const extraPatch = extraClasses && typeof extraClasses === 'object' ? extraClasses :{};
+open = true;
+el.hidden = false;
+patchAttr(el,'hidden',false);
+if(wasAlreadyOpen){
+patchClasses(el,{
+...extraPatch,
+'is-open': true,
+'is-interactive': interactiveMode,
+});
+reposition(pointerX);
+return;
+}
+if(!canAnimateTransitions()){
+patchClasses(el,{
+...extraPatch,
+'is-open': true,
+'is-interactive': interactiveMode,
+'is-tracking': false,
+});
+reposition(pointerX);
+return;
+}
+
+patchClasses(el,{
+...extraPatch,
+'is-open': false,
+'is-interactive': interactiveMode,
+'is-tracking': false,
+});
+reposition(pointerX);
+void el.offsetWidth;
+openRaf = window.requestAnimationFrame(()=>{
+openRaf = 0;
+if(disposed || !open)return;
+patchClasses(el,{'is-open': true,'is-interactive': interactiveMode});
+trackRaf = window.requestAnimationFrame(()=>{
+trackRaf = 0;
+if(disposed || !open)return;
+patchClasses(el,{'is-tracking': true});
+});
+});
+}
+const onPopoverEnter =()=>{
+if(interactiveMode)cancelClose();
+};
+const onPopoverLeave =()=>{
+if(interactiveMode)scheduleHide(110);
+};
+const onTransitionEnd =(ev)=>{
+if(ev?.target !== el || open)return;
+if(ev.propertyName === 'opacity' || ev.propertyName === 'transform'){
+finalizeHidden();
+}
+};
+el.addEventListener?.('mouseenter',onPopoverEnter);
+el.addEventListener?.('mouseleave',onPopoverLeave);
+el.addEventListener?.('transitionend',onTransitionEnd);
+function destroy(){
+if(disposed)return;
+disposed = true;
+cancelClose();
+cancelRetract();
+cancelFrameTimers();
+el.removeEventListener?.('mouseenter',onPopoverEnter);
+el.removeEventListener?.('mouseleave',onPopoverLeave);
+el.removeEventListener?.('transitionend',onTransitionEnd);
+hide({immediate: true});
+}
+if(typeof onCleanup === 'function'){
+onCleanup(destroy);
+}
+return{
+el,
+show,
+reposition,
+scheduleHide,
+cancelClose,
+hide,
+isOpen:()=> open,
+getAnchorEl:()=> activeAnchorEl,
+destroy,
+};
+}
+return { createHoverPopover };
+})();
+
 // --- src/components/ui/CustomNumberInput.js ---
 const { CustomNumberInput } = (() => {
 const CustomNumberInput = defineComponent({
@@ -26780,10 +27142,32 @@ getVal:(c)=> Number(c.userInputTokens ?? c.messagesTokens ?? 0),
 const ContextSegmentMeter = defineComponent({
 name: 'ContextSegmentMeter',
 setup({getProps}){
+const slotMeta = new Array(SEGMENT_DEFS.length).fill(null);
 
-const slotEls = SEGMENT_DEFS.map((def)=>
-h('div',{className: `progress-seg ${def.cls}`})
-);
+const slotEls = SEGMENT_DEFS.map((def,idx)=>{
+const el = h('div',{className: `progress-seg ${def.cls}`});
+el.addEventListener?.('mouseenter',(ev)=>{
+const meta = slotMeta[idx];
+const cb = getProps()?.onSegmentEnter;
+if(meta?.isActive && typeof cb === 'function'){
+cb(meta,el,ev);
+}
+});
+el.addEventListener?.('mousemove',(ev)=>{
+const meta = slotMeta[idx];
+const cb = getProps()?.onSegmentMove;
+if(meta?.isActive && typeof cb === 'function'){
+cb(meta,el,ev);
+}
+});
+el.addEventListener?.('mouseleave',()=>{
+const cb = getProps()?.onSegmentLeave;
+if(typeof cb === 'function'){
+cb(el);
+}
+});
+return el;
+});
 const trackEl = h(
 'div',
 {
@@ -26823,14 +27207,17 @@ const hasSep = isActive && seenActive;
 if(isActive)seenActive = true;
 const cls = `progress-seg ${item.def.cls}${isActive ? ' is-active' : ''}${hasSep ? ' has-sep' : ''}`;
 patchAttr(slotEl,'class',cls);
+patchAttr(slotEl,'data-seg-key',item.def.key);
+patchAttr(slotEl,'title',null);
 patchStyleVar(slotEl,'--seg-w',isActive ? `${item.pct.toFixed(2)}%` : '0%');
-patchAttr(
-slotEl,
-'title',
-isActive
-? `${t(item.def.labelKey)} · ${formatTokens(item.val)} (${formatPctNumber(item.pct,{withSymbol: true})})`
-: null
-);
+slotMeta[i]={
+key: item.def.key,
+labelKey: item.def.labelKey,
+cls: item.def.cls,
+val: item.val,
+pct: item.pct,
+isActive,
+};
 }
 patchAttr(trackEl,'aria-valuenow',Math.round(ctx.compactionUsedPct ?? ctx.usedPct ?? 0));
 }
@@ -35167,6 +35554,114 @@ segClass: 'seg-user-rules',
 getValue:(c)=> Number(c.userRulesTokens || 0),
 },
 ];
+function formatCtxDetailScopeTag(item){
+if(!item)return '';
+if(Number(item.toolCount)> 0){
+return t('ctx.detail.toolCount',{count: Number(item.toolCount)});
+}
+const scope = String(item.scope || '').trim();
+if(scope === 'builtin')return t('ctx.detail.scopeBuiltin');
+if(scope === 'global')return t('ctx.detail.scopeGlobal');
+if(scope === 'workspace')return t('ctx.detail.scopeWorkspace');
+if(scope === 'plugin'){
+return item.pluginName
+? `${t('ctx.detail.scopePlugin')}:${item.pluginName}`
+: t('ctx.detail.scopePlugin');
+}
+return '';
+}
+function buildCtxDetailSig(chKey,val,pct,details,locale){
+const list = Array.isArray(details)? details :[];
+const head = list[0]? `${list[0].name}:${list[0].tokens}` : '';
+const tail = list.length > 1 ? `${list[list.length - 1].name}:${list[list.length - 1].tokens}` : '';
+return `${locale}|${chKey}|${val}|${pct.toFixed(2)}|${list.length}|${head}|${tail}`;
+}
+function buildCtxSegmentHoverContent({ch,val,pct,details}){
+const pctStr = formatPctNumber(pct,{withSymbol: true});
+const nodes =[
+h('div',{className: 'ctx-tip-head'},[
+h('span',{className: 'ctx-tip-title-wrap'},[
+h('span',{className: `swatch ${ch.segClass}`,'aria-hidden': 'true'}),
+h('span',{className: 'ctx-tip-title',text: ch.label}),
+]),
+h('span',{
+className: 'ctx-tip-metric text-mono',
+text: `${formatTokens(val)} · ${pctStr}`,
+}),
+]),
+];
+if(Array.isArray(details)&& details.length > 0){
+const previewNames = details
+.slice(0,3)
+.map((item)=> item.name)
+.join(' · ');
+const moreSuffix = details.length > 3 ? ` …` : '';
+nodes.push(
+h('div',{
+className: 'ctx-tip-summary',
+text: `${t('ctx.detail.itemCount',{count: details.length})} · ${previewNames}${moreSuffix}`,
+})
+);
+}
+return nodes;
+}
+function buildCtxLegendHoverContent({ch,val,pct,details}){
+const pctStr = formatPctNumber(pct,{withSymbol: true});
+const hasDetails = Array.isArray(details)&& details.length > 0;
+const titleNodes =[
+h('span',{className: `swatch ${ch.segClass}`,'aria-hidden': 'true'}),
+h('span',{className: 'ctx-tip-title',text: ch.label}),
+];
+if(hasDetails){
+titleNodes.push(
+h('span',{
+className: 'ctx-tip-count text-mono',
+text: String(details.length),
+})
+);
+}
+const nodes =[
+h('div',{className: 'ctx-tip-head'},[
+h('span',{className: 'ctx-tip-title-wrap'},titleNodes),
+h('span',{
+className: 'ctx-tip-metric text-mono',
+text: `${formatTokens(val)} · ${pctStr}`,
+}),
+]),
+];
+if(!hasDetails){
+return nodes;
+}
+const listRows = details.map((item)=>{
+const tagText = formatCtxDetailScopeTag(item);
+const leftNodes =[
+h('span',{className: 'ctx-detail-name text-mono',text: item.name}),
+];
+if(tagText){
+leftNodes.push(h('span',{className: 'ctx-detail-tag',text: tagText}));
+}
+const tokNum = Math.max(0,Math.round(Number(item.tokens || 0)));
+const tokStr =
+tokNum > 0 ? `${item.exact ? '' : '~'}${formatTokens(tokNum)}` : '—';
+const rowChildren =[
+h('div',{className: 'ctx-detail-row-main'},[
+h('span',{className: 'ctx-detail-left'},leftNodes),
+h('span',{className: 'ctx-detail-tok text-mono',text: tokStr}),
+]),
+];
+if(Array.isArray(item.subItems)&& item.subItems.length > 0){
+const moreCount = Math.max(0,Number(item.toolCount || item.subItems.length)- item.subItems.length);
+const subText =
+moreCount > 0
+? `${item.subItems.join(', ')} +${moreCount}`
+: item.subItems.join(', ');
+rowChildren.push(h('div',{className: 'ctx-detail-sub text-mono',text: subText}));
+}
+return h('div',{className: 'ctx-detail-row'},rowChildren);
+});
+nodes.push(h('div',{className: 'ctx-detail-list'},listRows));
+return nodes;
+}
 const ContextWindowWidget = defineComponent({
 name: 'ContextWindowWidget',
 setup({props,onCleanup}){
@@ -35192,7 +35687,165 @@ hidden: true,
 text: t('fmt.mainAgent'),
 });
 const ctxSummaryText = h('span',{className: 'text-mono',text: '0 / 256.0k (0%)'});
-const ctxSegmentBar = ContextSegmentMeter({context:{}});
+const channelDefByKey = new Map(CTX_CHANNEL_DEFS.map((ch)=>[ch.key,ch]));
+let latestCtxSnapshot ={};
+let latestLimitTokens = 256000;
+let activeLegendEntry = null;
+let activePopoverKind = null;
+let activePopoverKey = '';
+let activePopoverSig = '';
+let legendOpenTimer = null;
+let ctxPanel = null;
+const cancelLegendOpenIntent =()=>{
+if(legendOpenTimer){
+clearTimeout(legendOpenTimer);
+legendOpenTimer = null;
+}
+};
+const clearActiveLegendHighlight =()=>{
+cancelLegendOpenIntent();
+if(activeLegendEntry){
+patchClasses(activeLegendEntry.labelEl,{'is-detail-hover': false});
+activeLegendEntry = null;
+}
+activePopoverKind = null;
+activePopoverKey = '';
+activePopoverSig = '';
+};
+const hoverPopover = interactiveInspector
+? createHoverPopover({
+getHostEl:()=> ctxPanel,
+className: 'ctx-hover-popover',
+onCleanup,
+onHide: clearActiveLegendHighlight,
+})
+: null;
+const getChannelDetails =(chKey)=>{
+const raw = latestCtxSnapshot?.channelDetails?.[chKey];
+return Array.isArray(raw)&& raw.length > 0 ? raw : null;
+};
+const showSegmentHover =(segMeta,slotEl,ev = null)=>{
+if(!hoverPopover || !segMeta?.isActive)return;
+const ch = channelDefByKey.get(segMeta.key);
+if(!ch)return;
+cancelLegendOpenIntent();
+if(activeLegendEntry){
+patchClasses(activeLegendEntry.labelEl,{'is-detail-hover': false});
+activeLegendEntry = null;
+}
+const details = getChannelDetails(ch.key);
+const pointerX = Number.isFinite(Number(ev?.clientX))? Number(ev.clientX): null;
+const nextSig = `seg|${buildCtxDetailSig(ch.key,segMeta.val,segMeta.pct,details,getEffectiveLocale())}`;
+if(hoverPopover.isOpen()&& hoverPopover.getAnchorEl()=== slotEl && nextSig === activePopoverSig){
+if(pointerX !== null)hoverPopover.reposition(pointerX);
+return;
+}
+activePopoverKind = 'segment';
+activePopoverKey = ch.key;
+activePopoverSig = nextSig;
+hoverPopover.show({
+anchorEl: slotEl,
+contentNodes: buildCtxSegmentHoverContent({
+ch,
+val: segMeta.val,
+pct: segMeta.pct,
+details,
+}),
+interactive: false,
+pointerX,
+preferAbove: true,
+align: 'center',
+gap: 6,
+extraClasses:{'is-rich-detail': false},
+});
+};
+const showLegendHover =(entry)=>{
+if(!hoverPopover || !entry)return;
+const val = entry.ch.getValue(latestCtxSnapshot);
+const details = val > 0 ? getChannelDetails(entry.ch.key): null;
+const hasDetails = Boolean(details && details.length > 0);
+if(!hasDetails){
+if(hoverPopover.getAnchorEl()=== entry.labelEl){
+hoverPopover.hide();
+}
+return;
+}
+const pct = latestLimitTokens > 0 ? Math.min(100,(val / latestLimitTokens)* 100): 0;
+const nextSig = `legend|${buildCtxDetailSig(entry.ch.key,val,pct,details,getEffectiveLocale())}`;
+if(activeLegendEntry && activeLegendEntry !== entry){
+patchClasses(activeLegendEntry.labelEl,{'is-detail-hover': false});
+}
+activeLegendEntry = entry;
+patchClasses(entry.labelEl,{'is-detail-hover': true});
+if(
+hoverPopover.isOpen()&&
+hoverPopover.getAnchorEl()=== entry.labelEl &&
+nextSig === activePopoverSig
+){
+hoverPopover.cancelClose();
+return;
+}
+activePopoverKind = 'legend';
+activePopoverKey = entry.ch.key;
+activePopoverSig = nextSig;
+hoverPopover.show({
+anchorEl: entry.labelEl,
+contentNodes: buildCtxLegendHoverContent({
+ch: entry.ch,
+val,
+pct,
+details,
+}),
+interactive: true,
+preferAbove: true,
+align: 'left',
+gap: 6,
+maxHeight: 240,
+extraClasses:{'is-rich-detail': true},
+});
+};
+const scheduleLegendHover =(entry)=>{
+if(!hoverPopover || !entry)return;
+const val = entry.ch.getValue(latestCtxSnapshot);
+const details = val > 0 ? getChannelDetails(entry.ch.key): null;
+if(!details || details.length === 0)return;
+cancelLegendOpenIntent();
+
+const hasLiveLayout =
+typeof window !== 'undefined' &&
+typeof window.getComputedStyle === 'function' &&
+typeof entry.labelEl.getBoundingClientRect === 'function';
+if(hoverPopover.isOpen()|| !hasLiveLayout){
+showLegendHover(entry);
+return;
+}
+legendOpenTimer = setTimeout(()=>{
+legendOpenTimer = null;
+showLegendHover(entry);
+},65);
+};
+const ctxSegmentBar = ContextSegmentMeter({
+context:{},
+...(hoverPopover
+?{
+onSegmentEnter:(segMeta,slotEl,ev)=> showSegmentHover(segMeta,slotEl,ev),
+onSegmentMove:(segMeta,slotEl,ev)=>{
+if(
+hoverPopover.isOpen()&&
+hoverPopover.getAnchorEl()=== slotEl &&
+Number.isFinite(Number(ev?.clientX))
+){
+hoverPopover.reposition(Number(ev.clientX));
+}
+},
+onSegmentLeave:(slotEl)=>{
+if(hoverPopover.getAnchorEl()=== slotEl){
+hoverPopover.hide();
+}
+},
+}
+:{}),
+});
 const ctxPillGroup = h('div',{className: 'ctx-pill-group'});
 const ctxInspectorBar = h(
 'div',
@@ -35201,14 +35854,26 @@ const ctxInspectorBar = h(
 );
 const ctxChannels = CTX_CHANNEL_DEFS.map((ch,idx)=>{
 const swatchEl = h('span',{className: `swatch ${ch.segClass}`});
-const labelEl = h('span',{text: ch.label});
+const labelEl = h('span',{className: 'legend-label',text: ch.label});
 const valEl = h('strong',{className: 'text-mono',text: '0'});
-const itemEl = h(
-'div',
-{className: 'legend-item',...(interactiveInspector ?{title: ch.title} :{})},
-[h('span',{className: 'legend-left'},[swatchEl,labelEl]),valEl]
-);
-return{ch,defaultOrder: idx,swatchEl,labelEl,valEl,itemEl};
+const itemEl = h('div',{className: 'legend-item','data-ch-key': ch.key},[
+h('span',{className: 'legend-left'},[swatchEl,labelEl]),
+valEl,
+]);
+const entry ={ch,defaultOrder: idx,swatchEl,labelEl,valEl,itemEl};
+if(hoverPopover){
+
+labelEl.addEventListener?.('mouseenter',()=>{
+scheduleLegendHover(entry);
+});
+labelEl.addEventListener?.('mouseleave',()=>{
+cancelLegendOpenIntent();
+if(hoverPopover.getAnchorEl()=== labelEl){
+hoverPopover.scheduleHide(140);
+}
+});
+}
+return entry;
 });
 const ctxLegendGrid = h(
 'div',
@@ -35231,7 +35896,10 @@ if(interactiveInspector){
 children.push(ctxInspectorBar);
 }
 children.push(ctxSegmentBar.el,ctxLegendGrid);
-const ctxPanel = h('section',{className: 'panel'},children);
+if(hoverPopover){
+children.push(hoverPopover.el);
+}
+ctxPanel = h('section',{className: 'panel ctx-panel'},children);
 let latestData = null;
 let ctxPillsExpanded = false;
 let isCollapsingCtxPills = false;
@@ -35261,13 +35929,11 @@ latestData = data || null;
 const curLocale = getEffectiveLocale();
 patchText(titleTextEl,t('module.context'));
 if(!data){
+hoverPopover?.hide();
 if(curLocale !== lastLocale){
 lastLocale = curLocale;
 for(const entry of ctxChannels){
 patchText(entry.labelEl,entry.ch.label);
-if(interactiveInspector){
-patchAttr(entry.itemEl,'title',entry.ch.title);
-}
 }
 }
 return;
@@ -35530,6 +36196,8 @@ const limitTokens = Number(ctx.compactionLimitTokens || ctx.limitTokens || 25600
 const totalTokens = Number(ctx.totalTokens || 0);
 const usedPct =
 limitTokens > 0 ? Math.min(100,+((totalTokens / limitTokens)* 100).toFixed(1)): 0;
+latestCtxSnapshot = ctx;
+latestLimitTokens = limitTokens;
 const ctxToneCls =
 usedPct >= 88 ? 'tone-danger' : usedPct >= 70 ? 'tone-warn' : '';
 patchAttr(ctxSummaryText,'class',ctxToneCls ? `text-mono ${ctxToneCls}` : 'text-mono');
@@ -35543,10 +36211,14 @@ const localeChanged = curLocale !== lastLocale;
 lastLocale = curLocale;
 const scored = ctxChannels.map((entry)=>{
 const val = entry.ch.getValue(ctx);
+const hasDetails =
+val > 0 &&
+Array.isArray(ctx.channelDetails?.[entry.ch.key])&&
+ctx.channelDetails[entry.ch.key].length > 0;
 if(localeChanged){
 patchText(entry.labelEl,entry.ch.label);
-patchAttr(entry.itemEl,'title',entry.ch.title);
 }
+patchClasses(entry.labelEl,{'has-detail': hasDetails});
 patchText(entry.valEl,formatTokens(val));
 return{entry,val};
 });
@@ -35556,6 +36228,21 @@ if(nextLegendOrderSig !== lastLegendOrderSig){
 lastLegendOrderSig = nextLegendOrderSig;
 for(const{entry} of scored){
 ctxLegendGrid.appendChild(entry.itemEl);
+}
+}
+if(hoverPopover?.isOpen()&& activePopoverKind === 'legend' && activeLegendEntry){
+showLegendHover(activeLegendEntry);
+} else if(hoverPopover?.isOpen()&& activePopoverKind === 'segment' && activePopoverKey){
+const ch = channelDefByKey.get(activePopoverKey);
+const anchor = hoverPopover.getAnchorEl();
+if(ch && anchor){
+const val = ch.getValue(ctx);
+const pct = limitTokens > 0 ? Math.min(100,(val / limitTokens)* 100): 0;
+if(val > 0){
+showSegmentHover({key: ch.key,val,pct,isActive: true},anchor);
+} else{
+hoverPopover.hide();
+}
 }
 }
 } else{
@@ -35592,13 +36279,18 @@ update({data: latestData});
 ro.observe(ctxPanel);
 }
 onCleanup(()=>{
+cancelLegendOpenIntent();
 clearCtxExpandAnim();
 if(ro)ro.disconnect();
 ctxSegmentBar.destroy();
 });
 return{
 el: ctxPanel,
-refs:{update,ctxSegmentBar},
+refs:{
+update,
+ctxSegmentBar,
+...(hoverPopover ?{hoverPopoverEl: hoverPopover.el} :{}),
+},
 };
 },
 });
@@ -35713,6 +36405,8 @@ showExternal = false,
 quotaDisplayMode = 'used',
 quotaResetTimeFormat = 'relative',
 quotaPaceMarker = 'off',
+displayCurrency = 'auto',
+fxStatus = null,
 } ={}
 ){
 const safeQuotas = quotas ||{};
@@ -35741,6 +36435,7 @@ const weekly = safeQuotas.weekly ||{};
 const effDisplayMode = quotaDisplayMode === 'remaining' ? 'remaining' : 'used';
 const effResetFormat = quotaResetTimeFormat === 'exact' ? 'exact' : 'relative';
 const effPaceMarker = normalizeQuotaPaceMarker(quotaPaceMarker);
+const effCurrency = normalizeDisplayCurrency(displayCurrency);
 const poolItems = rawPools.map((p)=>{
 const key = p.poolKey || p.family || p.poolLabel || 'Other';
 const poolLabel = formatQuotaPoolLabel(p.poolLabel || p.family || key);
@@ -35762,6 +36457,8 @@ showExternal: Boolean(showExternal),
 quotaDisplayMode: effDisplayMode,
 quotaResetTimeFormat: effResetFormat,
 quotaPaceMarker: effPaceMarker,
+displayCurrency: effCurrency,
+fxStatus,
 };
 });
 if(
@@ -35773,7 +36470,90 @@ poolItems[0].isActivePool = true;
 }
 return poolItems;
 }
-function createQuotaWindowRow(titleText){
+const quotaHoverMetaMap = new WeakMap();
+function bindQuotaHoverTarget(el,hoverHandlers){
+if(!el || !hoverHandlers)return;
+el.addEventListener?.('mouseenter',(ev)=>{
+hoverHandlers.onEnter?.(el,ev);
+});
+el.addEventListener?.('mousemove',(ev)=>{
+hoverHandlers.onMove?.(el,ev);
+});
+el.addEventListener?.('mouseleave',()=>{
+hoverHandlers.onLeave?.(el);
+});
+}
+function buildQuotaSegmentCost(pct,{cycleCostUsd = null,eqFullUsd = null,isActualUsed = false} ={}){
+const numPct = Number(pct);
+if(!Number.isFinite(numPct)|| numPct <= 0)return null;
+if(isActualUsed && Number.isFinite(Number(cycleCostUsd))&& Number(cycleCostUsd)> 0){
+return{usd: Number(cycleCostUsd),isApprox: false};
+}
+if(Number.isFinite(Number(eqFullUsd))&& Number(eqFullUsd)> 0){
+return{usd:(numPct / 100)* Number(eqFullUsd),isApprox: true};
+}
+return null;
+}
+function buildQuotaHoverContent(meta){
+if(!meta)return null;
+if(meta.kind === 'segment'){
+const pctStr = formatPctNumber(meta.pct,{withSymbol: true});
+const headRow = h('div',{className: 'quota-seg-tip-head'},[
+h('span',{className: 'quota-seg-tip-left'},[
+h('span',{className: `quota-legend-line ${meta.swatchCls}`,'aria-hidden': 'true'}),
+h('span',{className: 'quota-seg-tip-label',text: meta.label}),
+]),
+h('span',{className: 'quota-seg-tip-pct text-mono',text: pctStr}),
+]);
+const nodes =[headRow];
+if(meta.cost && Number.isFinite(meta.cost.usd)&& meta.cost.usd > 0){
+const usdStr = `${meta.cost.isApprox ? '~' : ''}${formatUsd(meta.cost.usd)}`;
+const secStr = formatSecondaryCostApprox(meta.cost.usd,{
+displayCurrency: meta.displayCurrency,
+fxStatus: meta.fxStatus,
+});
+const costChildren =[h('span',{className: 'quota-seg-tip-usd text-mono',text: usdStr})];
+if(secStr){
+costChildren.push(h('span',{className: 'quota-seg-tip-sep',text: '·'}));
+costChildren.push(h('span',{className: 'quota-seg-tip-fx text-mono',text: secStr}));
+}
+nodes.push(h('div',{className: 'quota-seg-tip-cost'},costChildren));
+}
+if(Number(meta.leases)>= 2){
+nodes.push(
+h('div',{
+className: 'quota-seg-tip-sub',
+text: t('quota.hoverLeases',{leases: Number(meta.leases)}),
+})
+);
+}
+return nodes;
+}
+if(meta.kind === 'meta'){
+const nodes =[];
+if(meta.altResetTip){
+nodes.push(h('div',{className: 'quota-seg-tip-line text-mono',text: meta.altResetTip}));
+}
+if(meta.paceTip){
+nodes.push(
+h('div',{
+className: `quota-seg-tip-line${meta.isOverPace ? ' is-warn' : ''}`,
+text: meta.paceTip,
+})
+);
+}
+return nodes.length > 0 ? nodes : null;
+}
+if(meta.kind === 'cycle'){
+const nodes =[h('div',{className: 'quota-seg-tip-line',text: meta.text})];
+if(meta.fullRef){
+nodes.push(h('div',{className: 'quota-seg-tip-sub text-mono',text: meta.fullRef}));
+}
+return nodes;
+}
+return null;
+}
+function createQuotaWindowRow(titleText,hoverHandlers = null){
 const titleEl = h('span',{className: 'quota-win-title',text: titleText});
 const usageEl = h('span',{className: 'quota-win-usage',hidden: true,text: ''});
 const leftEl = h('span',{className: 'quota-win-left'},[titleEl,usageEl]);
@@ -35794,6 +36574,14 @@ fillExternalEl,
 fillReservedEl,
 paceEl,
 ]);
+if(hoverHandlers){
+bindQuotaHoverTarget(fillEl,hoverHandlers);
+bindQuotaHoverTarget(fillSafetyEl,hoverHandlers);
+bindQuotaHoverTarget(fillExternalEl,hoverHandlers);
+bindQuotaHoverTarget(fillReservedEl,hoverHandlers);
+bindQuotaHoverTarget(metaEl,hoverHandlers);
+bindQuotaHoverTarget(leftEl,hoverHandlers);
+}
 const rowEl = h('div',{className: 'quota-window-row'},[
 h('div',{className: 'panel-header quota-win-head'},[leftEl,metaEl]),
 trackEl,
@@ -35813,9 +36601,9 @@ paceEl,
 };
 }
 
-function createPoolQuotaRow(){
-const win5h = createQuotaWindowRow('5h');
-const winWk = createQuotaWindowRow(t('quota.weeklyShort'));
+function createPoolQuotaRow(hoverHandlers = null){
+const win5h = createQuotaWindowRow('5h',hoverHandlers);
+const winWk = createQuotaWindowRow(t('quota.weeklyShort'),hoverHandlers);
 const el = h('div',{className: 'quota-pool-row'},[win5h.rowEl,winWk.rowEl]);
 return{
 el,
@@ -35879,6 +36667,10 @@ showExternal = false,
 rawExternalPct = 0,
 showSafetyReview = false,
 rawSafetyReviewPct = 0,
+cycleCostUsd = null,
+eqFullUsd = null,
+displayCurrency = 'auto',
+fxStatus = null,
 metaEl,
 trackEl,
 fillEl,
@@ -35906,13 +36698,12 @@ Number.isFinite(numExternal)&& numExternal >= 0.05
 ? Math.min(Math.max(0,usedVal - rsvVal - safetyVal),numExternal)
 : 0;
 const selfUsedVal = Math.max(0,usedVal - rsvVal - safetyVal - extVal);
-const safetyStr = safetyVal > 0 ? formatPctNumber(safetyVal): '';
-const safetySuffix =
-safetyVal > 0 ? t('quota.safetyReviewTipSuffix',{pct: safetyStr}): '';
 const nowMs = Date.now();
 const resetStr = hasData ? formatCountdown(resetTime,nowMs,{format: effResetFormat}): '';
 const altResetTip = hasData ? formatAlternateResetTime(resetTime,effResetFormat,nowMs): '';
 patchClasses(trackEl,{'is-remaining-mode': isRemaining});
+patchAttr(trackEl,'title',null);
+patchAttr(metaEl,'title',null);
 patchText(
 metaEl,
 hasData
@@ -35927,41 +36718,19 @@ used: formatPctNumber(usedVal),
 })
 : fallbackMetaText
 );
-let primaryFillPct = 0;
-if(hasData &&(rsvVal > 0 || extVal > 0 || safetyVal > 0)){
-const rsvStr = formatPctNumber(rsvVal);
-const extStr = formatPctNumber(extVal);
-const selfStr = formatPctNumber(selfUsedVal);
-const leases = Math.max(1,Number(leaseCount)|| 1);
-let tipText = null;
-let includesSafety = false;
-if(extVal > 0 && rsvVal > 0){
-tipText =
-leases >= 2
-? t('quota.externalReservedTipMulti',{
-self: selfStr,
-ext: extStr,
-rsv: rsvStr,
-leases,
-})
-: t('quota.externalReservedTip',{self: selfStr,ext: extStr,rsv: rsvStr});
-} else if(extVal > 0){
-tipText = t('quota.externalTip',{self: selfStr,ext: extStr});
-} else if(rsvVal > 0){
-tipText =
-leases >= 2
-? t('quota.reservedTipMulti',{rsv: rsvStr,leases,actual: selfStr})
-: t('quota.reservedTip',{rsv: rsvStr,actual: selfStr});
+if(hasData &&(altResetTip || paceInfo?.tipText)){
+quotaHoverMetaMap.set(metaEl,{
+kind: 'meta',
+altResetTip,
+paceTip: paceInfo?.tipText || '',
+isOverPace: Boolean(paceInfo?.isOverPace),
+});
 } else{
-tipText = t('quota.safetyTip',{self: selfStr,safety: safetyStr});
-includesSafety = true;
+quotaHoverMetaMap.delete(metaEl);
 }
-const baseTrackTip = !includesSafety && safetySuffix ? `${tipText} · ${safetySuffix}` : tipText;
-const baseMetaTip = altResetTip ? `${baseTrackTip} · ${altResetTip}` : baseTrackTip;
-const trackTip =[baseTrackTip,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
-const metaTip =[baseMetaTip,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
-patchAttr(metaEl,'title',metaTip);
-patchAttr(trackEl,'title',trackTip);
+let primaryFillPct = 0;
+const leases = Math.max(1,Number(leaseCount)|| 1);
+if(hasData &&(rsvVal > 0 || extVal > 0 || safetyVal > 0)){
 if(isRemaining){
 const primaryWidth = +Math.min(100,remVal).toFixed(2);
 primaryFillPct = primaryWidth;
@@ -36002,6 +36771,19 @@ extWidth > 0 &&
 (primaryWidth + rsvWidth > 0 && primaryWidth + rsvWidth + extWidth >= 99.95)),
 });
 }
+if(primaryWidth > 0){
+quotaHoverMetaMap.set(fillEl,{
+kind: 'segment',
+swatchCls: 'is-actual',
+label: t('quota.legendRemaining'),
+pct: remVal,
+cost: buildQuotaSegmentCost(remVal,{eqFullUsd}),
+displayCurrency,
+fxStatus,
+});
+} else{
+quotaHoverMetaMap.delete(fillEl);
+}
 } else{
 const primaryWidth = +Math.min(100,selfUsedVal).toFixed(2);
 const safetyWidth =
@@ -36036,12 +36818,69 @@ patchClasses(fillReservedEl,{
 'is-active': rsvWidth > 0,
 'has-sep': rsvWidth > 0 && primaryWidth + safetyWidth + extWidth > 0,
 });
+if(primaryWidth > 0){
+quotaHoverMetaMap.set(fillEl,{
+kind: 'segment',
+swatchCls: 'is-actual',
+label: t('quota.legendActual'),
+pct: selfUsedVal,
+cost: buildQuotaSegmentCost(selfUsedVal,{
+cycleCostUsd,
+eqFullUsd,
+isActualUsed: true,
+}),
+displayCurrency,
+fxStatus,
+});
+} else{
+quotaHoverMetaMap.delete(fillEl);
+}
+}
+if(fillSafetyEl){
+if(safetyVal > 0){
+quotaHoverMetaMap.set(fillSafetyEl,{
+kind: 'segment',
+swatchCls: 'is-safety',
+label: t('quota.legendSafety'),
+pct: safetyVal,
+cost: buildQuotaSegmentCost(safetyVal,{eqFullUsd}),
+displayCurrency,
+fxStatus,
+});
+} else{
+quotaHoverMetaMap.delete(fillSafetyEl);
+}
+}
+if(fillExternalEl){
+if(extVal > 0){
+quotaHoverMetaMap.set(fillExternalEl,{
+kind: 'segment',
+swatchCls: 'is-external',
+label: t('quota.legendExternal'),
+pct: extVal,
+cost: buildQuotaSegmentCost(extVal,{eqFullUsd}),
+displayCurrency,
+fxStatus,
+});
+} else{
+quotaHoverMetaMap.delete(fillExternalEl);
+}
+}
+if(rsvVal > 0){
+quotaHoverMetaMap.set(fillReservedEl,{
+kind: 'segment',
+swatchCls: 'is-reserved',
+label: t('quota.legendReserved'),
+pct: rsvVal,
+cost: buildQuotaSegmentCost(rsvVal,{eqFullUsd}),
+leases: leases >= 2 ? leases : 0,
+displayCurrency,
+fxStatus,
+});
+} else{
+quotaHoverMetaMap.delete(fillReservedEl);
 }
 } else{
-const metaTip =[altResetTip,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
-const trackTip = paceInfo?.tipText || null;
-patchAttr(metaEl,'title',metaTip);
-patchAttr(trackEl,'title',trackTip);
 const barWidth = isRemaining
 ? hasData
 ? Math.min(100,remVal)
@@ -36050,16 +36889,36 @@ const barWidth = isRemaining
 primaryFillPct = barWidth;
 patchStyleVar(fillEl,'--fill-w',`${barWidth}%`);
 patchClasses(fillEl,{'is-active': barWidth > 0});
+if(hasData && barWidth > 0){
+quotaHoverMetaMap.set(fillEl,{
+kind: 'segment',
+swatchCls: 'is-actual',
+label: isRemaining ? t('quota.legendRemaining'): t('quota.legendActual'),
+pct: isRemaining ? remVal : usedVal,
+cost: buildQuotaSegmentCost(isRemaining ? remVal : usedVal,{
+cycleCostUsd,
+eqFullUsd,
+isActualUsed: !isRemaining,
+}),
+displayCurrency,
+fxStatus,
+});
+} else{
+quotaHoverMetaMap.delete(fillEl);
+}
 if(fillSafetyEl){
 patchStyleVar(fillSafetyEl,'--safety-w','0%');
 patchClasses(fillSafetyEl,{'is-active': false,'has-sep': false});
+quotaHoverMetaMap.delete(fillSafetyEl);
 }
 if(fillExternalEl){
 patchStyleVar(fillExternalEl,'--external-w','0%');
 patchClasses(fillExternalEl,{'is-active': false,'has-sep': false});
+quotaHoverMetaMap.delete(fillExternalEl);
 }
 patchStyleVar(fillReservedEl,'--reserved-w','0%');
 patchClasses(fillReservedEl,{'is-active': false,'has-sep': false});
+quotaHoverMetaMap.delete(fillReservedEl);
 }
 if(paceEl){
 if(paceInfo && paceInfo.showMarker !== false){
@@ -36100,6 +36959,8 @@ showExternal = false,
 quotaDisplayMode = 'used',
 quotaResetTimeFormat = 'relative',
 quotaPaceMarker = 'off',
+displayCurrency = 'auto',
+fxStatus = null,
 } = item;
 patchClasses(rowEl,{'quota-pool-row': true,'has-divider': idx > 0});
 const has5h = poolData?.usedPct != null && poolData?.remainingPct != null;
@@ -36176,15 +37037,17 @@ calls: calls5h,
 });
 refs.usage5h.hidden = false;
 patchText(refs.usage5h,`· ${tok5h} (${cost5h})`);
-patchAttr(
-refs.left5h,
-'title',
-full5hRef ? `${baseTip5h} · ${t('quota.cycleFullSuffix',{full: full5hRef})}` : baseTip5h
-);
+patchAttr(refs.left5h,'title',null);
+quotaHoverMetaMap.set(refs.left5h,{
+kind: 'cycle',
+text: baseTip5h,
+fullRef: full5hRef ? t('quota.cycleFullSuffix',{full: full5hRef}): '',
+});
 } else{
 refs.usage5h.hidden = true;
 patchText(refs.usage5h,'');
 patchAttr(refs.left5h,'title',null);
+quotaHoverMetaMap.delete(refs.left5h);
 }
 syncQuotaWindowMeter({
 hasData: has5h,
@@ -36202,6 +37065,10 @@ showExternal: allowExternal,
 rawExternalPct: poolData?.externalUsedPct,
 showSafetyReview: !isPending,
 rawSafetyReviewPct: poolData?.safetyReviewUsedPct,
+cycleCostUsd: c5h?.costUsd ?? null,
+eqFullUsd: est?.eqFull5hUsd ?? null,
+displayCurrency,
+fxStatus,
 metaEl: refs.meta5h,
 trackEl: refs.track5h,
 fillEl: refs.fill5h,
@@ -36235,15 +37102,17 @@ calls: callsWk,
 });
 refs.usageWk.hidden = false;
 patchText(refs.usageWk,`· ${tokWk} (${costWk})`);
-patchAttr(
-refs.leftWk,
-'title',
-fullWkRef ? `${baseTipWk} · ${t('quota.cycleFullSuffix',{full: fullWkRef})}` : baseTipWk
-);
+patchAttr(refs.leftWk,'title',null);
+quotaHoverMetaMap.set(refs.leftWk,{
+kind: 'cycle',
+text: baseTipWk,
+fullRef: fullWkRef ? t('quota.cycleFullSuffix',{full: fullWkRef}): '',
+});
 } else{
 refs.usageWk.hidden = true;
 patchText(refs.usageWk,'');
 patchAttr(refs.leftWk,'title',null);
+quotaHoverMetaMap.delete(refs.leftWk);
 }
 syncQuotaWindowMeter({
 hasData: hasWk,
@@ -36261,6 +37130,10 @@ showExternal: allowExternal && !useCustomWeekly,
 rawExternalPct: poolData?.weeklyExternalUsedPct,
 showSafetyReview: !isPending && !useCustomWeekly,
 rawSafetyReviewPct: poolData?.weeklySafetyReviewUsedPct,
+cycleCostUsd: cWk?.costUsd ?? null,
+eqFullUsd: !useCustomWeekly ?(est?.eqFullWeeklyUsd ?? null): null,
+displayCurrency,
+fxStatus,
 metaEl: refs.metaWk,
 trackEl: refs.trackWk,
 fillEl: refs.fillWk,
@@ -36275,7 +37148,7 @@ const c5h = item.poolData?.cycle5h;
 const cWk = item.poolData?.cycleWeekly;
 const est = item.poolData?.rateEstimate;
 const fw = item.fallbackWeekly;
-return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showExternal)}:${item.quotaDisplayMode || 'used'}:${item.quotaResetTimeFormat || 'relative'}:${item.quotaPaceMarker || 'off'}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
+return `${getEffectiveLocale()}:${idx}:${item.poolLabel}:${item.isActivePool}:${Boolean(item.isPending)}:${Boolean(item.showReserved)}:${Boolean(item.showExternal)}:${item.quotaDisplayMode || 'used'}:${item.quotaResetTimeFormat || 'relative'}:${item.quotaPaceMarker || 'off'}:${item.displayCurrency || 'auto'}:${item.fxStatus?.source || ''}:${Number(item.fxStatus?.fetchedAtMs || 0)}:${item.minuteTick}:${item.poolData?.usedPct}:${item.poolData?.remainingPct}:${item.poolData?.reservedPct}:${item.poolData?.reservedLeaseCount}:${item.poolData?.externalUsedPct}:${item.poolData?.safetyReviewUsedPct}:${item.poolData?.resetTime}:${item.poolData?.weeklyUsedPct}:${item.poolData?.weeklyRemainingPct}:${item.poolData?.weeklyReservedPct}:${item.poolData?.weeklyReservedLeaseCount}:${item.poolData?.weeklyExternalUsedPct}:${item.poolData?.weeklySafetyReviewUsedPct}:${item.poolData?.weeklyResetTime}:${c5h?.tokens}:${c5h?.costUsd}:${c5h?.calls}:${cWk?.tokens}:${cWk?.costUsd}:${cWk?.calls}:${est?.eqFull5hUsd}:${est?.eqFull5hTokens}:${est?.eqFullWeeklyUsd}:${est?.eqFullWeeklyTokens}:${fw?.isOfficial}:${fw?.usedPct}:${fw?.remainingPct}:${fw?.resetTime}:${fw?.title}:${fw?.tokens}:${fw?.costUsd}:${fw?.calls}`;
 }
 
 function formatAccountTierBadge(account){
@@ -36697,11 +37570,57 @@ compactHover
 ?{className: 'wm-hover-quota-pools'}
 :{className: 'quota-pools-list'}
 );
+let quotaPanel = null;
+const hoverPopover = !compactHover
+? createHoverPopover({
+getHostEl:()=> quotaPanel,
+className: 'quota-hover-popover',
+onCleanup,
+})
+: null;
+const showQuotaHoverForEl =(targetEl,ev = null)=>{
+if(!hoverPopover || !targetEl)return;
+const meta = quotaHoverMetaMap.get(targetEl);
+const nodes = buildQuotaHoverContent(meta);
+if(!nodes){
+hoverPopover.hide();
+return;
+}
+const isSeg = meta.kind === 'segment';
+const pointerX = isSeg && Number.isFinite(Number(ev?.clientX))? Number(ev.clientX): null;
+hoverPopover.show({
+anchorEl: targetEl,
+contentNodes: nodes,
+interactive: false,
+pointerX,
+preferAbove: true,
+align: meta.kind === 'meta' ? 'right' : meta.kind === 'cycle' ? 'left' : 'center',
+gap: 6,
+});
+};
+const rowHoverHandlers = hoverPopover
+?{
+onEnter:(targetEl,ev)=> showQuotaHoverForEl(targetEl,ev),
+onMove:(targetEl,ev)=>{
+if(!hoverPopover.isOpen()|| hoverPopover.getAnchorEl()!== targetEl)return;
+const meta = quotaHoverMetaMap.get(targetEl);
+if(meta?.kind === 'segment' && Number.isFinite(Number(ev?.clientX))){
+hoverPopover.reposition(Number(ev.clientX));
+}
+},
+onLeave:(targetEl)=>{
+if(hoverPopover.getAnchorEl()=== targetEl){
+hoverPopover.hide();
+}
+},
+}
+: null;
+const createRowBound =()=> createPoolQuotaRow(rowHoverHandlers);
 if(compactHover){
 patchKeyedList(poolsListEl,buildQuotaPoolItems(null,0,{isPending: true}),{
 keyFn:(item)=> item.key,
 sigFn: quotaPoolRowSig,
-createRow: createPoolQuotaRow,
+createRow: createRowBound,
 updateRow: syncPoolQuotaRow,
 });
 }
@@ -36748,7 +37667,7 @@ legendExternalItemEl,
 legendReservedItemEl,
 ]
 );
-const quotaPanel = h('section',{className: 'panel quota-panel'},[
+const quotaPanelChildren =[
 h('div',{className: 'panel-header'},[
 h('span',{className: 'panel-title'},[
 createSvgIcon('pulse',{size: 13}),
@@ -36760,13 +37679,19 @@ tierBadge,
 poolsListEl,
 reserveLegendEl,
 ratePopoverEl,
-]);
+];
+if(hoverPopover){
+quotaPanelChildren.push(hoverPopover.el);
+}
+quotaPanel = h('section',{className: 'panel quota-panel'},quotaPanelChildren);
 syncRatePopoverContent(null);
 function update({data,minuteTick} ={}){
 const quotaDisplayMode = data?.settings?.quotaDisplayMode === 'remaining' ? 'remaining' : 'used';
 const quotaResetTimeFormat =
 data?.settings?.quotaResetTimeFormat === 'exact' ? 'exact' : 'relative';
 const quotaPaceMarker = normalizeQuotaPaceMarker(data?.settings?.quotaPaceMarker);
+const displayCurrency = normalizeDisplayCurrency(data?.settings?.displayCurrency);
+const fxStatus = data?.fxStatus || null;
 patchText(titleTextEl,t('module.quotas'));
 patchText(
 legendActualTextEl,
@@ -36777,6 +37702,7 @@ patchText(legendExternalTextEl,t('quota.legendExternal'));
 patchText(legendReservedTextEl,t('quota.legendReserved'));
 syncRatePopoverContent(data);
 if(!data){
+hoverPopover?.hide();
 reserveLegendEl.hidden = true;
 patchAttr(reserveLegendEl,'hidden',true);
 legendSafetyItemEl.hidden = true;
@@ -36787,7 +37713,7 @@ if(compactHover){
 patchKeyedList(poolsListEl,buildQuotaPoolItems(null,0,{isPending: true}),{
 keyFn:(item)=> item.key,
 sigFn: quotaPoolRowSig,
-createRow: createPoolQuotaRow,
+createRow: createRowBound,
 updateRow: syncPoolQuotaRow,
 });
 }
@@ -36803,6 +37729,8 @@ showExternal,
 quotaDisplayMode,
 quotaResetTimeFormat,
 quotaPaceMarker,
+displayCurrency,
+fxStatus,
 });
 const hasSafety = poolItems.some((item)=>{
 if(item.isPending)return false;
@@ -36844,14 +37772,26 @@ poolItems,
 {
 keyFn:(item)=> item.key,
 sigFn: quotaPoolRowSig,
-createRow: createPoolQuotaRow,
+createRow: createRowBound,
 updateRow: syncPoolQuotaRow,
 }
 );
+if(hoverPopover?.isOpen()){
+const activeAnchor = hoverPopover.getAnchorEl();
+if(activeAnchor){
+showQuotaHoverForEl(activeAnchor);
+}
+}
 }
 return{
 el: quotaPanel,
-refs:{update,poolsListEl,rateHelpBtn,ratePopoverEl},
+refs:{
+update,
+poolsListEl,
+rateHelpBtn,
+ratePopoverEl,
+...(hoverPopover ?{hoverPopoverEl: hoverPopover.el} :{}),
+},
 };
 },
 });

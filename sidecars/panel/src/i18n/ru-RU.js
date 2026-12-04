@@ -214,6 +214,12 @@ export const I18N_MESSAGES_RU_RU = Object.freeze({
   'ctx.ch.skillsTitle': 'Индекс и инструкции установленных навыков (Skills)',
   'ctx.ch.userRules': 'Правила пользователя',
   'ctx.ch.userRulesTitle': 'Глобальные и проектные пользовательские правила (user_rules)',
+  'ctx.detail.itemCount': 'Внедрено: {count}',
+  'ctx.detail.toolCount': '{count} инстр.',
+  'ctx.detail.scopeBuiltin': 'Встроен.',
+  'ctx.detail.scopeGlobal': 'Глоб.',
+  'ctx.detail.scopeWorkspace': 'Проект',
+  'ctx.detail.scopePlugin': 'Плагин',
 
   // Quota Pools Widget
   'quota.weeklyShort': 'Неделя',
@@ -233,6 +239,7 @@ export const I18N_MESSAGES_RU_RU = Object.freeze({
   'quota.legendRemaining': 'Осталось',
   'quota.legendExternal': 'Извне',
   'quota.legendReserved': 'Резерв',
+  'quota.hoverLeases': '{leases} в процессе',
   'quota.paceTipSafeUsed': 'Прошло {elapsed}% цикла (исп. {actual}%) · Прогноз к сбросу: ~{proj}%',
   'quota.paceTipSafeRemaining': 'Осталось {remTime}% цикла (ост. {actual}%) · Прогноз к сбросу: ~{proj}% ост.',
   'quota.paceTipOverPaceUsed': 'Прошло {elapsed}% цикла (исп. {actual}%) · В текущем темпе хватит на ~{depleteIn} (на {earlyBy} раньше сброса)',

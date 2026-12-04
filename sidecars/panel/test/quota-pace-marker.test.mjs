@@ -270,8 +270,17 @@ test('QuotaPoolsWidget supports off/overpace/weekly/all modes with over-pace hig
     assert.equal(markers[0].classList.contains('is-over-pace'), true);
     assert.equal(markers[0].classList.contains('is-on-fill'), true);
     assert.equal(markers[1].hidden, true, 'safe weekly bar stays clean in overpace mode');
-    assert.match(tracks[0].getAttribute('title') || '', /按当前速率约 .* 后耗尽/);
-    assert.match(tracks[1].getAttribute('title') || '', /按当前速率预计周期末消耗/);
+    const hoverPop = widget.refs.hoverPopoverEl;
+    const hoverMetaText = (el) => {
+      el.dispatchEvent({ type: 'mouseenter', target: el });
+      const text = hoverPop.hidden ? '' : hoverPop.textContent;
+      el.dispatchEvent({ type: 'mouseleave', target: el });
+      return text;
+    };
+    assert.equal(tracks[0].getAttribute('title'), null);
+    assert.equal(metas[0].getAttribute('title'), null);
+    assert.match(hoverMetaText(metas[0]), /按当前速率约 .* 后耗尽/);
+    assert.match(hoverMetaText(metas[1]), /按当前速率预计周期末消耗/);
 
     // 3. 'weekly': only weekly marker visible (calm neutral), 5h hidden
     widget.refs.update({
@@ -309,7 +318,8 @@ test('QuotaPoolsWidget supports off/overpace/weekly/all modes with over-pace hig
     assert.equal(markers[1].hidden, false);
     assert.equal(markers[1].classList.contains('is-over-pace'), false);
     assert.equal(markers[1].classList.contains('is-on-fill'), true);
-    assert.match(metas[0].getAttribute('title') || '', /周期余时/);
+    assert.equal(metas[0].getAttribute('title'), null);
+    assert.match(hoverMetaText(metas[0]), /周期余时/);
 
     // 5. isPending always hides markers
     const pendingItem = buildQuotaPoolItems(baseData.quotas, 5, {
@@ -347,8 +357,9 @@ test('QuotaPoolsWidget supports off/overpace/weekly/all modes with over-pace hig
         },
         minuteTick: 10 + i,
       });
-      assert.match(tracks[0].getAttribute('title') || '', overRe, `${locale} over-pace tooltip`);
-      assert.match(tracks[1].getAttribute('title') || '', safeRe, `${locale} safe tooltip`);
+      assert.equal(tracks[0].getAttribute('title'), null);
+      assert.match(hoverMetaText(metas[0]), overRe, `${locale} over-pace tooltip`);
+      assert.match(hoverMetaText(metas[1]), safeRe, `${locale} safe tooltip`);
     }
 
     widget.destroy();

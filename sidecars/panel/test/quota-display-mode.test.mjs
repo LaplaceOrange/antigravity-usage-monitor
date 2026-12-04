@@ -233,7 +233,16 @@ test('QuotaPoolsWidget renders remaining percentage, remaining bar fill, warning
     assert.equal(extBars[1].style.getPropertyValue('--external-w'), '0%');
     assert.equal(extBars[1].classList.contains('is-active'), false);
     assert.equal(legendEl.querySelector('.quota-legend-item.is-external-item').hidden, true);
-    assert.doesNotMatch(metas[0].getAttribute('title') || '', /非自用/);
+    const hoverPop = widget.refs.hoverPopoverEl;
+    const hoverTextOf = (el) => {
+      el.dispatchEvent({ type: 'mouseenter', target: el, clientX: 120 });
+      const text = hoverPop.hidden ? '' : hoverPop.textContent;
+      el.dispatchEvent({ type: 'mouseleave', target: el });
+      return text;
+    };
+    assert.equal(tracksShared[0].getAttribute('title'), null);
+    assert.equal(metas[0].getAttribute('title'), null);
+    assert.equal(hoverTextOf(extBars[0]), '');
     assert.equal(widget.refs.ratePopoverEl.querySelector('.quota-rate-shared-badge'), null);
     assert.equal(widget.refs.ratePopoverEl.querySelector('.quota-rate-ext-banner'), null);
 
@@ -258,14 +267,19 @@ test('QuotaPoolsWidget renders remaining percentage, remaining bar fill, warning
     assert.equal(rsvBarsShared[0].style.getPropertyValue('--reserved-w'), '2%');
     assert.equal(rsvBarsShared[0].classList.contains('is-active'), true);
     assert.equal(rsvBarsShared[0].classList.contains('has-sep'), true);
-    assert.match(metas[0].getAttribute('title') || '', /本机自用约 8\.0%.*非自用约 14\.0%.*预占约 2\.0%/);
+    assert.equal(tracksShared[0].getAttribute('title'), null);
+    assert.equal(metas[0].getAttribute('title'), null);
+    assert.match(hoverTextOf(fills[0]), /实占.*8\.0%/);
+    assert.match(hoverTextOf(extBars[0]), /非自用.*14\.0%/);
+    assert.match(hoverTextOf(rsvBarsShared[0]), /预占.*2\.0%/);
     assert.ok(widget.refs.ratePopoverEl.querySelector('.quota-rate-shared-badge'));
     assert.ok(widget.refs.ratePopoverEl.querySelector('.quota-rate-ext-banner'));
     // weekly: self = 40 - 25 = 15%, ext = 25%, rsv = 0%
     assert.equal(fills[1].style.getPropertyValue('--fill-w'), '15%');
     assert.equal(extBars[1].style.getPropertyValue('--external-w'), '25%');
     assert.equal(rsvBarsShared[1].classList.contains('is-active'), false);
-    assert.match(metas[1].getAttribute('title') || '', /本机自用约 15\.0%.*非自用.*25\.0%/);
+    assert.match(hoverTextOf(fills[1]), /实占.*15\.0%/);
+    assert.match(hoverTextOf(extBars[1]), /非自用.*25\.0%/);
 
     // Legend shows 实占 + 非自用 + 预占
     assert.equal(legendEl.hidden, false);
@@ -330,7 +344,9 @@ test('QuotaPoolsWidget renders remaining percentage, remaining bar fill, warning
       minuteTick: 24,
     });
     assert.match(legendEl.querySelector('.quota-legend-item.is-external-item').textContent, /Non-self/);
-    assert.match(metas[0].getAttribute('title') || '', /Local self ~8\.0%.*Non-self ~14\.0%.*Reserved ~2\.0%/);
+    assert.match(hoverTextOf(fills[0]), /Actual.*8\.0%/);
+    assert.match(hoverTextOf(extBars[0]), /Non-self.*14\.0%/);
+    assert.match(hoverTextOf(rsvBarsShared[0]), /Reserved.*2\.0%/);
 
     // Built styles.css restores original pill/hairline quota grammar with warm-amber safety, soft translucent external, striped reserved, and 1px separators
     const builtStyles = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
@@ -388,7 +404,8 @@ test('QuotaPoolsWidget renders remaining percentage, remaining bar fill, warning
     assert.equal(legendEl.querySelector('.quota-legend-item.is-external-item').hidden, true);
     assert.equal(legendEl.querySelector('.quota-legend-item.is-reserved-item').hidden, true);
     assert.match(legendEl.textContent, /实占.*安全审查/);
-    assert.match(metas[0].getAttribute('title') || '', /本机自用约 22\.5% · 安全审查约 1\.5%/);
+    assert.match(hoverTextOf(fills[0]), /实占.*22\.5%/);
+    assert.match(hoverTextOf(safetyBars[0]), /安全审查.*1\.5%/);
 
     // All 4 segments combined in used mode: self 10% + safety 1.5% + external 10.5% + reserved 2% = 24%
     const quadPools = [
@@ -418,10 +435,10 @@ test('QuotaPoolsWidget renders remaining percentage, remaining bar fill, warning
     assert.equal(legendEl.querySelector('.quota-legend-item.is-safety-item').hidden, false);
     assert.equal(legendEl.querySelector('.quota-legend-item.is-external-item').hidden, false);
     assert.equal(legendEl.querySelector('.quota-legend-item.is-reserved-item').hidden, false);
-    assert.match(
-      metas[0].getAttribute('title') || '',
-      /本机自用约 10\.0%.*非自用约 10\.5%.*预占约 2\.0%.*安全审查约 1\.5%/
-    );
+    assert.match(hoverTextOf(fills[0]), /实占.*10\.0%/);
+    assert.match(hoverTextOf(safetyBars[0]), /安全审查.*1\.5%/);
+    assert.match(hoverTextOf(extBars[0]), /非自用.*10\.5%/);
+    assert.match(hoverTextOf(rsvBarsShared[0]), /预占.*2\.0%/);
 
     // All 4 segments combined in remaining mode: non-overlapping widths <= 100%
     widget.refs.update({
@@ -466,7 +483,71 @@ test('QuotaPoolsWidget renders remaining percentage, remaining bar fill, warning
       minuteTick: 28,
     });
     assert.match(legendEl.querySelector('.quota-legend-item.is-safety-item').textContent, /Safety review/);
-    assert.match(metas[0].getAttribute('title') || '', /Local self ~22\.5% · Safety review ~1\.5%/);
+    assert.match(hoverTextOf(fills[0]), /Actual.*22\.5%/);
+    assert.match(hoverTextOf(safetyBars[0]), /Safety review.*1\.5%/);
+
+    // Per-segment currency hover: exact cycleCostUsd for Actual, rate-calibrated ~USD + secondary CNY for Safety/External/Reserved/Remaining
+    setI18nLanguage('zh-CN');
+    const pricedQuadPools = [
+      {
+        ...quadPools[0],
+        reservedLeaseCount: 2,
+        cycle5h: { tokens: 1_200_000, costUsd: 3.42, calls: 18 },
+        rateEstimate: {
+          rate5hPctPerUsd: 2.5,
+          eqFull5hUsd: 40,
+          models: [],
+        },
+      },
+    ];
+    widget.refs.update({
+      data: {
+        account: { tierName: 'Google AI Ultra', planName: '20x' },
+        quotas: { pools: pricedQuadPools, weekly: { isOfficial: true } },
+        settings: {
+          experimentalQuotaReservation: true,
+          detectExternalQuotaUsage: true,
+          quotaDisplayMode: 'used',
+          displayCurrency: 'CNY',
+        },
+        fxStatus: { source: 'builtin', rates: { CNY: 7.2 } },
+      },
+      minuteTick: 29,
+    });
+    const actualTipCny = hoverTextOf(fills[0]);
+    assert.match(actualTipCny, /实占.*10\.0%/);
+    assert.match(actualTipCny, /\$3\.42/);
+    assert.match(actualTipCny, /≈ ¥25/);
+    const safetyTipCny = hoverTextOf(safetyBars[0]);
+    assert.match(safetyTipCny, /安全审查.*1\.5%/);
+    assert.match(safetyTipCny, /~\$0\.60/);
+    assert.match(safetyTipCny, /≈ ¥4\.3/);
+    const extTipCny = hoverTextOf(extBars[0]);
+    assert.match(extTipCny, /非自用.*10\.5%/);
+    assert.match(extTipCny, /~\$4\.20/);
+    const rsvTipCny = hoverTextOf(rsvBarsShared[0]);
+    assert.match(rsvTipCny, /预占.*2\.0%/);
+    assert.match(rsvTipCny, /~\$0\.80/);
+    assert.match(rsvTipCny, /2 笔并发中/);
+
+    // USD-only mode hides secondary currency; remaining mode shows estimated remaining currency
+    widget.refs.update({
+      data: {
+        account: { tierName: 'Google AI Ultra', planName: '20x' },
+        quotas: { pools: pricedQuadPools, weekly: { isOfficial: true } },
+        settings: {
+          experimentalQuotaReservation: true,
+          detectExternalQuotaUsage: true,
+          quotaDisplayMode: 'remaining',
+          displayCurrency: 'USD',
+        },
+      },
+      minuteTick: 30,
+    });
+    const remTipUsd = hoverTextOf(fills[0]);
+    assert.match(remTipUsd, /剩余.*76\.0%/);
+    assert.match(remTipUsd, /~\$30\.40/);
+    assert.doesNotMatch(remTipUsd, /¥/);
     setI18nLanguage('zh-CN');
 
     widget.destroy();
@@ -773,7 +854,11 @@ test('QuotaPoolsWidget, AccountList, and SettingsStructureTab quotaResetTimeForm
     assert.equal(metasExact.length, 2);
     assert.match(metasExact[0].textContent, /\d{2}:\d{2}/);
     assert.doesNotMatch(metasExact[0].textContent, /Resets in/);
-    assert.match(metasExact[0].getAttribute('title') || '', /Resets in/);
+    assert.equal(metasExact[0].getAttribute('title'), null);
+    metasExact[0].dispatchEvent({ type: 'mouseenter', target: metasExact[0] });
+    assert.equal(widget.refs.hoverPopoverEl.hidden, false);
+    assert.match(widget.refs.hoverPopoverEl.textContent, /Resets in/);
+    metasExact[0].dispatchEvent({ type: 'mouseleave', target: metasExact[0] });
     assert.match(metasExact[1].textContent, /\d{2}:\d{2}/);
 
     // 2. AccountList renders exact local timestamp on account quota rows

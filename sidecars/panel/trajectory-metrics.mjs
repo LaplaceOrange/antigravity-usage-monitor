@@ -275,6 +275,504 @@ function classifyMessagePrompt(m) {
   return 'userInput';
 }
 
+const CTX_DETAIL_MAX_ITEMS = 64;
+const CTX_DETAIL_MAX_NAME_LEN = 72;
+const CTX_DETAIL_MAX_SUBITEMS = 12;
+
+function normalizeCtxDetailName(raw) {
+  const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  return s.length > CTX_DETAIL_MAX_NAME_LEN ? `${s.slice(0, CTX_DETAIL_MAX_NAME_LEN - 1)}…` : s;
+}
+
+function classifyCtxPathScope(rawPath) {
+  const norm = String(rawPath || '').replace(/\\/g, '/').trim();
+  if (!norm) return { scope: '', pluginName: '', fileName: '' };
+  const lower = norm.toLowerCase();
+  const segments = norm.split('/').filter(Boolean);
+  const fileName = segments.length > 0 ? segments[segments.length - 1] : norm;
+  if (lower.includes('/builtin/skills/') || lower.includes('/antigravity/builtin/')) {
+    return { scope: 'builtin', pluginName: '', fileName };
+  }
+  const pluginMatch = norm.match(/\/plugins\/([^/]+)\//i);
+  if (pluginMatch && pluginMatch[1]) {
+    return { scope: 'plugin', pluginName: pluginMatch[1].trim(), fileName };
+  }
+  if (
+    lower.includes('/.gemini/config/skills/') ||
+    lower.includes('/.gemini/config/rules/') ||
+    lower.includes('/.gemini/antigravity/skills/') ||
+    lower.includes('/.gemini/antigravity/rules/')
+  ) {
+    return { scope: 'global', pluginName: '', fileName };
+  }
+  if (
+    lower.includes('/.agents/') ||
+    lower.includes('/.claude/') ||
+    lower.includes('/.cursor/') ||
+    lower.includes('/.windsurf/') ||
+    lower.includes('/.gemini/rules/')
+  ) {
+    return { scope: 'workspace', pluginName: '', fileName };
+  }
+  return { scope: 'custom', pluginName: '', fileName };
+}
+
+function finalizeCtxDetailList(rawItems) {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) return [];
+  const list = rawItems
+    .filter((item) => item && item.name)
+    .sort((a, b) => (Number(b.tokens) || 0) - (Number(a.tokens) || 0) || a.name.localeCompare(b.name))
+    .slice(0, CTX_DETAIL_MAX_ITEMS);
+  return list;
+}
+
+function parseSkillsPromptDetails(promptSections, skillsTokens) {
+  const skillSections = promptSections.filter(
+    (s) => classifyPromptSection(s?.title ?? s?.name, s?.tokenType) === 'skills'
+  );
+  if (skillSections.length === 0) return [];
+  const fullText = skillSections.map((s) => String(s?.content ?? s?.text ?? '')).join('\n');
+  if (!fullText.trim()) return [];
+
+  const totalBytes = Math.max(1, Buffer.byteLength(fullText, 'utf8'));
+  const lines = fullText.split(/\r?\n/);
+  const byName = new Map();
+  let curEntry = null;
+  let inList = !/available skills\s*:/i.test(fullText);
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || /^<\/?skills>$/i.test(trimmed)) {
+      curEntry = null;
+      continue;
+    }
+    if (/^available skills\s*:/i.test(trimmed)) {
+      inList = true;
+      curEntry = null;
+      continue;
+    }
+    if (!inList) continue;
+
+    const mWithPath = /^\s*-\s+([^\s(:][^(:]*?)\s*\(([^)]+)\)\s*:(.*)$/.exec(rawLine);
+    const mPlain = !mWithPath ? /^\s*-\s+([^:\r\n]{1,72})\s*:(.*)$/.exec(rawLine) : null;
+    if (mWithPath || mPlain) {
+      const name = normalizeCtxDetailName((mWithPath || mPlain)[1]);
+      if (!name) {
+        curEntry = null;
+        continue;
+      }
+      const pathStr = mWithPath ? mWithPath[2].trim() : '';
+      const info = classifyCtxPathScope(pathStr);
+      const lineBytes = Buffer.byteLength(rawLine, 'utf8') + 1;
+      const existing = byName.get(name);
+      if (existing) {
+        existing.bytes += lineBytes;
+        curEntry = existing;
+      } else {
+        curEntry = {
+          name,
+          bytes: lineBytes,
+          scope: info.scope,
+          ...(info.pluginName ? { pluginName: normalizeCtxDetailName(info.pluginName) } : {}),
+        };
+        byName.set(name, curEntry);
+      }
+    } else if (curEntry && !/^\s*-\s+/.test(rawLine)) {
+      curEntry.bytes += Buffer.byteLength(rawLine, 'utf8') + 1;
+    }
+  }
+
+  if (byName.size === 0) return [];
+  const entries = Array.from(byName.values());
+  const weightSum = entries.reduce((sum, item) => sum + item.bytes, 0);
+  const denom = Math.max(totalBytes, weightSum, 1);
+  return finalizeCtxDetailList(
+    entries.map((item) => {
+      const tokens =
+        skillsTokens > 0
+          ? Math.max(1, Math.round((item.bytes / denom) * skillsTokens))
+          : Math.max(1, Math.ceil(item.bytes / 3));
+      return {
+        name: item.name,
+        tokens,
+        ...(item.scope ? { scope: item.scope } : {}),
+        ...(item.pluginName ? { pluginName: item.pluginName } : {}),
+      };
+    })
+  );
+}
+
+function parseUserRulesPromptDetails(promptSections, groups, userRulesTokens) {
+  const ruleSections = promptSections.filter(
+    (s) => classifyPromptSection(s?.title ?? s?.name, s?.tokenType) === 'userRules'
+  );
+  const byKey = new Map();
+  let totalBytes = 0;
+
+  for (const sec of ruleSections) {
+    const content = String(sec?.content ?? sec?.text ?? '');
+    if (!content.trim()) continue;
+    totalBytes += Buffer.byteLength(content, 'utf8');
+    let cursor = 0;
+    let foundRuleTag = false;
+    while (cursor < content.length) {
+      const openStart = content.indexOf('<RULE[', cursor);
+      if (openStart < 0) break;
+      const openEnd = content.indexOf(']>', openStart + 6);
+      if (openEnd < 0) break;
+      const ruleId = content.slice(openStart + 6, openEnd).trim();
+      const closeTag = `</RULE[${ruleId}]>`;
+      const closeStart = content.indexOf(closeTag, openEnd + 2);
+      const blockEnd = closeStart >= 0 ? closeStart + closeTag.length : content.length;
+      cursor = blockEnd;
+      if (!ruleId) continue;
+      foundRuleTag = true;
+
+      const blockBytes = Math.max(1, Buffer.byteLength(content.slice(openStart, blockEnd), 'utf8'));
+      let name = '';
+      let scope = '';
+      let pluginName = '';
+      if (ruleId.toLowerCase() === 'user_global') {
+        name = 'user_global';
+        scope = 'global';
+      } else {
+        const info = classifyCtxPathScope(ruleId);
+        scope = info.scope;
+        pluginName = info.pluginName;
+        name = normalizeCtxDetailName(
+          info.scope === 'plugin' && info.pluginName && info.fileName
+            ? `${info.pluginName}/${info.fileName}`
+            : info.fileName || ruleId
+        );
+      }
+      const key = `${scope}:${name}`;
+      const prev = byKey.get(key);
+      if (prev) {
+        prev.bytes += blockBytes;
+      } else {
+        byKey.set(key, {
+          name,
+          bytes: blockBytes,
+          ...(scope ? { scope } : {}),
+          ...(pluginName ? { pluginName: normalizeCtxDetailName(pluginName) } : {}),
+        });
+      }
+    }
+    if (!foundRuleTag) {
+      const secTitle = normalizeCtxDetailName(sec?.title ?? sec?.name);
+      const lowerTitle = secTitle.toLowerCase();
+      if (secTitle && lowerTitle !== 'user_rules' && lowerTitle !== 'rules') {
+        const bytes = Math.max(1, Buffer.byteLength(content, 'utf8'));
+        const prev = byKey.get(secTitle);
+        if (prev) prev.bytes += bytes;
+        else byKey.set(secTitle, { name: secTitle, bytes });
+      }
+    }
+  }
+
+  if (byKey.size === 0 && Array.isArray(groups)) {
+    const exactItems = [];
+    for (const g of groups) {
+      const gType = String(g?.type || '').toUpperCase();
+      const gName = String(g?.name || '').trim().toLowerCase();
+      if (
+        gType === 'TOKEN_TYPE_RULES' ||
+        gType === 'TOKEN_TYPE_USER_RULES' ||
+        gName === 'rules' ||
+        gName === 'user rules' ||
+        gName === 'user_rules'
+      ) {
+        const children = Array.isArray(g?.children) ? g.children : [];
+        for (const c of children) {
+          const cName = normalizeCtxDetailName(c?.name ?? c?.title);
+          const lower = cName.toLowerCase();
+          const tok = Math.max(0, Math.round(Number(c?.numTokens || 0)));
+          if (cName && tok > 0 && lower !== 'user_rules' && lower !== 'rules') {
+            exactItems.push({ name: cName, tokens: tok, exact: true });
+          }
+        }
+      }
+    }
+    return finalizeCtxDetailList(exactItems);
+  }
+
+  if (byKey.size === 0) return [];
+  const entries = Array.from(byKey.values());
+  const weightSum = entries.reduce((sum, item) => sum + item.bytes, 0);
+  const denom = Math.max(totalBytes, weightSum, 1);
+  return finalizeCtxDetailList(
+    entries.map((item) => {
+      const tokens =
+        userRulesTokens > 0
+          ? Math.max(1, Math.round((item.bytes / denom) * userRulesTokens))
+          : Math.max(1, Math.ceil(item.bytes / 3));
+      return {
+        name: item.name,
+        tokens,
+        ...(item.scope ? { scope: item.scope } : {}),
+        ...(item.pluginName ? { pluginName: item.pluginName } : {}),
+      };
+    })
+  );
+}
+
+function parseMcpPromptDetails(promptSections, tools, groups, mcpToolsTokens) {
+  const servers = new Map();
+  const ensureServer = (rawName) => {
+    const name = normalizeCtxDetailName(rawName);
+    if (!name || /^<[^>]+>$/.test(name)) return null;
+    let entry = servers.get(name);
+    if (!entry) {
+      entry = { name, bytes: 0, exactTokens: 0, toolNames: new Set() };
+      servers.set(name, entry);
+    }
+    return entry;
+  };
+
+  let promptTotalBytes = 0;
+  const mcpSections = promptSections.filter(
+    (s) => classifyPromptSection(s?.title ?? s?.name, s?.tokenType) === 'mcpTools'
+  );
+  for (const sec of mcpSections) {
+    const rawContent = String(sec?.content ?? sec?.text ?? '');
+    if (!rawContent.trim()) continue;
+    promptTotalBytes += Buffer.byteLength(rawContent, 'utf8');
+    // 剔除格式示例代码块（如 ```\n# <serverName>\nEager:\n<toolName>\n```），避免误识别示例占位符
+    const stripped = rawContent.replace(/```[\s\S]*?```/g, '');
+    const lines = stripped.split(/\r?\n/);
+    let curServer = null;
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed || /^<\/?mcp_servers>$/i.test(trimmed)) continue;
+      const headMatch = /^#\s+(.+?)\s*$/.exec(trimmed);
+      if (headMatch) {
+        curServer = ensureServer(headMatch[1]);
+        if (curServer) curServer.bytes += Buffer.byteLength(rawLine, 'utf8') + 1;
+        continue;
+      }
+      if (!curServer) continue;
+      if (/^(?:eager|lazy)\s*:$/i.test(trimmed)) {
+        curServer.bytes += Buffer.byteLength(rawLine, 'utf8') + 1;
+        continue;
+      }
+      const toolName = normalizeCtxDetailName(trimmed.replace(/^-\s+/, ''));
+      if (toolName && !/^<[^>]+>$/.test(toolName)) {
+        curServer.toolNames.add(toolName);
+        curServer.bytes += Buffer.byteLength(rawLine, 'utf8') + 1;
+      }
+    }
+  }
+
+  const exactToolTokens = new Map();
+  if (Array.isArray(groups)) {
+    for (const g of groups) {
+      const gType = String(g?.type || '').toUpperCase();
+      const gName = String(g?.name || '').trim().toLowerCase();
+      const isToolsOrMcp =
+        gType === 'TOKEN_TYPE_TOOLS' ||
+        gType === 'TOKEN_TYPE_MCP_TOOLS' ||
+        gName === 'tools' ||
+        gType.includes('MCP');
+      if (!isToolsOrMcp) continue;
+      const children = Array.isArray(g?.children) ? g.children : [];
+      for (const c of children) {
+        const cName = String(c?.name || '').trim();
+        const cLower = cName.toLowerCase();
+        if (!cName || cLower === 'mcp_servers' || cLower === 'mcp_tools') continue;
+        if (isMcpToolItem(cName, c?.source || g?.source, c?.type || g?.type)) {
+          const tok = Math.max(0, Math.round(Number(c?.numTokens || 0)));
+          if (tok > 0) exactToolTokens.set(cName, (exactToolTokens.get(cName) || 0) + tok);
+        }
+      }
+    }
+  }
+
+  const matchedToolNames = new Set();
+  for (const t of tools) {
+    const tName = String(t?.name || '').trim();
+    const srvName = String(t?.serverName || '').trim();
+    const isMcp = Boolean(srvName) || isMcpToolItem(tName, t?.source, t?.type);
+    if (!isMcp || !tName) continue;
+    const entry = ensureServer(srvName || tName);
+    if (!entry) continue;
+    entry.toolNames.add(normalizeCtxDetailName(tName));
+    matchedToolNames.add(tName);
+    const exactTok = exactToolTokens.get(tName) || 0;
+    if (exactTok > 0) {
+      entry.exactTokens += exactTok;
+    } else {
+      const rawText = `${tName}${t?.description || ''}${t?.jsonSchemaString || ''}`;
+      entry.bytes += Buffer.byteLength(rawText, 'utf8');
+    }
+  }
+
+  for (const [toolName, tok] of exactToolTokens.entries()) {
+    if (matchedToolNames.has(toolName)) continue;
+    const entry = ensureServer(toolName);
+    if (entry) entry.exactTokens += tok;
+  }
+
+  if (servers.size === 0) return [];
+  const list = Array.from(servers.values());
+  const totalExact = list.reduce((sum, s) => sum + s.exactTokens, 0);
+  const remainingTokens = Math.max(0, mcpToolsTokens - totalExact);
+  const byteSum = list.reduce((sum, s) => sum + s.bytes, 0);
+  const byteDenom = Math.max(promptTotalBytes, byteSum, 1);
+
+  return finalizeCtxDetailList(
+    list.map((s) => {
+      const estFromBytes =
+        remainingTokens > 0 && s.bytes > 0
+          ? Math.max(1, Math.round((s.bytes / byteDenom) * remainingTokens))
+          : 0;
+      const tokens = s.exactTokens > 0 ? s.exactTokens + estFromBytes : estFromBytes;
+      const toolList = Array.from(s.toolNames);
+      return {
+        name: s.name,
+        tokens,
+        ...(s.exactTokens > 0 && estFromBytes === 0 ? { exact: true } : {}),
+        ...(toolList.length > 0
+          ? {
+              toolCount: toolList.length,
+              subItems: toolList.slice(0, CTX_DETAIL_MAX_SUBITEMS),
+            }
+          : {}),
+      };
+    })
+  );
+}
+
+function parseSystemToolsDetails(groups, tools) {
+  const byName = new Map();
+  let usedOfficial = false;
+  if (Array.isArray(groups)) {
+    for (const g of groups) {
+      const gType = String(g?.type || '').toUpperCase();
+      const gName = String(g?.name || '').trim().toLowerCase();
+      if (gType !== 'TOKEN_TYPE_TOOLS' && gName !== 'tools') continue;
+      const children = Array.isArray(g?.children) ? g.children : [];
+      for (const c of children) {
+        const name = normalizeCtxDetailName(c?.name ?? c?.title);
+        if (!name || isMcpToolItem(name, c?.source || g?.source, c?.type || g?.type)) continue;
+        const tok = Math.max(0, Math.round(Number(c?.numTokens || 0)));
+        if (tok <= 0) continue;
+        usedOfficial = true;
+        byName.set(name, (byName.get(name) || 0) + tok);
+      }
+    }
+  }
+  if (!usedOfficial && Array.isArray(tools) && tools.length > 0) {
+    for (const t of tools) {
+      const name = normalizeCtxDetailName(t?.name);
+      if (!name || t?.serverName || isMcpToolItem(name, t?.source, t?.type)) continue;
+      const rawText = `${t?.name || ''}${t?.description || ''}${t?.jsonSchemaString || ''}`;
+      const tok =
+        Number.isFinite(Number(t?.numTokens)) && Number(t?.numTokens) > 0
+          ? Math.round(Number(t.numTokens))
+          : estimateUtf8Tokens(rawText);
+      if (tok <= 0) continue;
+      byName.set(name, (byName.get(name) || 0) + tok);
+    }
+  }
+  if (byName.size === 0) return [];
+  return finalizeCtxDetailList(
+    Array.from(byName.entries()).map(([name, tokens]) => ({
+      name,
+      tokens,
+      ...(usedOfficial ? { exact: true } : {}),
+    }))
+  );
+}
+
+function parseSystemPromptDetails(groups, promptSections) {
+  const byName = new Map();
+  let usedOfficial = false;
+  if (Array.isArray(groups)) {
+    for (const g of groups) {
+      const gType = String(g?.type || '').toUpperCase();
+      const gName = String(g?.name || '').trim().toLowerCase();
+      const gTokens = Math.max(0, Math.round(Number(g?.numTokens || 0)));
+      const children = Array.isArray(g?.children) ? g.children : [];
+      if (gType === 'TOKEN_TYPE_SYSTEM_PROMPT' || gName === 'system prompt') {
+        for (const c of children) {
+          const name = normalizeCtxDetailName(c?.name ?? c?.title);
+          if (!name || classifyPromptSection(name, c?.type) !== 'systemPrompt') continue;
+          const tok = Math.max(0, Math.round(Number(c?.numTokens || 0)));
+          if (tok <= 0) continue;
+          usedOfficial = true;
+          byName.set(name, (byName.get(name) || 0) + tok);
+        }
+      } else if (
+        gType === 'TOKEN_TYPE_SUBAGENTS' ||
+        gType === 'TOKEN_TYPE_PLUGINS' ||
+        gName === 'subagents' ||
+        gName === 'plugins' ||
+        gName === 'featured plugins' ||
+        gName === 'featured_plugins'
+      ) {
+        if (children.length > 0) {
+          for (const c of children) {
+            const name = normalizeCtxDetailName(c?.name ?? c?.title);
+            const tok = Math.max(0, Math.round(Number(c?.numTokens || 0)));
+            if (!name || tok <= 0) continue;
+            usedOfficial = true;
+            byName.set(name, (byName.get(name) || 0) + tok);
+          }
+        } else if (gTokens > 0) {
+          const name = normalizeCtxDetailName(g?.name || gType.replace(/^TOKEN_TYPE_/i, '').toLowerCase());
+          if (name) {
+            usedOfficial = true;
+            byName.set(name, (byName.get(name) || 0) + gTokens);
+          }
+        }
+      }
+    }
+  }
+  if (!usedOfficial && Array.isArray(promptSections) && promptSections.length > 0) {
+    for (const s of promptSections) {
+      if (classifyPromptSection(s?.title ?? s?.name, s?.tokenType) !== 'systemPrompt') continue;
+      const name = normalizeCtxDetailName(s?.title ?? s?.name);
+      const tok =
+        Number.isFinite(Number(s?.numTokens)) && Number(s?.numTokens) > 0
+          ? Math.round(Number(s.numTokens))
+          : estimateUtf8Tokens(s?.content ?? s?.text ?? '');
+      if (!name || tok <= 0) continue;
+      byName.set(name, (byName.get(name) || 0) + tok);
+    }
+  }
+  if (byName.size === 0) return [];
+  return finalizeCtxDetailList(
+    Array.from(byName.entries()).map(([name, tokens]) => ({
+      name,
+      tokens,
+      ...(usedOfficial ? { exact: true } : {}),
+    }))
+  );
+}
+
+function extractContextChannelDetails({
+  groups,
+  promptSections,
+  tools,
+  skillsTokens,
+  userRulesTokens,
+  mcpToolsTokens,
+}) {
+  const details = {};
+  const skills = parseSkillsPromptDetails(promptSections, skillsTokens);
+  if (skills.length > 0) details.skills = skills;
+  const userRules = parseUserRulesPromptDetails(promptSections, groups, userRulesTokens);
+  if (userRules.length > 0) details.userRules = userRules;
+  const mcpTools = parseMcpPromptDetails(promptSections, tools, groups, mcpToolsTokens);
+  if (mcpTools.length > 0) details.mcpTools = mcpTools;
+  const systemTools = parseSystemToolsDetails(groups, tools);
+  if (systemTools.length > 0) details.systemTools = systemTools;
+  const systemPrompt = parseSystemPromptDetails(groups, promptSections);
+  if (systemPrompt.length > 0) details.systemPrompt = systemPrompt;
+  return Object.keys(details).length > 0 ? details : null;
+}
+
 /**
  * 从 `chatModel` 元数据中提取并拆解 10 大上下文 Token 构成分类：
  * - `systemPromptTokens`：核心系统提示词
@@ -583,6 +1081,15 @@ export function extractContextBreakdown(chat) {
     systemPromptTokens +
     userRulesTokens;
 
+  const details = extractContextChannelDetails({
+    groups,
+    promptSections,
+    tools,
+    skillsTokens,
+    userRulesTokens,
+    mcpToolsTokens,
+  });
+
   return {
     messagesTokens,
     userInputTokens,
@@ -596,6 +1103,7 @@ export function extractContextBreakdown(chat) {
     systemPromptTokens,
     userRulesTokens,
     totalTokens,
+    ...(details ? { details } : {}),
   };
 }
 

@@ -513,6 +513,33 @@ function extractRawBreakdownChannels(breakdown) {
   return channels;
 }
 
+function scaleContextChannelDetails(rawDetails, rawChannels, alignedChannels) {
+  if (!rawDetails || typeof rawDetails !== 'object') return null;
+  const out = {};
+  for (const key of STATIC_CONTEXT_CHANNEL_KEYS) {
+    const targetTokens = Math.max(0, Math.round(Number(alignedChannels?.[key] || 0)));
+    if (targetTokens <= 0) continue;
+    const list = Array.isArray(rawDetails[key]) ? rawDetails[key] : null;
+    if (!list || list.length === 0) continue;
+    const rawTotal = Math.max(0, Number(rawChannels?.[key] || 0));
+    const ratio = rawTotal > 0 ? targetTokens / rawTotal : 1;
+    out[key] = list.map((item) => {
+      const baseTok = Math.max(0, Number(item?.tokens || 0));
+      const scaledTok =
+        Math.abs(ratio - 1) <= 1e-4
+          ? Math.round(baseTok)
+          : baseTok > 0
+            ? Math.max(1, Math.round(baseTok * ratio))
+            : 0;
+      return {
+        ...item,
+        tokens: scaledTok,
+      };
+    });
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 function resolveCompactionSummaryTokens(compactionStep) {
   const respTok = Number(compactionStep?.responseTokens || 0);
   if (respTok > 0) return respTok;
@@ -561,6 +588,8 @@ function extractActiveContextTelemetry(
   }
 
   let channels = extractRawBreakdownChannels(latestBreakdown);
+  let detailSource = latestBreakdown?.details || null;
+  let detailBaseChannels = latestBreakdown ? { ...channels } : null;
   let fallbackPreCompactionLimit = 0;
 
   if (latestBreakdown && breakdownIdx > lastCompactionIdx) {
@@ -612,6 +641,18 @@ function extractActiveContextTelemetry(
     if (preStep) {
       fallbackPreCompactionLimit = Number(preStep.maxContextBudgetTokens || 0);
       let preChannels = extractRawBreakdownChannels(preStep.contextBreakdown);
+      detailSource = preStep.contextBreakdown?.details || fallbackStaticContext?.details || null;
+      detailBaseChannels = preStep.contextBreakdown?.details
+        ? { ...preChannels }
+        : fallbackStaticContext?.details
+          ? {
+              systemTools: Number(fallbackStaticContext.systemToolsTokens || 0),
+              mcpTools: Number(fallbackStaticContext.mcpToolsTokens || 0),
+              skills: Number(fallbackStaticContext.skillsTokens || 0),
+              systemPrompt: Number(fallbackStaticContext.systemPromptTokens || 0),
+              userRules: Number(fallbackStaticContext.userRulesTokens || 0),
+            }
+          : null;
       const preRawTotal = CONTEXT_CHANNEL_KEYS.reduce((sum, k) => sum + preChannels[k], 0);
       const prePromptTokens =
         Number(preStep.inputTokens || 0) + Number(preStep.cacheReadTokens || 0);
@@ -625,6 +666,16 @@ function extractActiveContextTelemetry(
       channels.userRules = preChannels.userRules;
     } else if (fallbackStaticContext) {
       applyFallbackStaticChannels(channels, fallbackStaticContext, 0);
+      if (fallbackStaticContext.details) {
+        detailSource = fallbackStaticContext.details;
+        detailBaseChannels = {
+          systemTools: Number(fallbackStaticContext.systemToolsTokens || 0),
+          mcpTools: Number(fallbackStaticContext.mcpToolsTokens || 0),
+          skills: Number(fallbackStaticContext.skillsTokens || 0),
+          systemPrompt: Number(fallbackStaticContext.systemPromptTokens || 0),
+          userRules: Number(fallbackStaticContext.userRulesTokens || 0),
+        };
+      }
     }
     channels.userInput = 0;
     channels.assistant = 0;
@@ -657,6 +708,16 @@ function extractActiveContextTelemetry(
   } else if (enrichedActiveSteps.length > 0) {
     // 当宿主回退或历史裁剪导致全部步骤均无 `contextBreakdown` 且未发生过压缩时，
     // 基于缓存的 5 通道静态基线（如有）和各步真实计费增量重建上下文通道，避免进度条和 10 项图例全归零。
+    if (fallbackStaticContext?.details) {
+      detailSource = fallbackStaticContext.details;
+      detailBaseChannels = {
+        systemTools: Number(fallbackStaticContext.systemToolsTokens || 0),
+        mcpTools: Number(fallbackStaticContext.mcpToolsTokens || 0),
+        skills: Number(fallbackStaticContext.skillsTokens || 0),
+        systemPrompt: Number(fallbackStaticContext.systemPromptTokens || 0),
+        userRules: Number(fallbackStaticContext.userRulesTokens || 0),
+      };
+    }
     let runningTotal = 0;
     let seededInitial = false;
     for (let m = 0; m < enrichedActiveSteps.length; m++) {
@@ -775,6 +836,12 @@ function extractActiveContextTelemetry(
   const sessionCacheHitPct =
     sessionPromptTokens > 0 ? +((sessionCacheReadTokens / sessionPromptTokens) * 100).toFixed(1) : 0;
 
+  const channelDetails = scaleContextChannelDetails(
+    detailSource,
+    detailBaseChannels,
+    channels
+  );
+
   return {
     latestCacheHitPct,
     sessionCacheHitPct,
@@ -800,6 +867,7 @@ function extractActiveContextTelemetry(
       freshInputTokens: ctxFreshInput,
       thinkingTokens: ctxThinking,
       responseTokens: ctxResponse,
+      ...(channelDetails ? { channelDetails } : {}),
     },
   };
 }
@@ -3019,10 +3087,28 @@ function entryNeedsLazyTelemetryUpgrade(entry) {
   const grpVer = Number(entry.contextGroupsTelemetry || 0);
   const needsUndoCtxUpgrade =
     grpVer < 2 || (grpVer === 2 && !entry.steps.some((st) => Boolean(st?.contextBreakdown)));
+  let needsContextDetailsUpgrade = false;
+  if (!entry.offlineTranscriptFallback && Number(entry.contextDetailsTelemetry || 0) < 1) {
+    for (let i = entry.steps.length - 1; i >= 0; i--) {
+      const cb = entry.steps[i]?.contextBreakdown;
+      if (!cb || typeof cb !== 'object') continue;
+      if (!cb.details) {
+        const staticSum =
+          Number(cb.systemToolsTokens || 0) +
+          Number(cb.mcpToolsTokens || 0) +
+          Number(cb.skillsTokens || 0) +
+          Number(cb.systemPromptTokens || 0) +
+          Number(cb.userRulesTokens || 0);
+        needsContextDetailsUpgrade = staticSum > 0;
+      }
+      break;
+    }
+  }
   return (
     !entry.turnRailTelemetry ||
     Number(entry.anomalyTelemetry || 0) < 2 ||
-    needsUndoCtxUpgrade
+    needsUndoCtxUpgrade ||
+    needsContextDetailsUpgrade
   );
 }
 

@@ -214,6 +214,12 @@ export const I18N_MESSAGES_ZH_CN = Object.freeze({
   'ctx.ch.skillsTitle': '已挂载的 Skills 技能索引与说明',
   'ctx.ch.userRules': '用户规则',
   'ctx.ch.userRulesTitle': '全局与工作区自定义规则 (user_rules)',
+  'ctx.detail.itemCount': '已注入 {count} 项',
+  'ctx.detail.toolCount': '{count} 工具',
+  'ctx.detail.scopeBuiltin': '内置',
+  'ctx.detail.scopeGlobal': '全局',
+  'ctx.detail.scopeWorkspace': '工作区',
+  'ctx.detail.scopePlugin': '插件',
 
   // Quota Pools Widget
   'quota.weeklyShort': '周限',
@@ -233,6 +239,7 @@ export const I18N_MESSAGES_ZH_CN = Object.freeze({
   'quota.legendRemaining': '剩余',
   'quota.legendExternal': '非自用',
   'quota.legendReserved': '预占',
+  'quota.hoverLeases': '{leases} 笔并发中',
   'quota.paceTipSafeUsed': '周期已过 {elapsed}%（已用 {actual}%）· 按当前速率预计周期末消耗 ~{proj}%',
   'quota.paceTipSafeRemaining': '周期余时 {remTime}%（剩余 {actual}%）· 按当前速率预计周期末剩余 ~{proj}%',
   'quota.paceTipOverPaceUsed': '周期已过 {elapsed}%（已用 {actual}%）· 按当前速率约 {depleteIn} 后耗尽（早于重置 {earlyBy}）',

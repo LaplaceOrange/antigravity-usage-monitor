@@ -214,6 +214,12 @@ export const I18N_MESSAGES_VI_VN = Object.freeze({
   'ctx.ch.skillsTitle': 'Danh mục và hướng dẫn các Skills đã cài',
   'ctx.ch.userRules': 'User Rules',
   'ctx.ch.userRulesTitle': 'Quy tắc user_rules toàn cục và theo workspace',
+  'ctx.detail.itemCount': 'Đã nạp {count} mục',
+  'ctx.detail.toolCount': '{count} công cụ',
+  'ctx.detail.scopeBuiltin': 'Tích hợp',
+  'ctx.detail.scopeGlobal': 'Toàn cục',
+  'ctx.detail.scopeWorkspace': 'Workspace',
+  'ctx.detail.scopePlugin': 'Plugin',
 
   // Quota Pools Widget
   'quota.weeklyShort': 'Tuần',
@@ -233,6 +239,7 @@ export const I18N_MESSAGES_VI_VN = Object.freeze({
   'quota.legendRemaining': 'Còn lại',
   'quota.legendExternal': 'Ngoài máy',
   'quota.legendReserved': 'Giữ chỗ',
+  'quota.hoverLeases': '{leases} đang chạy',
   'quota.paceTipSafeUsed': 'Đã qua {elapsed}% chu kỳ (đã dùng {actual}%) · Dự kiến hết chu kỳ ~{proj}%',
   'quota.paceTipSafeRemaining': 'Còn {remTime}% chu kỳ (còn {actual}%) · Dự kiến lúc đặt lại còn ~{proj}%',
   'quota.paceTipOverPaceUsed': 'Đã qua {elapsed}% chu kỳ (đã dùng {actual}%) · Tốc độ hiện tại sẽ hết sau ~{depleteIn} (sớm hơn đặt lại {earlyBy})',

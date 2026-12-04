@@ -331,13 +331,21 @@ export function positionAnchoredPopup(
  * @param {HTMLElement} hostEl 定位宿主容器 (`position: relative`)
  * @param {HTMLElement} anchorEl 任意后代触发元素
  * @param {HTMLElement} popupEl 浮层节点 (`position: absolute`)
- * @param {{ margin?: number, gap?: number, maxHeight?: number, minFlipSpace?: number, align?: 'left'|'right'|'center' }} [opts]
+ * @param {{ margin?: number, gap?: number, maxHeight?: number, minFlipSpace?: number, align?: 'left'|'right'|'center', pointerX?: number|null, preferAbove?: boolean }} [opts]
  */
 export function positionFloatingPopup(
   hostEl,
   anchorEl,
   popupEl,
-  { margin = 6, gap = 4, maxHeight = 256, minFlipSpace = 140, align = 'left' } = {}
+  {
+    margin = 6,
+    gap = 4,
+    maxHeight = 256,
+    minFlipSpace = 140,
+    align = 'left',
+    pointerX = null,
+    preferAbove = false,
+  } = {}
 ) {
   if (!hostEl || !anchorEl || !popupEl || !popupEl.style) return;
   if (popupEl.hasAttribute?.('hidden')) return;
@@ -385,15 +393,22 @@ export function positionFloatingPopup(
 
   const safeLeft = bound.left + margin;
   const safeRight = bound.right - margin;
-  let targetLeft =
-    align === 'right'
-      ? anchorRect.right - popupW
-      : align === 'center'
-        ? anchorRect.left + (anchorRect.width - popupW) / 2
-        : anchorRect.left;
+  const hasPointerX = pointerX !== null && Number.isFinite(Number(pointerX));
+  let targetLeft;
+  if (hasPointerX) {
+    const clampedX = Math.max(anchorRect.left, Math.min(anchorRect.right, Number(pointerX)));
+    targetLeft = clampedX - popupW / 2;
+  } else {
+    targetLeft =
+      align === 'right'
+        ? anchorRect.right - popupW
+        : align === 'center'
+          ? anchorRect.left + (anchorRect.width - popupW) / 2
+          : anchorRect.left;
+  }
 
   if (targetLeft + popupW > safeRight) {
-    const rightAligned = anchorRect.right - popupW;
+    const rightAligned = hasPointerX ? safeRight - popupW : anchorRect.right - popupW;
     targetLeft = rightAligned >= safeLeft ? rightAligned : Math.max(safeLeft, safeRight - popupW);
   }
   if (targetLeft < safeLeft) {
@@ -409,18 +424,21 @@ export function positionFloatingPopup(
     Math.ceil(Number(rawRect?.height || 0))
   );
   const desiredH = maxHeight > 0 ? Math.min(maxHeight, naturalH || maxHeight) : naturalH || 240;
-  const shouldOpenAbove =
-    spaceBelow < Math.min(desiredH, minFlipSpace) && spaceAbove > spaceBelow;
+  const shouldOpenAbove = preferAbove
+    ? spaceAbove >= desiredH || (spaceBelow < desiredH && spaceAbove >= spaceBelow)
+    : spaceBelow < Math.min(desiredH, minFlipSpace) && spaceAbove > spaceBelow;
 
   patchClasses(popupEl, { 'is-above': shouldOpenAbove });
-  const allowedH =
-    maxHeight > 0
-      ? Math.max(88, Math.floor(Math.min(maxHeight, shouldOpenAbove ? spaceAbove : spaceBelow)))
-      : desiredH;
-  if (maxHeight > 0) {
+  const chosenSpace = shouldOpenAbove ? spaceAbove : spaceBelow;
+  const clampBySpace = maxHeight > 0 || (preferAbove && naturalH > chosenSpace);
+  const capH = maxHeight > 0 ? Math.min(maxHeight, chosenSpace) : chosenSpace;
+  const allowedH = clampBySpace
+    ? Math.max(Math.min(72, Math.floor(chosenSpace)), Math.floor(capH))
+    : desiredH;
+  if (clampBySpace && allowedH > 0) {
     popupEl.style.maxHeight = `${allowedH}px`;
   }
-  const finalH = Math.min(allowedH, naturalH > 0 ? naturalH : desiredH);
+  const finalH = Math.min(allowedH > 0 ? allowedH : desiredH, naturalH > 0 ? naturalH : desiredH);
   const targetTop = shouldOpenAbove
     ? Math.max(bound.top + margin, anchorRect.top - gap - finalH)
     : anchorRect.bottom + gap;

@@ -694,6 +694,7 @@ export const jsOrder = [
   'src/components/ui/SearchInput.js',
   'src/components/ui/CustomSelect.js',
   'src/components/ui/ActionMenu.js',
+  'src/components/ui/HoverPopover.js',
   'src/components/ui/CustomNumberInput.js',
   'src/components/ui/CustomDateTimePicker.js',
   'src/components/ui/CustomScrollbar.js',

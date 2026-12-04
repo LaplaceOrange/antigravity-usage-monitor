@@ -1,12 +1,14 @@
 /* 通用菜单气泡表面；定位与内容排布由各组件持有。 */
 .select-menu,
 .dt-popover,
-.action-menu-popover {
+.action-menu-popover,
+.ui-hover-popover {
   background: var(--popover-bg);
   box-shadow: var(--shadow-popover);
 }
 .select-menu,
-.action-menu-popover {
+.action-menu-popover,
+.ui-hover-popover {
   border-radius: var(--radius-sm);
 }
 .dt-popover {
@@ -108,6 +110,59 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* --- 公共悬浮提示浮层 (HoverPopover：平滑淡入微幅弹出与回缩过渡) --- */
+.ui-hover-popover {
+  position: absolute;
+  z-index: 48;
+  padding: 6px 9px;
+  border: var(--popover-border);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  line-height: 1.38;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, -5px, 0) scale(0.96);
+  transform-origin: top center;
+  will-change: opacity, transform;
+  transition:
+    opacity 150ms var(--ease-fast),
+    transform 170ms var(--ease-fast);
+}
+
+.ui-hover-popover.is-above {
+  transform: translate3d(0, 5px, 0) scale(0.96);
+  transform-origin: bottom center;
+}
+
+.ui-hover-popover.is-open {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.ui-hover-popover.is-open.is-tracking {
+  transition:
+    opacity 150ms var(--ease-fast),
+    transform 170ms var(--ease-fast),
+    left 115ms var(--ease-fast),
+    top 115ms var(--ease-fast);
+}
+
+.ui-hover-popover.is-open.is-interactive {
+  pointer-events: auto;
+}
+
+.ui-hover-popover[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-hover-popover,
+  .ui-hover-popover.is-open.is-tracking {
+    transition: none;
+  }
 }
 
 [data-modern-ui="true"] .select-menu,
