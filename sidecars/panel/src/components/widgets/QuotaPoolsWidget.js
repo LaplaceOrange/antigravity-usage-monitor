@@ -221,6 +221,7 @@ function createQuotaWindowRow(titleText) {
   const leftEl = h('span', { className: 'quota-win-left' }, [titleEl, usageEl]);
   const metaEl = h('span', { className: 'panel-meta quota-win-meta text-mono', text: '--' });
   const fillEl = h('div', { className: 'progress-fill' });
+  const fillSafetyEl = h('div', { className: 'progress-fill-safety' });
   const fillExternalEl = h('div', { className: 'progress-fill-external' });
   const fillReservedEl = h('div', { className: 'progress-fill-reserved' });
   const paceEl = h('div', {
@@ -230,6 +231,7 @@ function createQuotaWindowRow(titleText) {
   });
   const trackEl = h('div', { className: 'progress-track' }, [
     fillEl,
+    fillSafetyEl,
     fillExternalEl,
     fillReservedEl,
     paceEl,
@@ -246,6 +248,7 @@ function createQuotaWindowRow(titleText) {
     metaEl,
     trackEl,
     fillEl,
+    fillSafetyEl,
     fillExternalEl,
     fillReservedEl,
     paceEl,
@@ -271,6 +274,7 @@ export function createPoolQuotaRow() {
       meta5h: win5h.metaEl,
       track5h: win5h.trackEl,
       fill5h: win5h.fillEl,
+      fillSafety5h: win5h.fillSafetyEl,
       fillExternal5h: win5h.fillExternalEl,
       fillReserved5h: win5h.fillReservedEl,
       pace5h: win5h.paceEl,
@@ -281,6 +285,7 @@ export function createPoolQuotaRow() {
       metaWk: winWk.metaEl,
       trackWk: winWk.trackEl,
       fillWk: winWk.fillEl,
+      fillSafetyWk: winWk.fillSafetyEl,
       fillExternalWk: winWk.fillExternalEl,
       fillReservedWk: winWk.fillReservedEl,
       paceWk: winWk.paceEl,
@@ -328,6 +333,7 @@ function syncQuotaWindowMeter({
   metaEl,
   trackEl,
   fillEl,
+  fillSafetyEl = null,
   fillExternalEl = null,
   fillReservedEl,
   paceEl = null,
@@ -340,19 +346,20 @@ function syncQuotaWindowMeter({
   const numReserved = showReserved && hasData ? Number(rawReservedPct || 0) : 0;
   const rsvVal =
     Number.isFinite(numReserved) && numReserved >= 0.05 ? Math.min(usedVal, numReserved) : 0;
-  const numExternal = showExternal && hasData ? Number(rawExternalPct || 0) : 0;
-  const extVal =
-    Number.isFinite(numExternal) && numExternal >= 0.05
-      ? Math.min(Math.max(0, usedVal - rsvVal), numExternal)
-      : 0;
   const numSafety = showSafetyReview && hasData ? Number(rawSafetyReviewPct || 0) : 0;
   const safetyVal =
     Number.isFinite(numSafety) && numSafety >= 0.05
-      ? Math.min(Math.max(0, usedVal - rsvVal - extVal), numSafety)
+      ? Math.min(Math.max(0, usedVal - rsvVal), numSafety)
       : 0;
-  const selfUsedVal = Math.max(0, usedVal - rsvVal - extVal);
+  const numExternal = showExternal && hasData ? Number(rawExternalPct || 0) : 0;
+  const extVal =
+    Number.isFinite(numExternal) && numExternal >= 0.05
+      ? Math.min(Math.max(0, usedVal - rsvVal - safetyVal), numExternal)
+      : 0;
+  const selfUsedVal = Math.max(0, usedVal - rsvVal - safetyVal - extVal);
+  const safetyStr = safetyVal > 0 ? formatPctNumber(safetyVal) : '';
   const safetySuffix =
-    safetyVal > 0 ? t('quota.safetyReviewTipSuffix', { pct: formatPctNumber(safetyVal) }) : '';
+    safetyVal > 0 ? t('quota.safetyReviewTipSuffix', { pct: safetyStr }) : '';
   const nowMs = Date.now();
   const resetStr = hasData ? formatCountdown(resetTime, nowMs, { format: effResetFormat }) : '';
   const altResetTip = hasData ? formatAlternateResetTime(resetTime, effResetFormat, nowMs) : '';
@@ -375,12 +382,13 @@ function syncQuotaWindowMeter({
   );
 
   let primaryFillPct = 0;
-  if (hasData && (rsvVal > 0 || extVal > 0)) {
+  if (hasData && (rsvVal > 0 || extVal > 0 || safetyVal > 0)) {
     const rsvStr = formatPctNumber(rsvVal);
     const extStr = formatPctNumber(extVal);
     const selfStr = formatPctNumber(selfUsedVal);
     const leases = Math.max(1, Number(leaseCount) || 1);
     let tipText = null;
+    let includesSafety = false;
     if (extVal > 0 && rsvVal > 0) {
       tipText =
         leases >= 2
@@ -393,13 +401,16 @@ function syncQuotaWindowMeter({
           : t('quota.externalReservedTip', { self: selfStr, ext: extStr, rsv: rsvStr });
     } else if (extVal > 0) {
       tipText = t('quota.externalTip', { self: selfStr, ext: extStr });
-    } else {
+    } else if (rsvVal > 0) {
       tipText =
         leases >= 2
           ? t('quota.reservedTipMulti', { rsv: rsvStr, leases, actual: selfStr })
           : t('quota.reservedTip', { rsv: rsvStr, actual: selfStr });
+    } else {
+      tipText = t('quota.safetyTip', { self: selfStr, safety: safetyStr });
+      includesSafety = true;
     }
-    const baseTrackTip = safetySuffix ? `${tipText} · ${safetySuffix}` : tipText;
+    const baseTrackTip = !includesSafety && safetySuffix ? `${tipText} · ${safetySuffix}` : tipText;
     const baseMetaTip = altResetTip ? `${baseTrackTip} · ${altResetTip}` : baseTrackTip;
     const trackTip = [baseTrackTip, paceInfo?.tipText].filter(Boolean).join('\n') || null;
     const metaTip = [baseMetaTip, paceInfo?.tipText].filter(Boolean).join('\n') || null;
@@ -411,53 +422,79 @@ function syncQuotaWindowMeter({
       primaryFillPct = primaryWidth;
       const rsvWidth =
         rsvVal > 0 ? +Math.min(Math.max(0, 100 - primaryWidth), rsvVal).toFixed(2) : 0;
+      const safetyWidth =
+        safetyVal > 0
+          ? +Math.min(Math.max(0, 100 - primaryWidth - rsvWidth), safetyVal).toFixed(2)
+          : 0;
       const extWidth =
         extVal > 0
-          ? +Math.min(Math.max(0, 100 - primaryWidth - rsvWidth), extVal).toFixed(2)
+          ? +Math.min(Math.max(0, 100 - primaryWidth - rsvWidth - safetyWidth), extVal).toFixed(2)
           : 0;
       patchStyleVar(fillEl, '--fill-w', `${primaryWidth}%`);
+      patchClasses(fillEl, { 'is-active': primaryWidth > 0 });
       patchStyleVar(fillReservedEl, '--reserved-w', `${rsvWidth}%`);
       patchClasses(fillReservedEl, {
         'is-active': rsvWidth > 0,
         'has-sep': rsvWidth > 0 && primaryWidth > 0,
       });
+      if (fillSafetyEl) {
+        patchStyleVar(fillSafetyEl, '--safety-w', `${safetyWidth}%`);
+        patchClasses(fillSafetyEl, {
+          'is-active': safetyWidth > 0,
+          'has-sep':
+            safetyWidth > 0 &&
+            primaryWidth + rsvWidth > 0 &&
+            primaryWidth + rsvWidth + safetyWidth + extWidth >= 99.95,
+        });
+      }
       if (fillExternalEl) {
         patchStyleVar(fillExternalEl, '--external-w', `${extWidth}%`);
         patchClasses(fillExternalEl, {
           'is-active': extWidth > 0,
           'has-sep':
             extWidth > 0 &&
-            primaryWidth + rsvWidth > 0 &&
-            primaryWidth + rsvWidth + extWidth >= 99.95,
+            (safetyWidth > 0 ||
+              (primaryWidth + rsvWidth > 0 && primaryWidth + rsvWidth + extWidth >= 99.95)),
         });
       }
     } else {
       const primaryWidth = +Math.min(100, selfUsedVal).toFixed(2);
-      primaryFillPct = primaryWidth;
+      const safetyWidth =
+        safetyVal > 0 ? +Math.min(Math.max(0, 100 - primaryWidth), safetyVal).toFixed(2) : 0;
+      primaryFillPct = primaryWidth + safetyWidth;
       const extWidth =
-        extVal > 0 ? +Math.min(Math.max(0, 100 - primaryWidth), extVal).toFixed(2) : 0;
+        extVal > 0
+          ? +Math.min(Math.max(0, 100 - primaryWidth - safetyWidth), extVal).toFixed(2)
+          : 0;
       const rsvWidth =
         rsvVal > 0
-          ? +Math.min(Math.max(0, 100 - primaryWidth - extWidth), rsvVal).toFixed(2)
+          ? +Math.min(Math.max(0, 100 - primaryWidth - safetyWidth - extWidth), rsvVal).toFixed(2)
           : 0;
       patchStyleVar(fillEl, '--fill-w', `${primaryWidth}%`);
+      patchClasses(fillEl, { 'is-active': primaryWidth > 0 });
+      if (fillSafetyEl) {
+        patchStyleVar(fillSafetyEl, '--safety-w', `${safetyWidth}%`);
+        patchClasses(fillSafetyEl, {
+          'is-active': safetyWidth > 0,
+          'has-sep': safetyWidth > 0 && primaryWidth > 0,
+        });
+      }
       if (fillExternalEl) {
         patchStyleVar(fillExternalEl, '--external-w', `${extWidth}%`);
         patchClasses(fillExternalEl, {
           'is-active': extWidth > 0,
-          'has-sep': extWidth > 0 && primaryWidth > 0,
+          'has-sep': extWidth > 0 && primaryWidth + safetyWidth > 0,
         });
       }
       patchStyleVar(fillReservedEl, '--reserved-w', `${rsvWidth}%`);
       patchClasses(fillReservedEl, {
         'is-active': rsvWidth > 0,
-        'has-sep': rsvWidth > 0 && primaryWidth + extWidth > 0,
+        'has-sep': rsvWidth > 0 && primaryWidth + safetyWidth + extWidth > 0,
       });
     }
   } else {
-    const baseMetaTip = [safetySuffix, altResetTip].filter(Boolean).join(' · ');
-    const metaTip = [baseMetaTip, paceInfo?.tipText].filter(Boolean).join('\n') || null;
-    const trackTip = [safetySuffix, paceInfo?.tipText].filter(Boolean).join('\n') || null;
+    const metaTip = [altResetTip, paceInfo?.tipText].filter(Boolean).join('\n') || null;
+    const trackTip = paceInfo?.tipText || null;
     patchAttr(metaEl, 'title', metaTip);
     patchAttr(trackEl, 'title', trackTip);
     const barWidth = isRemaining
@@ -467,6 +504,11 @@ function syncQuotaWindowMeter({
       : Math.min(100, usedVal);
     primaryFillPct = barWidth;
     patchStyleVar(fillEl, '--fill-w', `${barWidth}%`);
+    patchClasses(fillEl, { 'is-active': barWidth > 0 });
+    if (fillSafetyEl) {
+      patchStyleVar(fillSafetyEl, '--safety-w', '0%');
+      patchClasses(fillSafetyEl, { 'is-active': false, 'has-sep': false });
+    }
     if (fillExternalEl) {
       patchStyleVar(fillExternalEl, '--external-w', '0%');
       patchClasses(fillExternalEl, { 'is-active': false, 'has-sep': false });
@@ -628,6 +670,7 @@ export function syncPoolQuotaRow(refs, item, idx, rowEl) {
     metaEl: refs.meta5h,
     trackEl: refs.track5h,
     fillEl: refs.fill5h,
+    fillSafetyEl: refs.fillSafety5h,
     fillExternalEl: refs.fillExternal5h,
     fillReservedEl: refs.fillReserved5h,
     paceEl: refs.pace5h,
@@ -687,6 +730,7 @@ export function syncPoolQuotaRow(refs, item, idx, rowEl) {
     metaEl: refs.metaWk,
     trackEl: refs.trackWk,
     fillEl: refs.fillWk,
+    fillSafetyEl: refs.fillSafetyWk,
     fillExternalEl: refs.fillExternalWk,
     fillReservedEl: refs.fillReservedWk,
     paceEl: refs.paceWk,
@@ -1177,8 +1221,18 @@ export const QuotaPoolsWidget = defineComponent({
     }
 
     const legendActualTextEl = h('span', { text: t('quota.legendActual') });
+    const legendSafetyTextEl = h('span', { text: t('quota.legendSafety') });
     const legendExternalTextEl = h('span', { text: t('quota.legendExternal') });
     const legendReservedTextEl = h('span', { text: t('quota.legendReserved') });
+    const legendSafetyItemEl = h(
+      'span',
+      { className: 'quota-legend-item is-safety-item', hidden: true },
+      [
+        h('span', { className: 'quota-legend-line is-safety', 'aria-hidden': 'true' }),
+        legendSafetyTextEl,
+      ]
+    );
+    legendSafetyItemEl.hidden = true;
     const legendExternalItemEl = h(
       'span',
       { className: 'quota-legend-item is-external-item', hidden: true },
@@ -1204,6 +1258,7 @@ export const QuotaPoolsWidget = defineComponent({
           h('span', { className: 'quota-legend-line is-actual', 'aria-hidden': 'true' }),
           legendActualTextEl,
         ]),
+        legendSafetyItemEl,
         legendExternalItemEl,
         legendReservedItemEl,
       ]
@@ -1235,12 +1290,15 @@ export const QuotaPoolsWidget = defineComponent({
         legendActualTextEl,
         quotaDisplayMode === 'remaining' ? t('quota.legendRemaining') : t('quota.legendActual')
       );
+      patchText(legendSafetyTextEl, t('quota.legendSafety'));
       patchText(legendExternalTextEl, t('quota.legendExternal'));
       patchText(legendReservedTextEl, t('quota.legendReserved'));
       syncRatePopoverContent(data);
       if (!data) {
         reserveLegendEl.hidden = true;
         patchAttr(reserveLegendEl, 'hidden', true);
+        legendSafetyItemEl.hidden = true;
+        patchAttr(legendSafetyItemEl, 'hidden', true);
         legendExternalItemEl.hidden = true;
         patchAttr(legendExternalItemEl, 'hidden', true);
         if (compactHover) {
@@ -1265,6 +1323,17 @@ export const QuotaPoolsWidget = defineComponent({
         quotaResetTimeFormat,
         quotaPaceMarker,
       });
+      const hasSafety = poolItems.some((item) => {
+        if (item.isPending) return false;
+        const pd = item.poolData;
+        const has5hSafety = pd?.usedPct != null && Number(pd?.safetyReviewUsedPct || 0) >= 0.05;
+        const useCustomWk = Boolean(item.isActivePool && item.fallbackWeekly?.isOfficial === false);
+        const hasWkSafety =
+          !useCustomWk &&
+          pd?.weeklyUsedPct != null &&
+          Number(pd?.weeklySafetyReviewUsedPct || 0) >= 0.05;
+        return has5hSafety || hasWkSafety;
+      });
       const hasExternal =
         showExternal &&
         poolItems.some((item) => {
@@ -1278,9 +1347,11 @@ export const QuotaPoolsWidget = defineComponent({
             Number(pd?.weeklyExternalUsedPct || 0) >= 0.05;
           return has5hExt || hasWkExt;
         });
-      const showLegend = showReserved || hasExternal;
+      const showLegend = showReserved || hasExternal || hasSafety;
       reserveLegendEl.hidden = !showLegend;
       patchAttr(reserveLegendEl, 'hidden', !showLegend);
+      legendSafetyItemEl.hidden = !hasSafety;
+      patchAttr(legendSafetyItemEl, 'hidden', !hasSafety);
       legendExternalItemEl.hidden = !hasExternal;
       patchAttr(legendExternalItemEl, 'hidden', !hasExternal);
       legendReservedItemEl.hidden = !showReserved;

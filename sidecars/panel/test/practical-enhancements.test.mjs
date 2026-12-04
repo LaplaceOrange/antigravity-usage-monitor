@@ -3425,7 +3425,7 @@ test('Issue #60: background safety monitor is always-on without a settings toggl
   const consView = ConsumptionView();
   const otherTab = SettingsOtherTab({});
   try {
-    // 1. QuotaPoolsWidget stays clean (no embedded safety bar) while always surfacing safetyReviewUsedPct tooltip suffix
+    // 1. QuotaPoolsWidget renders inline safety review segment + legend + tooltip without embedding SafetyMonitorCard
     quotaWidget.refs.update({
       data: {
         settings: { experimentalQuotaReservation: true },
@@ -3436,6 +3436,12 @@ test('Issue #60: background safety monitor is always-on without a settings toggl
     });
     assert.equal(quotaWidget.el.querySelector('.safety-monitor-panel'), null);
     const firstTrack = quotaWidget.el.querySelector('.progress-track');
+    const firstFill = firstTrack.querySelector('.progress-fill');
+    const firstSafetyFill = firstTrack.querySelector('.progress-fill-safety');
+    assert.equal(firstFill.style.getPropertyValue('--fill-w'), '22.5%');
+    assert.equal(firstSafetyFill.style.getPropertyValue('--safety-w'), '1.5%');
+    assert.equal(firstSafetyFill.classList.contains('is-active'), true);
+    assert.equal(quotaWidget.el.querySelector('.quota-legend-item.is-safety-item').hidden, false);
     assert.match(firstTrack.getAttribute('title') || '', /1\.5%/);
 
     // 2. SafetyMonitorCard hides on remote endpoints (enabled=false) and shows by default on local endpoints

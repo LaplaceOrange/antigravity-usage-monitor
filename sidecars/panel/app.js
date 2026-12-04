@@ -2396,7 +2396,9 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'quota.externalTip': '本机自用约 {self}% · 非自用（家庭组 / 其他设备）约 {ext}%',
 'quota.externalReservedTip': '本机自用约 {self}% · 非自用约 {ext}% · 预占约 {rsv}%（静默约 10 分钟后未用差额自动退还）',
 'quota.externalReservedTipMulti': '本机自用约 {self}% · 非自用约 {ext}% · 预占约 {rsv}%（{leases} 笔叠加租约，静默约 10 分钟后未用差额自动退还）',
+'quota.safetyTip': '本机自用约 {self}% · 安全审查约 {safety}%',
 'quota.legendActual': '实占',
+'quota.legendSafety': '安全审查',
 'quota.legendRemaining': '剩余',
 'quota.legendExternal': '非自用',
 'quota.legendReserved': '预占',
@@ -2406,7 +2408,7 @@ const I18N_MESSAGES_ZH_CN = Object.freeze({
 'quota.paceTipOverPaceRemaining': '周期余时 {remTime}%（剩余 {actual}%）· 按当前速率约 {depleteIn} 后耗尽（早于重置 {earlyBy}）',
 'quota.paceTipEarlyUsed': '周期已过 {elapsed}%（当前已用 {actual}%）',
 'quota.paceTipEarlyRemaining': '周期余时 {remTime}%（当前剩余 {actual}%）',
-'quota.safetyReviewTipSuffix': '含后台安全审查约 {pct}%',
+'quota.safetyReviewTipSuffix': '安全审查约 {pct}%',
 'safety.cardTitle': '后台安全审查',
 'safety.alert429Badge': '429 限流降级',
 'safety.alertBurstBadge': '深度复审频繁',
@@ -3782,7 +3784,9 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "quota.externalTip": "本機自用約 {self}% · 非自用（家庭群組 / 其他裝置）約 {ext}%",
 "quota.externalReservedTip": "本機自用約 {self}% · 非自用約 {ext}% · 預佔約 {rsv}%（閒置約 10 分鐘後未用差額自動退還）",
 "quota.externalReservedTipMulti": "本機自用約 {self}% · 非自用約 {ext}% · 預佔約 {rsv}%（{leases} 筆疊加租約，閒置約 10 分鐘後未用差額自動退還）",
+"quota.safetyTip": "本機自用約 {self}% · 安全審查約 {safety}%",
 "quota.legendActual": "實佔",
+"quota.legendSafety": "安全審查",
 "quota.legendRemaining": "剩餘",
 "quota.legendExternal": "非自用",
 "quota.legendReserved": "預佔",
@@ -3792,7 +3796,7 @@ const I18N_MESSAGES_ZH_TW = Object.freeze({
 "quota.paceTipOverPaceRemaining": "週期餘時 {remTime}%（剩餘 {actual}%）· 按目前速率約 {depleteIn} 後耗盡（早於重設 {earlyBy}）",
 "quota.paceTipEarlyUsed": "週期已過 {elapsed}%（目前已用 {actual}%）",
 "quota.paceTipEarlyRemaining": "週期餘時 {remTime}%（目前剩餘 {actual}%）",
-"quota.safetyReviewTipSuffix": "含背景安全審查約 {pct}%",
+"quota.safetyReviewTipSuffix": "安全審查約 {pct}%",
 "safety.cardTitle": "背景安全審查",
 "safety.alert429Badge": "429 限流降級",
 "safety.alertBurstBadge": "深度複審頻繁",
@@ -5163,7 +5167,9 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'quota.externalTip': 'Local self ~{self}% · Non-self (family / other device) ~{ext}%',
 'quota.externalReservedTip': 'Local self ~{self}% · Non-self ~{ext}% · Reserved ~{rsv}% (unused share refunds after ~10 min idle)',
 'quota.externalReservedTipMulti': 'Local self ~{self}% · Non-self ~{ext}% · Reserved ~{rsv}% ({leases} stacked leases, unused share refunds after ~10 min idle)',
+'quota.safetyTip': 'Local self ~{self}% · Safety review ~{safety}%',
 'quota.legendActual': 'Actual',
+'quota.legendSafety': 'Safety review',
 'quota.legendRemaining': 'Remaining',
 'quota.legendExternal': 'Non-self',
 'quota.legendReserved': 'Reserved',
@@ -5173,7 +5179,7 @@ const I18N_MESSAGES_EN_US = Object.freeze({
 'quota.paceTipOverPaceRemaining': '{remTime}% of cycle left ({actual}% remaining) · At current pace, depletes in ~{depleteIn} ({earlyBy} early)',
 'quota.paceTipEarlyUsed': '{elapsed}% of cycle elapsed ({actual}% used)',
 'quota.paceTipEarlyRemaining': '{remTime}% of cycle left ({actual}% remaining)',
-'quota.safetyReviewTipSuffix': 'incl. ~{pct}% safety reviews',
+'quota.safetyReviewTipSuffix': 'Safety review ~{pct}%',
 'safety.cardTitle': 'Background Safety Reviews',
 'safety.alert429Badge': '429 Fallback',
 'safety.alertBurstBadge': 'Heavy Burst',
@@ -6549,7 +6555,9 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "quota.externalTip": "この端末 約 {self}% · 他者利用（ファミリー / 他端末）約 {ext}%",
 "quota.externalReservedTip": "この端末 約 {self}% · 他者利用 約 {ext}% · 予約 約 {rsv}%（約10分のアイドル後に未使用分が返還されます）",
 "quota.externalReservedTipMulti": "この端末 約 {self}% · 他者利用 約 {ext}% · 予約 約 {rsv}%（重複リース {leases} 件、約10分のアイドル後に未使用分が返還されます）",
+"quota.safetyTip": "この端末 約 {self}% · 安全審査 約 {safety}%",
 "quota.legendActual": "実使用",
+"quota.legendSafety": "安全審査",
 "quota.legendRemaining": "残り",
 "quota.legendExternal": "他者利用",
 "quota.legendReserved": "予約",
@@ -6559,7 +6567,7 @@ const I18N_MESSAGES_JA_JP = Object.freeze({
 "quota.paceTipOverPaceRemaining": "周期残り {remTime}%（残量 {actual}%）· 現在のペースで約 {depleteIn} 後に枯渇（リセットより {earlyBy} 早い）",
 "quota.paceTipEarlyUsed": "周期経過 {elapsed}%（現在 {actual}% 使用）",
 "quota.paceTipEarlyRemaining": "周期残り {remTime}%（現在 {actual}% 残）",
-"quota.safetyReviewTipSuffix": "安全審査 約{pct}% 含む",
+"quota.safetyReviewTipSuffix": "安全審査 約 {pct}%",
 "safety.cardTitle": "背景安全審査",
 "safety.alert429Badge": "429 フォールバック",
 "safety.alertBurstBadge": "詳細審査急増",
@@ -7920,7 +7928,9 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "quota.externalTip": "로컬 사용 약 {self}% · 외부 사용(가족 / 다른 기기) 약 {ext}%",
 "quota.externalReservedTip": "로컬 사용 약 {self}% · 외부 사용 약 {ext}% · 예약 약 {rsv}% (약 10분 유휴 시 미사용분 자동 반환)",
 "quota.externalReservedTipMulti": "로컬 사용 약 {self}% · 외부 사용 약 {ext}% · 예약 약 {rsv}% (중첩 임대 {leases}건, 약 10분 유휴 시 미사용분 자동 반환)",
+"quota.safetyTip": "로컬 사용 약 {self}% · 안전 심사 약 {safety}%",
 "quota.legendActual": "실사용",
+"quota.legendSafety": "안전 심사",
 "quota.legendRemaining": "잔여",
 "quota.legendExternal": "외부 사용",
 "quota.legendReserved": "예약",
@@ -7930,7 +7940,7 @@ const I18N_MESSAGES_KO_KR = Object.freeze({
 "quota.paceTipOverPaceRemaining": "주기 잔여 {remTime}% (남음 {actual}%) · 현재 속도면 약 {depleteIn} 후 소진 (초기화보다 {earlyBy} 빠름)",
 "quota.paceTipEarlyUsed": "주기 경과 {elapsed}% (현재 {actual}% 사용)",
 "quota.paceTipEarlyRemaining": "주기 잔여 {remTime}% (현재 {actual}% 남음)",
-"quota.safetyReviewTipSuffix": "안전 심사 약 {pct}% 포함",
+"quota.safetyReviewTipSuffix": "안전 심사 약 {pct}%",
 "safety.cardTitle": "백그라운드 안전 심사",
 "safety.alert429Badge": "429 폴백",
 "safety.alertBurstBadge": "정밀 심사 급증",
@@ -9291,7 +9301,9 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "quota.externalTip": "Lokal ~{self}% · Fremdnutzung (Familie / anderes Gerät) ~{ext}%",
 "quota.externalReservedTip": "Lokal ~{self}% · Fremdnutzung ~{ext}% · Reserviert ~{rsv}% (ungenutzter Anteil wird nach ~10 Min. Leerlauf erstattet)",
 "quota.externalReservedTipMulti": "Lokal ~{self}% · Fremdnutzung ~{ext}% · Reserviert ~{rsv}% ({leases} gestapelte Leases, ungenutzter Anteil wird nach ~10 Min. Leerlauf erstattet)",
+"quota.safetyTip": "Lokal ~{self}% · Sicherheitsprüfung ~{safety}%",
 "quota.legendActual": "Real",
+"quota.legendSafety": "Sicherheitsprüfung",
 "quota.legendRemaining": "Verbleibend",
 "quota.legendExternal": "Fremdnutzung",
 "quota.legendReserved": "Reserviert",
@@ -9301,7 +9313,7 @@ const I18N_MESSAGES_DE_DE = Object.freeze({
 "quota.paceTipOverPaceRemaining": "{remTime}% des Zyklus übrig ({actual}% Rest) · Aktuelles Tempo: leer in ~{depleteIn} ({earlyBy} vor Reset)",
 "quota.paceTipEarlyUsed": "{elapsed}% des Zyklus vorbei ({actual}% genutzt)",
 "quota.paceTipEarlyRemaining": "{remTime}% des Zyklus übrig ({actual}% Rest)",
-"quota.safetyReviewTipSuffix": "inkl. ~{pct}% Sicherheitsprüfungen",
+"quota.safetyReviewTipSuffix": "Sicherheitsprüfung ~{pct}%",
 "safety.cardTitle": "Hintergrund-Sicherheitsprüfungen",
 "safety.alert429Badge": "429-Fallback",
 "safety.alertBurstBadge": "Prüfungsspitze",
@@ -10662,7 +10674,9 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "quota.externalTip": "Local ~{self}% · Usage externe (famille / autre appareil) ~{ext}%",
 "quota.externalReservedTip": "Local ~{self}% · Usage externe ~{ext}% · Réservé ~{rsv}% (reste inutilisé restitué après ~10 min d'inactivité)",
 "quota.externalReservedTipMulti": "Local ~{self}% · Usage externe ~{ext}% · Réservé ~{rsv}% ({leases} baux cumulés, reste inutilisé restitué après ~10 min d'inactivité)",
+"quota.safetyTip": "Local ~{self}% · Contrôle sécurité ~{safety}%",
 "quota.legendActual": "Réel",
+"quota.legendSafety": "Contrôle sécurité",
 "quota.legendRemaining": "Restant",
 "quota.legendExternal": "Usage externe",
 "quota.legendReserved": "Réservé",
@@ -10672,7 +10686,7 @@ const I18N_MESSAGES_FR_FR = Object.freeze({
 "quota.paceTipOverPaceRemaining": "{remTime}% du cycle restant ({actual}% restant) · Au rythme actuel, épuisé dans ~{depleteIn} ({earlyBy} avant reset)",
 "quota.paceTipEarlyUsed": "{elapsed}% du cycle écoulé ({actual}% utilisé)",
 "quota.paceTipEarlyRemaining": "{remTime}% du cycle restant ({actual}% restant)",
-"quota.safetyReviewTipSuffix": "dont ~{pct}% de contrôles",
+"quota.safetyReviewTipSuffix": "Contrôle sécurité ~{pct}%",
 "safety.cardTitle": "Contrôles de sécurité en arrière-plan",
 "safety.alert429Badge": "Repli 429",
 "safety.alertBurstBadge": "Pic lourd",
@@ -12043,7 +12057,9 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'quota.externalTip': 'Cục bộ ~{self}% · Không phải tự dùng (nhóm gia đình / thiết bị khác) ~{ext}%',
 'quota.externalReservedTip': 'Cục bộ ~{self}% · Ngoài máy ~{ext}% · Giữ chỗ ~{rsv}% (phần dư hoàn lại sau ~10 phút rảnh)',
 'quota.externalReservedTipMulti': 'Cục bộ ~{self}% · Ngoài máy ~{ext}% · Giữ chỗ ~{rsv}% ({leases} phiên xếp chồng, phần dư hoàn lại sau ~10 phút rảnh)',
+'quota.safetyTip': 'Cục bộ ~{self}% · Kiểm tra an toàn ~{safety}%',
 'quota.legendActual': 'Thực dùng',
+'quota.legendSafety': 'Kiểm tra an toàn',
 'quota.legendRemaining': 'Còn lại',
 'quota.legendExternal': 'Ngoài máy',
 'quota.legendReserved': 'Giữ chỗ',
@@ -12053,7 +12069,7 @@ const I18N_MESSAGES_VI_VN = Object.freeze({
 'quota.paceTipOverPaceRemaining': 'Còn {remTime}% chu kỳ (còn {actual}%) · Tốc độ hiện tại sẽ hết sau ~{depleteIn} (sớm hơn đặt lại {earlyBy})',
 'quota.paceTipEarlyUsed': 'Đã qua {elapsed}% chu kỳ (đang dùng {actual}%)',
 'quota.paceTipEarlyRemaining': 'Còn {remTime}% chu kỳ (đang còn {actual}%)',
-'quota.safetyReviewTipSuffix': 'gồm ~{pct}% kiểm tra an toàn',
+'quota.safetyReviewTipSuffix': 'Kiểm tra an toàn ~{pct}%',
 'safety.cardTitle': 'Kiểm tra an toàn nền',
 'safety.alert429Badge': 'Dự phòng 429',
 'safety.alertBurstBadge': 'Chuyên sâu tăng vọt',
@@ -13439,7 +13455,9 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'quota.externalTip': 'Локально ~{self}% · Извне (семья / др. устройство) ~{ext}%',
 'quota.externalReservedTip': 'Локально ~{self}% · Извне ~{ext}% · Резерв ~{rsv}% (остаток возвращается через ~10 мин простоя)',
 'quota.externalReservedTipMulti': 'Локально ~{self}% · Извне ~{ext}% · Резерв ~{rsv}% (резервов: {leases}, остаток возвращается через ~10 мин простоя)',
+'quota.safetyTip': 'Локально ~{self}% · Проверка безопасности ~{safety}%',
 'quota.legendActual': 'Факт',
+'quota.legendSafety': 'Проверка безопасности',
 'quota.legendRemaining': 'Осталось',
 'quota.legendExternal': 'Извне',
 'quota.legendReserved': 'Резерв',
@@ -13449,7 +13467,7 @@ const I18N_MESSAGES_RU_RU = Object.freeze({
 'quota.paceTipOverPaceRemaining': 'Осталось {remTime}% цикла (ост. {actual}%) · В текущем темпе хватит на ~{depleteIn} (на {earlyBy} раньше сброса)',
 'quota.paceTipEarlyUsed': 'Прошло {elapsed}% цикла (исп. {actual}%)',
 'quota.paceTipEarlyRemaining': 'Осталось {remTime}% цикла (ост. {actual}%)',
-'quota.safetyReviewTipSuffix': 'вкл. ~{pct}% проверок безопасности',
+'quota.safetyReviewTipSuffix': 'Проверка безопасности ~{pct}%',
 'safety.cardTitle': 'Фоновые проверки безопасности',
 'safety.alert429Badge': 'Откат 429',
 'safety.alertBurstBadge': 'Всплеск проверок',
@@ -35761,6 +35779,7 @@ const usageEl = h('span',{className: 'quota-win-usage',hidden: true,text: ''});
 const leftEl = h('span',{className: 'quota-win-left'},[titleEl,usageEl]);
 const metaEl = h('span',{className: 'panel-meta quota-win-meta text-mono',text: '--'});
 const fillEl = h('div',{className: 'progress-fill'});
+const fillSafetyEl = h('div',{className: 'progress-fill-safety'});
 const fillExternalEl = h('div',{className: 'progress-fill-external'});
 const fillReservedEl = h('div',{className: 'progress-fill-reserved'});
 const paceEl = h('div',{
@@ -35770,6 +35789,7 @@ hidden: true,
 });
 const trackEl = h('div',{className: 'progress-track'},[
 fillEl,
+fillSafetyEl,
 fillExternalEl,
 fillReservedEl,
 paceEl,
@@ -35786,6 +35806,7 @@ usageEl,
 metaEl,
 trackEl,
 fillEl,
+fillSafetyEl,
 fillExternalEl,
 fillReservedEl,
 paceEl,
@@ -35806,6 +35827,7 @@ usage5h: win5h.usageEl,
 meta5h: win5h.metaEl,
 track5h: win5h.trackEl,
 fill5h: win5h.fillEl,
+fillSafety5h: win5h.fillSafetyEl,
 fillExternal5h: win5h.fillExternalEl,
 fillReserved5h: win5h.fillReservedEl,
 pace5h: win5h.paceEl,
@@ -35816,6 +35838,7 @@ usageWk: winWk.usageEl,
 metaWk: winWk.metaEl,
 trackWk: winWk.trackEl,
 fillWk: winWk.fillEl,
+fillSafetyWk: winWk.fillSafetyEl,
 fillExternalWk: winWk.fillExternalEl,
 fillReservedWk: winWk.fillReservedEl,
 paceWk: winWk.paceEl,
@@ -35859,6 +35882,7 @@ rawSafetyReviewPct = 0,
 metaEl,
 trackEl,
 fillEl,
+fillSafetyEl = null,
 fillExternalEl = null,
 fillReservedEl,
 paceEl = null,
@@ -35871,19 +35895,20 @@ const remVal = Number.isFinite(Number(remainingVal))
 const numReserved = showReserved && hasData ? Number(rawReservedPct || 0): 0;
 const rsvVal =
 Number.isFinite(numReserved)&& numReserved >= 0.05 ? Math.min(usedVal,numReserved): 0;
-const numExternal = showExternal && hasData ? Number(rawExternalPct || 0): 0;
-const extVal =
-Number.isFinite(numExternal)&& numExternal >= 0.05
-? Math.min(Math.max(0,usedVal - rsvVal),numExternal)
-: 0;
 const numSafety = showSafetyReview && hasData ? Number(rawSafetyReviewPct || 0): 0;
 const safetyVal =
 Number.isFinite(numSafety)&& numSafety >= 0.05
-? Math.min(Math.max(0,usedVal - rsvVal - extVal),numSafety)
+? Math.min(Math.max(0,usedVal - rsvVal),numSafety)
 : 0;
-const selfUsedVal = Math.max(0,usedVal - rsvVal - extVal);
+const numExternal = showExternal && hasData ? Number(rawExternalPct || 0): 0;
+const extVal =
+Number.isFinite(numExternal)&& numExternal >= 0.05
+? Math.min(Math.max(0,usedVal - rsvVal - safetyVal),numExternal)
+: 0;
+const selfUsedVal = Math.max(0,usedVal - rsvVal - safetyVal - extVal);
+const safetyStr = safetyVal > 0 ? formatPctNumber(safetyVal): '';
 const safetySuffix =
-safetyVal > 0 ? t('quota.safetyReviewTipSuffix',{pct: formatPctNumber(safetyVal)}): '';
+safetyVal > 0 ? t('quota.safetyReviewTipSuffix',{pct: safetyStr}): '';
 const nowMs = Date.now();
 const resetStr = hasData ? formatCountdown(resetTime,nowMs,{format: effResetFormat}): '';
 const altResetTip = hasData ? formatAlternateResetTime(resetTime,effResetFormat,nowMs): '';
@@ -35903,12 +35928,13 @@ used: formatPctNumber(usedVal),
 : fallbackMetaText
 );
 let primaryFillPct = 0;
-if(hasData &&(rsvVal > 0 || extVal > 0)){
+if(hasData &&(rsvVal > 0 || extVal > 0 || safetyVal > 0)){
 const rsvStr = formatPctNumber(rsvVal);
 const extStr = formatPctNumber(extVal);
 const selfStr = formatPctNumber(selfUsedVal);
 const leases = Math.max(1,Number(leaseCount)|| 1);
 let tipText = null;
+let includesSafety = false;
 if(extVal > 0 && rsvVal > 0){
 tipText =
 leases >= 2
@@ -35921,13 +35947,16 @@ leases,
 : t('quota.externalReservedTip',{self: selfStr,ext: extStr,rsv: rsvStr});
 } else if(extVal > 0){
 tipText = t('quota.externalTip',{self: selfStr,ext: extStr});
-} else{
+} else if(rsvVal > 0){
 tipText =
 leases >= 2
 ? t('quota.reservedTipMulti',{rsv: rsvStr,leases,actual: selfStr})
 : t('quota.reservedTip',{rsv: rsvStr,actual: selfStr});
+} else{
+tipText = t('quota.safetyTip',{self: selfStr,safety: safetyStr});
+includesSafety = true;
 }
-const baseTrackTip = safetySuffix ? `${tipText} · ${safetySuffix}` : tipText;
+const baseTrackTip = !includesSafety && safetySuffix ? `${tipText} · ${safetySuffix}` : tipText;
 const baseMetaTip = altResetTip ? `${baseTrackTip} · ${altResetTip}` : baseTrackTip;
 const trackTip =[baseTrackTip,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
 const metaTip =[baseMetaTip,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
@@ -35938,53 +35967,79 @@ const primaryWidth = +Math.min(100,remVal).toFixed(2);
 primaryFillPct = primaryWidth;
 const rsvWidth =
 rsvVal > 0 ? +Math.min(Math.max(0,100 - primaryWidth),rsvVal).toFixed(2): 0;
+const safetyWidth =
+safetyVal > 0
+? +Math.min(Math.max(0,100 - primaryWidth - rsvWidth),safetyVal).toFixed(2)
+: 0;
 const extWidth =
 extVal > 0
-? +Math.min(Math.max(0,100 - primaryWidth - rsvWidth),extVal).toFixed(2)
+? +Math.min(Math.max(0,100 - primaryWidth - rsvWidth - safetyWidth),extVal).toFixed(2)
 : 0;
 patchStyleVar(fillEl,'--fill-w',`${primaryWidth}%`);
+patchClasses(fillEl,{'is-active': primaryWidth > 0});
 patchStyleVar(fillReservedEl,'--reserved-w',`${rsvWidth}%`);
 patchClasses(fillReservedEl,{
 'is-active': rsvWidth > 0,
 'has-sep': rsvWidth > 0 && primaryWidth > 0,
 });
+if(fillSafetyEl){
+patchStyleVar(fillSafetyEl,'--safety-w',`${safetyWidth}%`);
+patchClasses(fillSafetyEl,{
+'is-active': safetyWidth > 0,
+'has-sep':
+safetyWidth > 0 &&
+primaryWidth + rsvWidth > 0 &&
+primaryWidth + rsvWidth + safetyWidth + extWidth >= 99.95,
+});
+}
 if(fillExternalEl){
 patchStyleVar(fillExternalEl,'--external-w',`${extWidth}%`);
 patchClasses(fillExternalEl,{
 'is-active': extWidth > 0,
 'has-sep':
 extWidth > 0 &&
-primaryWidth + rsvWidth > 0 &&
-primaryWidth + rsvWidth + extWidth >= 99.95,
+(safetyWidth > 0 ||
+(primaryWidth + rsvWidth > 0 && primaryWidth + rsvWidth + extWidth >= 99.95)),
 });
 }
 } else{
 const primaryWidth = +Math.min(100,selfUsedVal).toFixed(2);
-primaryFillPct = primaryWidth;
+const safetyWidth =
+safetyVal > 0 ? +Math.min(Math.max(0,100 - primaryWidth),safetyVal).toFixed(2): 0;
+primaryFillPct = primaryWidth + safetyWidth;
 const extWidth =
-extVal > 0 ? +Math.min(Math.max(0,100 - primaryWidth),extVal).toFixed(2): 0;
+extVal > 0
+? +Math.min(Math.max(0,100 - primaryWidth - safetyWidth),extVal).toFixed(2)
+: 0;
 const rsvWidth =
 rsvVal > 0
-? +Math.min(Math.max(0,100 - primaryWidth - extWidth),rsvVal).toFixed(2)
+? +Math.min(Math.max(0,100 - primaryWidth - safetyWidth - extWidth),rsvVal).toFixed(2)
 : 0;
 patchStyleVar(fillEl,'--fill-w',`${primaryWidth}%`);
+patchClasses(fillEl,{'is-active': primaryWidth > 0});
+if(fillSafetyEl){
+patchStyleVar(fillSafetyEl,'--safety-w',`${safetyWidth}%`);
+patchClasses(fillSafetyEl,{
+'is-active': safetyWidth > 0,
+'has-sep': safetyWidth > 0 && primaryWidth > 0,
+});
+}
 if(fillExternalEl){
 patchStyleVar(fillExternalEl,'--external-w',`${extWidth}%`);
 patchClasses(fillExternalEl,{
 'is-active': extWidth > 0,
-'has-sep': extWidth > 0 && primaryWidth > 0,
+'has-sep': extWidth > 0 && primaryWidth + safetyWidth > 0,
 });
 }
 patchStyleVar(fillReservedEl,'--reserved-w',`${rsvWidth}%`);
 patchClasses(fillReservedEl,{
 'is-active': rsvWidth > 0,
-'has-sep': rsvWidth > 0 && primaryWidth + extWidth > 0,
+'has-sep': rsvWidth > 0 && primaryWidth + safetyWidth + extWidth > 0,
 });
 }
 } else{
-const baseMetaTip =[safetySuffix,altResetTip].filter(Boolean).join(' · ');
-const metaTip =[baseMetaTip,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
-const trackTip =[safetySuffix,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
+const metaTip =[altResetTip,paceInfo?.tipText].filter(Boolean).join('\n')|| null;
+const trackTip = paceInfo?.tipText || null;
 patchAttr(metaEl,'title',metaTip);
 patchAttr(trackEl,'title',trackTip);
 const barWidth = isRemaining
@@ -35994,6 +36049,11 @@ const barWidth = isRemaining
 : Math.min(100,usedVal);
 primaryFillPct = barWidth;
 patchStyleVar(fillEl,'--fill-w',`${barWidth}%`);
+patchClasses(fillEl,{'is-active': barWidth > 0});
+if(fillSafetyEl){
+patchStyleVar(fillSafetyEl,'--safety-w','0%');
+patchClasses(fillSafetyEl,{'is-active': false,'has-sep': false});
+}
 if(fillExternalEl){
 patchStyleVar(fillExternalEl,'--external-w','0%');
 patchClasses(fillExternalEl,{'is-active': false,'has-sep': false});
@@ -36145,6 +36205,7 @@ rawSafetyReviewPct: poolData?.safetyReviewUsedPct,
 metaEl: refs.meta5h,
 trackEl: refs.track5h,
 fillEl: refs.fill5h,
+fillSafetyEl: refs.fillSafety5h,
 fillExternalEl: refs.fillExternal5h,
 fillReservedEl: refs.fillReserved5h,
 paceEl: refs.pace5h,
@@ -36203,6 +36264,7 @@ rawSafetyReviewPct: poolData?.weeklySafetyReviewUsedPct,
 metaEl: refs.metaWk,
 trackEl: refs.trackWk,
 fillEl: refs.fillWk,
+fillSafetyEl: refs.fillSafetyWk,
 fillExternalEl: refs.fillExternalWk,
 fillReservedEl: refs.fillReservedWk,
 paceEl: refs.paceWk,
@@ -36644,8 +36706,18 @@ updateRow: syncPoolQuotaRow,
 });
 }
 const legendActualTextEl = h('span',{text: t('quota.legendActual')});
+const legendSafetyTextEl = h('span',{text: t('quota.legendSafety')});
 const legendExternalTextEl = h('span',{text: t('quota.legendExternal')});
 const legendReservedTextEl = h('span',{text: t('quota.legendReserved')});
+const legendSafetyItemEl = h(
+'span',
+{className: 'quota-legend-item is-safety-item',hidden: true},
+[
+h('span',{className: 'quota-legend-line is-safety','aria-hidden': 'true'}),
+legendSafetyTextEl,
+]
+);
+legendSafetyItemEl.hidden = true;
 const legendExternalItemEl = h(
 'span',
 {className: 'quota-legend-item is-external-item',hidden: true},
@@ -36671,6 +36743,7 @@ h('span',{className: 'quota-legend-item is-actual-item'},[
 h('span',{className: 'quota-legend-line is-actual','aria-hidden': 'true'}),
 legendActualTextEl,
 ]),
+legendSafetyItemEl,
 legendExternalItemEl,
 legendReservedItemEl,
 ]
@@ -36699,12 +36772,15 @@ patchText(
 legendActualTextEl,
 quotaDisplayMode === 'remaining' ? t('quota.legendRemaining'): t('quota.legendActual')
 );
+patchText(legendSafetyTextEl,t('quota.legendSafety'));
 patchText(legendExternalTextEl,t('quota.legendExternal'));
 patchText(legendReservedTextEl,t('quota.legendReserved'));
 syncRatePopoverContent(data);
 if(!data){
 reserveLegendEl.hidden = true;
 patchAttr(reserveLegendEl,'hidden',true);
+legendSafetyItemEl.hidden = true;
+patchAttr(legendSafetyItemEl,'hidden',true);
 legendExternalItemEl.hidden = true;
 patchAttr(legendExternalItemEl,'hidden',true);
 if(compactHover){
@@ -36728,6 +36804,17 @@ quotaDisplayMode,
 quotaResetTimeFormat,
 quotaPaceMarker,
 });
+const hasSafety = poolItems.some((item)=>{
+if(item.isPending)return false;
+const pd = item.poolData;
+const has5hSafety = pd?.usedPct != null && Number(pd?.safetyReviewUsedPct || 0)>= 0.05;
+const useCustomWk = Boolean(item.isActivePool && item.fallbackWeekly?.isOfficial === false);
+const hasWkSafety =
+!useCustomWk &&
+pd?.weeklyUsedPct != null &&
+Number(pd?.weeklySafetyReviewUsedPct || 0)>= 0.05;
+return has5hSafety || hasWkSafety;
+});
 const hasExternal =
 showExternal &&
 poolItems.some((item)=>{
@@ -36741,9 +36828,11 @@ pd?.weeklyUsedPct != null &&
 Number(pd?.weeklyExternalUsedPct || 0)>= 0.05;
 return has5hExt || hasWkExt;
 });
-const showLegend = showReserved || hasExternal;
+const showLegend = showReserved || hasExternal || hasSafety;
 reserveLegendEl.hidden = !showLegend;
 patchAttr(reserveLegendEl,'hidden',!showLegend);
+legendSafetyItemEl.hidden = !hasSafety;
+patchAttr(legendSafetyItemEl,'hidden',!hasSafety);
 legendExternalItemEl.hidden = !hasExternal;
 patchAttr(legendExternalItemEl,'hidden',!hasExternal);
 legendReservedItemEl.hidden = !showReserved;

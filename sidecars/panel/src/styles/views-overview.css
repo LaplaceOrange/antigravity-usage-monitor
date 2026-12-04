@@ -1419,15 +1419,10 @@
   background: var(--metric-danger);
 }
 
-.progress-fill-external {
+.progress-fill-safety {
   height: 100%;
-  width: var(--external-w, 0%);
-  background: repeating-linear-gradient(
-      90deg,
-      var(--accent-primary) 0 4px,
-      transparent 4px 7px
-    )
-    left center / 100% 2px no-repeat;
+  width: var(--safety-w, 0%);
+  background: var(--quota-safety);
   transition:
     width var(--dur-normal) var(--ease-fast),
     margin-left var(--dur-fast) var(--ease-fast);
@@ -1435,12 +1430,31 @@
   order: 2;
 }
 
+.progress-fill-safety.is-active {
+  min-width: 2px;
+}
+
+.progress-fill-safety.is-active.has-sep {
+  margin-left: 1px;
+}
+
+.progress-fill-external {
+  height: 100%;
+  width: var(--external-w, 0%);
+  background: color-mix(in srgb, var(--accent-primary) 34%, transparent);
+  transition:
+    width var(--dur-normal) var(--ease-fast),
+    margin-left var(--dur-fast) var(--ease-fast);
+  flex-shrink: 0;
+  order: 3;
+}
+
 .progress-fill-external.is-active {
-  min-width: 6px;
+  min-width: 2px;
 }
 
 .progress-fill-external.is-active.has-sep {
-  margin-left: 2px;
+  margin-left: 1px;
 }
 
 .progress-fill-reserved {
@@ -1455,11 +1469,11 @@
     width var(--dur-normal) var(--ease-fast),
     margin-left var(--dur-fast) var(--ease-fast);
   flex-shrink: 0;
-  order: 3;
+  order: 4;
 }
 
 .progress-fill-reserved.is-active {
-  min-width: 5px;
+  min-width: 4px;
 }
 
 .progress-fill-reserved.is-active.has-sep {
@@ -1470,18 +1484,24 @@
   order: 2;
 }
 
-.progress-track.is-remaining-mode .progress-fill-external {
+.progress-track.is-remaining-mode .progress-fill-safety {
   order: 3;
 }
 
-.progress-track.is-remaining-mode .progress-fill-external.is-active {
+.progress-track.is-remaining-mode .progress-fill-external {
+  order: 4;
+}
+
+.progress-track.is-remaining-mode .progress-fill-safety.is-active,
+.progress-track.is-remaining-mode .progress-fill-safety:not(.is-active) ~ .progress-fill-external.is-active {
   margin-left: auto;
 }
 
 .quota-reserve-legend {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   margin-top: 2px;
   padding-top: 2px;
   font-size: var(--fs-xs);
@@ -1515,12 +1535,12 @@
   background: var(--accent-primary);
 }
 
+.quota-legend-line.is-safety {
+  background: var(--quota-safety);
+}
+
 .quota-legend-line.is-external {
-  background: repeating-linear-gradient(
-    90deg,
-    var(--accent-primary) 0 4px,
-    transparent 4px 7px
-  );
+  background: color-mix(in srgb, var(--accent-primary) 44%, transparent);
 }
 
 .quota-legend-line.is-reserved {

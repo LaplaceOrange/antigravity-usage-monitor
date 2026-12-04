@@ -332,16 +332,142 @@ test('QuotaPoolsWidget renders remaining percentage, remaining bar fill, warning
     assert.match(legendEl.querySelector('.quota-legend-item.is-external-item').textContent, /Non-self/);
     assert.match(metas[0].getAttribute('title') || '', /Local self ~8\.0%.*Non-self ~14\.0%.*Reserved ~2\.0%/);
 
-    // Built styles.css renders external segment and legend swatch as current theme-color dashed lines
+    // Built styles.css restores original pill/hairline quota grammar with warm-amber safety, soft translucent external, striped reserved, and 1px separators
     const builtStyles = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+    assert.doesNotMatch(builtStyles, /\.progress-track\.quota-segment-meter/);
+    assert.match(builtStyles, /\.progress-fill-safety\s*\{[^}]*var\(--quota-safety\)/);
+    assert.match(builtStyles, /\.progress-fill-safety\.is-active\.has-sep\s*\{[^}]*margin-left:\s*1px/);
+    assert.match(builtStyles, /\.progress-fill-external\s*\{[^}]*color-mix\(in srgb,\s*var\(--accent-primary\) 34%,\s*transparent\)/);
+    assert.match(builtStyles, /\.progress-fill-external\.is-active\.has-sep\s*\{[^}]*margin-left:\s*1px/);
+    assert.match(builtStyles, /\.progress-fill-reserved\s*\{[^}]*repeating-linear-gradient\(\s*-45deg/);
+    assert.match(builtStyles, /\.progress-fill-reserved\.is-active\.has-sep\s*\{[^}]*margin-left:\s*1px/);
+    assert.match(builtStyles, /\.quota-legend-line\s*\{[^}]*width:\s*14px[^}]*height:\s*2px/);
+    assert.match(builtStyles, /\.quota-legend-line\.is-safety\s*\{[^}]*var\(--quota-safety\)/);
+    assert.match(builtStyles, /\.quota-legend-line\.is-external\s*\{[^}]*color-mix\(in srgb,\s*var\(--accent-primary\) 44%,\s*transparent\)/);
+    assert.match(builtStyles, /\.quota-legend-line\.is-reserved\s*\{[^}]*repeating-linear-gradient\(\s*90deg,\s*var\(--quota-reserved\)/);
+
+    // Safety review segment: standalone (used mode), all 4 segments combined (used + remaining modes), and locale switch
+    setI18nLanguage('zh-CN');
+    const safetyOnlyPools = [
+      {
+        poolKey: 'Gemini',
+        poolLabel: 'Gemini',
+        family: 'Gemini',
+        usedPct: 24.0,
+        remainingPct: 76.0,
+        safetyReviewUsedPct: 1.5,
+        resetTime: new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
+        weeklyUsedPct: 40.0,
+        weeklyRemainingPct: 60.0,
+        weeklySafetyReviewUsedPct: 0.8,
+        weeklyResetTime: new Date(Date.now() + 5 * 24 * 3600 * 1000).toISOString(),
+      },
+    ];
+    widget.refs.update({
+      data: {
+        account: { tierName: 'Google AI Pro', planName: 'Pro' },
+        quotas: { pools: safetyOnlyPools, weekly: { isOfficial: true } },
+        settings: {
+          experimentalQuotaReservation: false,
+          detectExternalQuotaUsage: false,
+          quotaDisplayMode: 'used',
+        },
+      },
+      minuteTick: 25,
+    });
+    const safetyBars = widget.el.querySelectorAll('.progress-fill-safety');
+    assert.equal(safetyBars.length, 2);
+    assert.equal(fills[0].style.getPropertyValue('--fill-w'), '22.5%');
+    assert.equal(safetyBars[0].style.getPropertyValue('--safety-w'), '1.5%');
+    assert.equal(safetyBars[0].classList.contains('is-active'), true);
+    assert.equal(safetyBars[0].classList.contains('has-sep'), true);
+    assert.equal(fills[1].style.getPropertyValue('--fill-w'), '39.2%');
+    assert.equal(safetyBars[1].style.getPropertyValue('--safety-w'), '0.8%');
+    assert.equal(legendEl.hidden, false);
+    assert.equal(legendEl.querySelector('.quota-legend-item.is-safety-item').hidden, false);
+    assert.equal(legendEl.querySelector('.quota-legend-item.is-external-item').hidden, true);
+    assert.equal(legendEl.querySelector('.quota-legend-item.is-reserved-item').hidden, true);
+    assert.match(legendEl.textContent, /实占.*安全审查/);
+    assert.match(metas[0].getAttribute('title') || '', /本机自用约 22\.5% · 安全审查约 1\.5%/);
+
+    // All 4 segments combined in used mode: self 10% + safety 1.5% + external 10.5% + reserved 2% = 24%
+    const quadPools = [
+      {
+        ...safetyOnlyPools[0],
+        externalUsedPct: 10.5,
+        reservedPct: 2.0,
+        reservedLeaseCount: 1,
+      },
+    ];
+    widget.refs.update({
+      data: {
+        account: { tierName: 'Google AI Ultra', planName: '20x' },
+        quotas: { pools: quadPools, weekly: { isOfficial: true } },
+        settings: {
+          experimentalQuotaReservation: true,
+          detectExternalQuotaUsage: true,
+          quotaDisplayMode: 'used',
+        },
+      },
+      minuteTick: 26,
+    });
+    assert.equal(fills[0].style.getPropertyValue('--fill-w'), '10%');
+    assert.equal(safetyBars[0].style.getPropertyValue('--safety-w'), '1.5%');
+    assert.equal(extBars[0].style.getPropertyValue('--external-w'), '10.5%');
+    assert.equal(rsvBarsShared[0].style.getPropertyValue('--reserved-w'), '2%');
+    assert.equal(legendEl.querySelector('.quota-legend-item.is-safety-item').hidden, false);
+    assert.equal(legendEl.querySelector('.quota-legend-item.is-external-item').hidden, false);
+    assert.equal(legendEl.querySelector('.quota-legend-item.is-reserved-item').hidden, false);
     assert.match(
-      builtStyles,
-      /\.progress-fill-external\s*\{[^}]*repeating-linear-gradient\([\s\S]*?var\(--accent-primary\)/
+      metas[0].getAttribute('title') || '',
+      /本机自用约 10\.0%.*非自用约 10\.5%.*预占约 2\.0%.*安全审查约 1\.5%/
     );
-    assert.match(
-      builtStyles,
-      /\.quota-legend-line\.is-external\s*\{[^}]*repeating-linear-gradient\([\s\S]*?var\(--accent-primary\)/
+
+    // All 4 segments combined in remaining mode: non-overlapping widths <= 100%
+    widget.refs.update({
+      data: {
+        account: { tierName: 'Google AI Ultra', planName: '20x' },
+        quotas: { pools: quadPools, weekly: { isOfficial: true } },
+        settings: {
+          experimentalQuotaReservation: true,
+          detectExternalQuotaUsage: true,
+          quotaDisplayMode: 'remaining',
+        },
+      },
+      minuteTick: 27,
+    });
+    assert.equal(fills[0].style.getPropertyValue('--fill-w'), '76%');
+    assert.equal(rsvBarsShared[0].style.getPropertyValue('--reserved-w'), '2%');
+    assert.equal(safetyBars[0].style.getPropertyValue('--safety-w'), '1.5%');
+    assert.equal(extBars[0].style.getPropertyValue('--external-w'), '10.5%');
+    assert.equal(extBars[0].classList.contains('has-sep'), true);
+    const totalQuadRemWidths =
+      parseFloat(fills[0].style.getPropertyValue('--fill-w')) +
+      parseFloat(rsvBarsShared[0].style.getPropertyValue('--reserved-w')) +
+      parseFloat(safetyBars[0].style.getPropertyValue('--safety-w')) +
+      parseFloat(extBars[0].style.getPropertyValue('--external-w'));
+    assert.ok(
+      totalQuadRemWidths <= 100,
+      `remaining mode quad widths must not exceed 100% (got ${totalQuadRemWidths})`
     );
+
+    // English locale check for 安全审查 -> Safety review
+    setI18nLanguage('en-US');
+    widget.refs.update({
+      data: {
+        account: { tierName: 'Google AI Pro', planName: 'Pro' },
+        quotas: { pools: safetyOnlyPools, weekly: { isOfficial: true } },
+        settings: {
+          experimentalQuotaReservation: false,
+          detectExternalQuotaUsage: false,
+          quotaDisplayMode: 'used',
+        },
+      },
+      minuteTick: 28,
+    });
+    assert.match(legendEl.querySelector('.quota-legend-item.is-safety-item').textContent, /Safety review/);
+    assert.match(metas[0].getAttribute('title') || '', /Local self ~22\.5% · Safety review ~1\.5%/);
+    setI18nLanguage('zh-CN');
 
     widget.destroy();
   } finally {
