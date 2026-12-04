@@ -21485,7 +21485,7 @@ throw error;
 }
 }
 async function callSidecarApi(path,{
-method = 'GET',body,abortKey = '',cdpTimeoutMs = 3500,context,
+method = 'GET',body,abortKey = '',cdpTimeoutMs = 10000,context,
 } ={}){
 assertRequestContext(context);
 const upperMethod = method.toUpperCase();
@@ -21588,6 +21588,9 @@ throw scopeError;
 if(upperMethod !== 'GET' || !['CDP_TIMEOUT','CDP_QUEUE_SUPERSEDED'].includes(error.code))throw error;
 const latestBridge = getWindowBridgeConfig()|| initialBridge;
 ensureActive(latestBridge);
+if(typeof window !== 'undefined' && window.location?.protocol === 'https:'){
+throw error;
+}
 latestBridge.transportMode = 'http';
 try{
 return await execHttpOnce(latestBridge);
@@ -21600,7 +21603,14 @@ throw httpError;
 const runRequest = async()=>{
 const sidecar = typeof window !== 'undefined' ? window.sidecar : null;
 const bridge = !sidecar?.fetch ? getWindowBridgeConfig(): null;
-if(bridge?.transportMode === 'cdp')return viaCdp(bridge);
+const mustUseCdp = Boolean(
+bridge &&
+(bridge.transportMode === 'cdp' ||
+(bridge.isRemoteEndpoint &&
+typeof window !== 'undefined' &&
+window.location?.protocol === 'https:'))
+);
+if(mustUseCdp)return viaCdp(bridge);
 try{
 return await execHttpOnce(bridge);
 } catch(error){
@@ -21671,8 +21681,13 @@ return { abortSidecarApiKey, getWindowBridgeConfig, isWindowOverlayMode, deliver
 
 // --- src/api/telemetryApi.js ---
 const { queryTelemetry } = (() => {
-function queryTelemetry(params,abortKey,context){
-return callSidecarApi('/api/telemetry?' + params,{method: 'GET',abortKey,context});
+function queryTelemetry(params,abortKey,context,{cdpTimeoutMs} ={}){
+return callSidecarApi('/api/telemetry?' + params,{
+method: 'GET',
+abortKey,
+context,
+...(cdpTimeoutMs !== undefined ?{cdpTimeoutMs} :{}),
+});
 }
 return { queryTelemetry };
 })();
@@ -21849,7 +21864,7 @@ method: 'POST',
 body: payload,
 compatibilityBody:{__exportFileAction: 'save',payload},
 context,
-cdpTimeoutMs: 6000,
+cdpTimeoutMs: 10000,
 });
 }
 function requestExportReveal(filePath,context){
@@ -21858,7 +21873,7 @@ method: 'POST',
 body:{filePath},
 compatibilityBody:{__exportFileAction: 'reveal',payload:{filePath}},
 context,
-cdpTimeoutMs: 4000,
+cdpTimeoutMs: 8000,
 });
 }
 return { requestLocalFileExport, requestExportReveal };
@@ -22435,7 +22450,7 @@ return `${String(ep.id || LOCAL_ENDPOINT_ID)}|${String(acct.status || '')}|${Str
 function recordConversationViewToCache(payload){
 const active = payload?.activeConversation;
 const cidLower = String(active?.cascadeId || '').trim().toLowerCase();
-if(!cidLower || !Array.isArray(active?.recentSteps))return;
+if(!cidLower || payload?.stepsOmitted || !Array.isArray(active?.recentSteps))return;
 let stepCount = Array.isArray(active?.recentSteps)? active.recentSteps.length : 0;
 if(Array.isArray(active?.agents)){
 for(const ag of active.agents){
@@ -22558,6 +22573,7 @@ const { isEquivalentTelemetry, applyConversationSliceToTelemetry, applyCachedCon
 function isEquivalentTelemetry(prev,next){
 if(!prev || !next)return false;
 if(prev === next)return true;
+if(Boolean(prev.stepsOmitted)!== Boolean(next.stepsOmitted))return false;
 const sameDetailList =(a,b)=>{
 if(a === b)return true;
 const la = Array.isArray(a)? a : null;
@@ -23547,6 +23563,7 @@ if(anyChanged)nextRunning = mapped;
 return{
 ...baseTelemetry,
 ...(slice.stepRevision ?{stepRevision: slice.stepRevision} :{}),
+...(slice.stepsOmitted !== undefined ?{stepsOmitted: Boolean(slice.stepsOmitted)} :{}),
 activeConversation: slice.activeConversation,
 quotas: nextQuotas,
 consumption: nextCons,
@@ -23849,7 +23866,7 @@ return { createTelemetryPolling };
 })();
 
 // --- src/store/telemetryActions.js ---
-const { captureEndpointContext, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, invalidateTelemetryPoll, clearConsumptionRangeCache, clearConversationViewCache, startAsyncTelemetryLoop, stopAsyncTelemetryLoop } = (() => {
+const { setOverlayStepsDemand, captureEndpointContext, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, invalidateTelemetryPoll, clearConsumptionRangeCache, clearConversationViewCache, startAsyncTelemetryLoop, stopAsyncTelemetryLoop } = (() => {
 let feedbackTimer = null;
 let deferredConvSyncTimer = null;
 let activeBundleVersion = 0;
@@ -23858,7 +23875,14 @@ let latestConsumptionReqSeq = 0;
 let latestConversationSwitchSeq = 0;
 let endpointSwitchEpoch = 0;
 let telemetryReadEpoch = 0;
+let overlayStepsDemanded = false;
 const forceDelays = new Map();
+function setOverlayStepsDemand(needed){
+overlayStepsDemanded = Boolean(needed);
+}
+function shouldOmitOverlaySteps(){
+return isWindowOverlayMode()&& !overlayStepsDemanded;
+}
 function captureEndpointContext(isCurrent =()=> true,scope ={}){
 const epoch = endpointSwitchEpoch;
 return{scope,epoch,isValid:()=> epoch === endpointSwitchEpoch && isCurrent()};
@@ -23956,6 +23980,9 @@ if(current.customEndMs > 0)params.set('endMs',String(current.customEndMs));
 }
 if(force)params.set('force','1');
 params.set('stepDetails','display');
+if(shouldOmitOverlaySteps()){
+params.set('includeSteps','0');
+}
 if(force){
 inFlightTelemetryPoll = null;
 return requestTelemetry(params,true);
@@ -24001,11 +24028,23 @@ polling.pause();
 telemetryStore.setState({syncState: 'syncing'});
 }
 try{
-const previousSteps = lastReceivedSteps || readDisplaySteps(telemetryStore.getState().telemetry);
+const omitSteps = params.get('includeSteps')=== '0' || shouldOmitOverlaySteps();
+const previousSteps = omitSteps
+? null
+: lastReceivedSteps || readDisplaySteps(telemetryStore.getState().telemetry);
+if(omitSteps){
+params.set('includeSteps','0');
+params.delete('stepRevision');
+} else{
+params.delete('includeSteps');
 params.set('stepRevision',previousSteps?.revision || '');
+}
 const previousList = force ? null : lastReceivedConversationList;
 params.set('conversationsRevision',previousList?.revision || '');
-let payload = await queryTelemetry(params,force ? 'telemetry-force' : 'telemetry-poll',context);
+const cdpTimeoutMs = force ? 20000 : 10000;
+let payload = await queryTelemetry(params,force ? 'telemetry-force' : 'telemetry-poll',context,{
+cdpTimeoutMs,
+});
 if(!context.isValid())return null;
 const stepsMismatch =
 Boolean(payload?.stepsUnchanged)&&
@@ -24019,7 +24058,9 @@ if(listMismatch && reqSeq === latestRequestSeq)lastReceivedConversationList = nu
 const fullParams = new URLSearchParams(params);
 if(stepsMismatch)fullParams.set('stepRevision','');
 if(listMismatch)fullParams.set('conversationsRevision','');
-payload = await queryTelemetry(fullParams,force ? 'telemetry-force' : 'telemetry-poll',context);
+payload = await queryTelemetry(fullParams,force ? 'telemetry-force' : 'telemetry-poll',context,{
+cdpTimeoutMs,
+});
 if(!context.isValid())return null;
 }
 if(force && Date.now()- startMs < 220){
@@ -24051,7 +24092,7 @@ payload.conversations = previousList.conversations;
 if(reqSeq !== latestRequestSeq){
 return payload;
 }
-lastReceivedSteps = readDisplaySteps(payload);
+lastReceivedSteps = payload?.stepsOmitted ? null : readDisplaySteps(payload);
 lastReceivedConversationList = payload?.conversationsRevision && Array.isArray(payload.conversations)
 ?{revision: payload.conversationsRevision,conversations: payload.conversations}
 : null;
@@ -24326,7 +24367,12 @@ if(current.customStartMs > 0)params.set('startMs',String(current.customStartMs))
 if(current.customEndMs > 0)params.set('endMs',String(current.customEndMs));
 }
 params.set('stepDetails','display');
+const omitStepsOnSwitch = shouldOmitOverlaySteps();
+if(omitStepsOnSwitch){
+params.set('includeSteps','0');
+} else{
 params.set('stepRevision',cachedSteps?.revision || '');
+}
 params.set('scope','conversation');
 const reqEpoch = endpointSwitchEpoch;
 const reqSettingsRev = getSettingsRevision();
@@ -24355,7 +24401,9 @@ if(steps)agent.recentSteps = steps;
 });
 }
 if(payload.scope === 'conversation' && active){
-lastReceivedSteps = readDisplaySteps(payload)|| lastReceivedSteps;
+lastReceivedSteps = payload.stepsOmitted
+? null
+: readDisplaySteps(payload)|| lastReceivedSteps;
 recordConversationViewToCache(payload);
 const baseTelemetry = latestSt.telemetry;
 if(baseTelemetry){
@@ -24366,6 +24414,7 @@ weekly: payload.quotas?.weekly || null,
 sessionConsumption: payload.consumption?.session || null,
 sessionPresets: payload.consumption?.sessionPresets || null,
 stepRevision: payload.stepRevision || '',
+stepsOmitted: Boolean(payload.stepsOmitted),
 });
 if(!isEquivalentTelemetry(baseTelemetry,mergedTelemetry)){
 telemetryStore.setState({
@@ -24390,7 +24439,9 @@ return payload;
 const resolvedPayload = reconcileIncomingTelemetrySettings(payload,reqSettingsRev);
 clearCachesIfRebuildFinished(telemetryStore.getState().telemetry,resolvedPayload);
 syncConsumptionCacheScope(resolvedPayload);
-lastReceivedSteps = readDisplaySteps(resolvedPayload)|| lastReceivedSteps;
+lastReceivedSteps = resolvedPayload?.stepsOmitted
+? null
+: readDisplaySteps(resolvedPayload)|| lastReceivedSteps;
 recordConversationViewToCache(resolvedPayload);
 if(resolvedPayload?.consumption){
 recordConsumptionSliceToCache(resolvedPayload.consumption,resolvedPayload.modelBreakdown,{
@@ -24567,7 +24618,7 @@ deferredConvSyncTimer = null;
 });
 function startAsyncTelemetryLoop(intervalMs = 2000){return polling.start(intervalMs);}
 function stopAsyncTelemetryLoop(){polling.stop();}
-return { captureEndpointContext, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, invalidateTelemetryPoll, clearConsumptionRangeCache, clearConversationViewCache, startAsyncTelemetryLoop, stopAsyncTelemetryLoop };
+return { setOverlayStepsDemand, captureEndpointContext, resetTelemetryForEndpointSwitch, fetchTelemetry, selectConversation, selectConsumptionTimeRange, selectConsumptionCyclePool, prefetchConsumptionPresets, invalidateTelemetryPoll, clearConsumptionRangeCache, clearConversationViewCache, startAsyncTelemetryLoop, stopAsyncTelemetryLoop };
 })();
 
 // --- src/store/settingsActions.js ---
@@ -62746,8 +62797,16 @@ setMultiOpen(false);
 }
 if(popoverOpen === targetOpen)return;
 popoverOpen = targetOpen;
+setOverlayStepsDemand(popoverOpen);
 if(popoverOpen){
 ensureAppMounted();
+const curTel = telemetryStore.getState().telemetry;
+if(
+curTel?.stepsOmitted ||
+(curTel?.activeConversation && !Array.isArray(curTel.activeConversation.recentSteps))
+){
+void fetchTelemetry({force: false});
+}
 }
 patchClasses(capsuleBtn,{'is-open': popoverOpen});
 patchClasses(popoverEl,{'is-instant': Boolean(instant && popoverOpen)});
@@ -63182,7 +63241,12 @@ const hostFlagsChanged =
 Boolean(cur.forceTopbarMode)!== prevForceTopbar ||
 Boolean(cur.isVsCodeHost)!== prevIsVsCodeHost;
 if(portChanged || endpointChanged){
-cur.transportMode = 'http';
+const keepCdpTransport = Boolean(
+cur.isRemoteEndpoint &&
+typeof window !== 'undefined' &&
+window.location?.protocol === 'https:'
+);
+cur.transportMode = keepCdpTransport ? 'cdp' : 'http';
 }
 if(endpointChanged){
 if(cur.rpcPending instanceof Map){
@@ -63325,7 +63389,9 @@ syncState: 'idle',
 setI18nLanguage(telemetryStore.getState().telemetry?.settings?.language);
 }
 let disposed = false;
+setOverlayStepsDemand(carryOverPopoverOpen);
 const scope = createDisposableScope('WindowOverlay');
+scope.add(()=> setOverlayStepsDemand(false));
 try{
 function inspectSessionInMonitor(cascadeId){
 if(!cascadeId || cascadeId === 'current')return;
@@ -63937,6 +64003,10 @@ const handle ={
 bundleVersion,
 [WINDOW_OVERLAY_METHODS.ensureAlive](){
 if(disposed)return false;
+const dock = resolveRuntimeDockTarget();
+if(isDockPlacementSynced(dock)){
+return true;
+}
 return ensureCapsuleDocked();
 },
 [WINDOW_OVERLAY_METHODS.syncHostRoute](){

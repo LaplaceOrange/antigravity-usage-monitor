@@ -188,7 +188,7 @@ export function assertRequestContext(context) {
 }
 
 export async function callSidecarApi(path, {
-  method = 'GET', body, abortKey = '', cdpTimeoutMs = 3500, context,
+  method = 'GET', body, abortKey = '', cdpTimeoutMs = 10000, context,
 } = {}) {
   assertRequestContext(context);
   const upperMethod = method.toUpperCase();
@@ -294,6 +294,9 @@ export async function callSidecarApi(path, {
       if (upperMethod !== 'GET' || !['CDP_TIMEOUT', 'CDP_QUEUE_SUPERSEDED'].includes(error.code)) throw error;
       const latestBridge = getWindowBridgeConfig() || initialBridge;
       ensureActive(latestBridge);
+      if (typeof window !== 'undefined' && window.location?.protocol === 'https:') {
+        throw error;
+      }
       latestBridge.transportMode = 'http';
       try {
         return await execHttpOnce(latestBridge);
@@ -307,7 +310,14 @@ export async function callSidecarApi(path, {
   const runRequest = async () => {
     const sidecar = typeof window !== 'undefined' ? window.sidecar : null;
     const bridge = !sidecar?.fetch ? getWindowBridgeConfig() : null;
-    if (bridge?.transportMode === 'cdp') return viaCdp(bridge);
+    const mustUseCdp = Boolean(
+      bridge &&
+        (bridge.transportMode === 'cdp' ||
+          (bridge.isRemoteEndpoint &&
+            typeof window !== 'undefined' &&
+            window.location?.protocol === 'https:'))
+    );
+    if (mustUseCdp) return viaCdp(bridge);
     try {
       return await execHttpOnce(bridge);
     } catch (error) {

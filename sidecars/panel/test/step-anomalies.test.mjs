@@ -458,12 +458,17 @@ test('formatSpeedMetric drops decimals at >= 100 tok/s and STEP_COLUMN_REGISTRY.
     assert.equal(compactTtftCell.refs.valEl.textContent, '5.2s');
 
     // ContextSegmentMeter renders crisp separated blocks (.ctx-segment-meter + .is-active + .has-sep)
+    // and routes hover details through onSegmentEnter instead of native browser title tooltips
+    let hoveredMeta = null;
     const meter = ContextSegmentMeter({
       context: {
         limitTokens: 200_000,
         toolResultsTokens: 60_000,
         assistantTokens: 20_000,
         skillsTokens: 1_000,
+      },
+      onSegmentEnter(meta) {
+        hoveredMeta = meta;
       },
     });
     assert.equal(meter.el.classList.contains('ctx-segment-meter'), true);
@@ -472,7 +477,11 @@ test('formatSpeedMetric drops decimals at >= 100 tok/s and STEP_COLUMN_REGISTRY.
     assert.equal(activeSegs[0].classList.contains('has-sep'), false, 'First active segment has no left cut gap');
     assert.equal(activeSegs[1].classList.contains('has-sep'), true, 'Second active segment has 2px cut gap');
     assert.equal(activeSegs[2].classList.contains('has-sep'), true, 'Third active segment has 2px cut gap');
-    assert.match(activeSegs[0].getAttribute('title') || '', /60\.0k/);
+    assert.equal(activeSegs[0].getAttribute('data-seg-key'), 'toolResults');
+    assert.equal(activeSegs[0].getAttribute('title'), null, 'Native title tooltip must be omitted in favor of custom hover popover');
+    activeSegs[0].dispatchEvent({ type: 'mouseenter', clientX: 40, clientY: 10 });
+    assert.equal(hoveredMeta?.key, 'toolResults');
+    assert.equal(hoveredMeta?.val, 60_000);
     const inactiveSegs = meter.refs.segments.filter((s) => !s.classList.contains('is-active'));
     assert.equal(inactiveSegs.length, 7);
     assert.equal(inactiveSegs.every((s) => !s.classList.contains('has-sep') && !s.getAttribute('title')), true);

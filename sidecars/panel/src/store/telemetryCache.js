@@ -58,7 +58,7 @@ function buildConsumptionScopeSig(payload) {
 export function recordConversationViewToCache(payload) {
   const active = payload?.activeConversation;
   const cidLower = String(active?.cascadeId || '').trim().toLowerCase();
-  if (!cidLower || !Array.isArray(active?.recentSteps)) return;
+  if (!cidLower || payload?.stepsOmitted || !Array.isArray(active?.recentSteps)) return;
   let stepCount = Array.isArray(active?.recentSteps) ? active.recentSteps.length : 0;
   if (Array.isArray(active?.agents)) {
     for (const ag of active.agents) {

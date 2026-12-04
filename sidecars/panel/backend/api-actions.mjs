@@ -246,15 +246,36 @@ function haveSameDisplaySteps(previous, current) {
     const before = previous[i];
     const after = current[i];
     for (const key of displayStepFields) {
-      if (before[key] !== after[key]) return false;
+      if (key === 'isReverted') {
+        if (Boolean(before[key]) !== Boolean(after[key])) return false;
+      } else if (key === 'anomalySig' || key === 'safetyReviewSig') {
+        if (String(before[key] || '') !== String(after[key] || '')) return false;
+      } else if (before[key] !== after[key]) {
+        return false;
+      }
     }
   }
   return true;
 }
 
-function projectDisplayTelemetry(payload, requestedRevision) {
+function projectDisplayTelemetry(payload, requestedRevision, { omitSteps = false } = {}) {
   const active = payload.activeConversation;
   const agents = active.agents;
+  if (omitSteps) {
+    return {
+      ...payload,
+      stepsOmitted: true,
+      activeConversation: {
+        ...active,
+        recentSteps: undefined,
+        agents: agents.map((agent) =>
+          Object.prototype.hasOwnProperty.call(agent, 'recentSteps')
+            ? { ...agent, recentSteps: undefined }
+            : agent
+        ),
+      },
+    };
+  }
   const endpointKey = payload.endpoint?.id || LOCAL_ENDPOINT_ID;
   const sourceSteps = [active.recentSteps, ...agents.map((agent) => agent.recentSteps)];
   let projected;
@@ -423,9 +444,14 @@ export async function executeTelemetryAction(data, opts = {}) {
   const isScopedConsumptionPayload =
     payload?.scope === 'consumption' || payload?.scope === 'consumption-presets';
   const displayMode = !isScopedConsumptionPayload && data?.stepDetails === 'display';
+  const omitSteps =
+    !isScopedConsumptionPayload &&
+    (data?.includeSteps === '0' || data?.includeSteps === false);
   const responsePayload = displayMode
-    ? projectDisplayTelemetry(payload, data.stepRevision)
-    : payload;
+    ? projectDisplayTelemetry(payload, data.stepRevision, { omitSteps })
+    : omitSteps
+      ? projectDisplayTelemetry(payload, undefined, { omitSteps: true })
+      : payload;
   return {
     status: 200,
     contentType: 'application/json',

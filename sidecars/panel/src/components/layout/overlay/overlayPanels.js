@@ -11,6 +11,7 @@ import { LiveActivityWidget } from '../../widgets/LiveActivityWidget.js';
 import { createDynamicWidgetHost } from '../../../registries/widgetRegistry.js';
 import { DEFAULT_HOVER_MODULES as DEFAULT_CLIENT_HOVER_MODULES, normalizeHoverModules as normalizeClientHoverModules, normalizePluginUpdateMode as normalizeClientUpdateMode } from '../../../../shared/settings-normalization.mjs';
 import { resolveOverlayCtxInspectorAgentId } from '../../../domain/telemetrySelectors.js';
+import { fetchTelemetry, setOverlayStepsDemand } from '../../../store/telemetryActions.js';
 import { telemetryStore } from '../../../store/telemetryState.js';
 import { uiStore } from '../../../store/uiStore.js';
 
@@ -390,8 +391,16 @@ export function createOverlayPanels({ capsuleBtn, multiBtn, topbarUpdateBtn, car
     }
     if (popoverOpen === targetOpen) return;
     popoverOpen = targetOpen;
+    setOverlayStepsDemand(popoverOpen);
     if (popoverOpen) {
       ensureAppMounted();
+      const curTel = telemetryStore.getState().telemetry;
+      if (
+        curTel?.stepsOmitted ||
+        (curTel?.activeConversation && !Array.isArray(curTel.activeConversation.recentSteps))
+      ) {
+        void fetchTelemetry({ force: false });
+      }
     }
     patchClasses(capsuleBtn, { 'is-open': popoverOpen });
     patchClasses(popoverEl, { 'is-instant': Boolean(instant && popoverOpen) });

@@ -37,6 +37,7 @@ import { getHostThemeSignature } from '../../shared/host-theme.mjs';
 export function isEquivalentTelemetry(prev, next) {
   if (!prev || !next) return false;
   if (prev === next) return true;
+  if (Boolean(prev.stepsOmitted) !== Boolean(next.stepsOmitted)) return false;
 
   const sameDetailList = (a, b) => {
     if (a === b) return true;
@@ -1054,6 +1055,7 @@ export function applyConversationSliceToTelemetry(baseTelemetry, slice) {
   return {
     ...baseTelemetry,
     ...(slice.stepRevision ? { stepRevision: slice.stepRevision } : {}),
+    ...(slice.stepsOmitted !== undefined ? { stepsOmitted: Boolean(slice.stepsOmitted) } : {}),
     activeConversation: slice.activeConversation,
     quotas: nextQuotas,
     consumption: nextCons,

@@ -38,7 +38,16 @@ let latestConsumptionReqSeq = 0;
 let latestConversationSwitchSeq = 0;
 let endpointSwitchEpoch = 0;
 let telemetryReadEpoch = 0;
+let overlayStepsDemanded = false;
 const forceDelays = new Map();
+
+export function setOverlayStepsDemand(needed) {
+  overlayStepsDemanded = Boolean(needed);
+}
+
+function shouldOmitOverlaySteps() {
+  return isWindowOverlayMode() && !overlayStepsDemanded;
+}
 
 export function captureEndpointContext(isCurrent = () => true, scope = {}) {
   const epoch = endpointSwitchEpoch;
@@ -141,6 +150,9 @@ export async function fetchTelemetry({ force = false } = {}) {
   }
   if (force) params.set('force', '1');
   params.set('stepDetails', 'display');
+  if (shouldOmitOverlaySteps()) {
+    params.set('includeSteps', '0');
+  }
 
   if (force) {
     inFlightTelemetryPoll = null;
@@ -190,11 +202,23 @@ async function requestTelemetry(params, force) {
   }
 
   try {
-    const previousSteps = lastReceivedSteps || readDisplaySteps(telemetryStore.getState().telemetry);
-    params.set('stepRevision', previousSteps?.revision || '');
+    const omitSteps = params.get('includeSteps') === '0' || shouldOmitOverlaySteps();
+    const previousSteps = omitSteps
+      ? null
+      : lastReceivedSteps || readDisplaySteps(telemetryStore.getState().telemetry);
+    if (omitSteps) {
+      params.set('includeSteps', '0');
+      params.delete('stepRevision');
+    } else {
+      params.delete('includeSteps');
+      params.set('stepRevision', previousSteps?.revision || '');
+    }
     const previousList = force ? null : lastReceivedConversationList;
     params.set('conversationsRevision', previousList?.revision || '');
-    let payload = await queryTelemetry(params, force ? 'telemetry-force' : 'telemetry-poll', context);
+    const cdpTimeoutMs = force ? 20000 : 10000;
+    let payload = await queryTelemetry(params, force ? 'telemetry-force' : 'telemetry-poll', context, {
+      cdpTimeoutMs,
+    });
     if (!context.isValid()) return null;
 
     const stepsMismatch =
@@ -209,7 +233,9 @@ async function requestTelemetry(params, force) {
       const fullParams = new URLSearchParams(params);
       if (stepsMismatch) fullParams.set('stepRevision', '');
       if (listMismatch) fullParams.set('conversationsRevision', '');
-      payload = await queryTelemetry(fullParams, force ? 'telemetry-force' : 'telemetry-poll', context);
+      payload = await queryTelemetry(fullParams, force ? 'telemetry-force' : 'telemetry-poll', context, {
+        cdpTimeoutMs,
+      });
       if (!context.isValid()) return null;
     }
 
@@ -243,7 +269,7 @@ async function requestTelemetry(params, force) {
     if (reqSeq !== latestRequestSeq) {
       return payload;
     }
-    lastReceivedSteps = readDisplaySteps(payload);
+    lastReceivedSteps = payload?.stepsOmitted ? null : readDisplaySteps(payload);
     lastReceivedConversationList = payload?.conversationsRevision && Array.isArray(payload.conversations)
       ? { revision: payload.conversationsRevision, conversations: payload.conversations }
       : null;
@@ -540,7 +566,12 @@ export async function selectConversation(
     if (current.customEndMs > 0) params.set('endMs', String(current.customEndMs));
   }
   params.set('stepDetails', 'display');
-  params.set('stepRevision', cachedSteps?.revision || '');
+  const omitStepsOnSwitch = shouldOmitOverlaySteps();
+  if (omitStepsOnSwitch) {
+    params.set('includeSteps', '0');
+  } else {
+    params.set('stepRevision', cachedSteps?.revision || '');
+  }
   params.set('scope', 'conversation');
 
   const reqEpoch = endpointSwitchEpoch;
@@ -573,7 +604,9 @@ export async function selectConversation(
     }
 
     if (payload.scope === 'conversation' && active) {
-      lastReceivedSteps = readDisplaySteps(payload) || lastReceivedSteps;
+      lastReceivedSteps = payload.stepsOmitted
+        ? null
+        : readDisplaySteps(payload) || lastReceivedSteps;
       recordConversationViewToCache(payload);
       const baseTelemetry = latestSt.telemetry;
       if (baseTelemetry) {
@@ -584,6 +617,7 @@ export async function selectConversation(
           sessionConsumption: payload.consumption?.session || null,
           sessionPresets: payload.consumption?.sessionPresets || null,
           stepRevision: payload.stepRevision || '',
+          stepsOmitted: Boolean(payload.stepsOmitted),
         });
         if (!isEquivalentTelemetry(baseTelemetry, mergedTelemetry)) {
           telemetryStore.setState({
@@ -609,7 +643,9 @@ export async function selectConversation(
     const resolvedPayload = reconcileIncomingTelemetrySettings(payload, reqSettingsRev);
     clearCachesIfRebuildFinished(telemetryStore.getState().telemetry, resolvedPayload);
     syncConsumptionCacheScope(resolvedPayload);
-    lastReceivedSteps = readDisplaySteps(resolvedPayload) || lastReceivedSteps;
+    lastReceivedSteps = resolvedPayload?.stepsOmitted
+      ? null
+      : readDisplaySteps(resolvedPayload) || lastReceivedSteps;
     recordConversationViewToCache(resolvedPayload);
     if (resolvedPayload?.consumption) {
       recordConsumptionSliceToCache(resolvedPayload.consumption, resolvedPayload.modelBreakdown, {

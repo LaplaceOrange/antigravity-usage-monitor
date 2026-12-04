@@ -29,7 +29,7 @@ import {
 
 import { isTopbarMultiSessionVisible as isClientTopbarMultiSessionVisible, normalizeHoverModules as normalizeClientHoverModules, normalizeTopbarMultiSessionMode as normalizeClientTopbarMultiSessionMode, normalizeTopbarCapsuleSlots as normalizeClientTopbarSlots, normalizePluginUpdateMode as normalizeClientUpdateMode } from '../../../shared/settings-normalization.mjs';
 
-import { fetchTelemetry, selectConversation, startAsyncTelemetryLoop } from '../../store/telemetryActions.js';
+import { fetchTelemetry, selectConversation, setOverlayStepsDemand, startAsyncTelemetryLoop } from '../../store/telemetryActions.js';
 import { getDefaultCtxInspectorAgentId, resolveOverlayCtxInspectorAgentId, resolveScopedConversation } from '../../domain/telemetrySelectors.js';
 import { telemetryStore } from '../../store/telemetryState.js';
 import { triggerPluginUpdate } from '../../store/maintenanceActions.js';
@@ -96,7 +96,9 @@ export function mountWindowOverlay() {
   }
 
   let disposed = false;
+  setOverlayStepsDemand(carryOverPopoverOpen);
   const scope = createDisposableScope('WindowOverlay');
+  scope.add(() => setOverlayStepsDemand(false));
   try {
     function inspectSessionInMonitor(cascadeId) {
       if (!cascadeId || cascadeId === 'current') return;
@@ -746,6 +748,10 @@ export function mountWindowOverlay() {
       bundleVersion,
       [WINDOW_OVERLAY_METHODS.ensureAlive]() {
         if (disposed) return false;
+        const dock = resolveRuntimeDockTarget();
+        if (isDockPlacementSynced(dock)) {
+          return true;
+        }
         return ensureCapsuleDocked();
       },
       [WINDOW_OVERLAY_METHODS.syncHostRoute]() {

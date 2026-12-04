@@ -87,7 +87,12 @@ export function createOverlaySessionSync({ isDisposed, ensureCapsuleDocked }) {
         Boolean(cur.forceTopbarMode) !== prevForceTopbar ||
         Boolean(cur.isVsCodeHost) !== prevIsVsCodeHost;
       if (portChanged || endpointChanged) {
-        cur.transportMode = 'http';
+        const keepCdpTransport = Boolean(
+          cur.isRemoteEndpoint &&
+            typeof window !== 'undefined' &&
+            window.location?.protocol === 'https:'
+        );
+        cur.transportMode = keepCdpTransport ? 'cdp' : 'http';
       }
       if (endpointChanged) {
         if (cur.rpcPending instanceof Map) {

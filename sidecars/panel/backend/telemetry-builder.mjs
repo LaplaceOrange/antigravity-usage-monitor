@@ -1434,6 +1434,10 @@ function buildActiveConversationAssembly({
   const epKey = String(endpointId || LOCAL_ENDPOINT_ID);
   const cacheKey = `${epKey}::${String(activeCascadeId || '__empty__').toLowerCase()}`;
 
+  const requiredHotSessions = subagentSummaries.length + 1;
+  if (requiredHotSessions > 64 && typeof cacheStore?.ensureHotSessionCapacity === 'function') {
+    cacheStore.ensureHotSessionCapacity(requiredHotSessions + 16);
+  }
   const subEntries = subagentSummaries.map((subSum) =>
     findTrajectoryCacheEntry(subSum.cascadeId, cacheStore, { hydrate: true })
   );

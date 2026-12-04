@@ -10,7 +10,7 @@ export function requestLocalFileExport(payload, context) {
     body: payload,
     compatibilityBody: { __exportFileAction: 'save', payload },
     context,
-    cdpTimeoutMs: 6000,
+    cdpTimeoutMs: 10000,
   });
 }
 export function requestExportReveal(filePath, context) {
@@ -19,6 +19,6 @@ export function requestExportReveal(filePath, context) {
     body: { filePath },
     compatibilityBody: { __exportFileAction: 'reveal', payload: { filePath } },
     context,
-    cdpTimeoutMs: 4000,
+    cdpTimeoutMs: 8000,
   });
 }

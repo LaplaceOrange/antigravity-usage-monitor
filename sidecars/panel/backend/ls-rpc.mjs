@@ -28,6 +28,8 @@ const REMOTE_ALLOWED_LS_METHODS = new Set([
   'GetAvailableModels',
   'GetAllCascadeTrajectories',
   'GetCascadeTrajectory',
+  'GetCascadeTrajectorySteps',
+  'GetCascadeTrajectoryGeneratorMetadata',
   'RetrieveUserQuotaSummary',
 ]);
 

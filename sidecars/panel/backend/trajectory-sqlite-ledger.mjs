@@ -84,6 +84,10 @@ export function redactLedgerMetaObject(
       changed = true;
     }
   }
+  if (Object.prototype.hasOwnProperty.call(meta, 'remoteIncMeta')) {
+    delete meta.remoteIncMeta;
+    changed = true;
+  }
   if (meta.archived !== true) {
     meta.archived = true;
     changed = true;
