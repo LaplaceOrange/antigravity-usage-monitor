@@ -7,16 +7,16 @@
       "nativeName": "Deutsch",
       "version": "1.1.0",
       "file": "packs/de-DE.json",
-      "sha256": "58c63f5dd3648fe3c72a67ab530ad2fc75e71e3fc003034c33c1bb74f9655117",
-      "bytes": 675187,
+      "sha256": "6a36b0368d398db98234b1e5a5d3645a4faf3111e93124ebd7ad5c3a53b072ed",
+      "bytes": 675500,
       "depths": [
         "light",
         "deep"
       ],
       "stats": {
-        "baseExact": 5246,
-        "lightExact": 767,
-        "deepExact": 767,
+        "baseExact": 5243,
+        "lightExact": 772,
+        "deepExact": 772,
         "basePatterns": 1063,
         "lightPatterns": 103,
         "deepPatterns": 103
