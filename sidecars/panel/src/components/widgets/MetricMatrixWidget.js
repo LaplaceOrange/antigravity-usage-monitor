@@ -517,7 +517,11 @@ export const MetricMatrixWidget = defineComponent({
       const locale = getEffectiveLocale();
       const limitTokens = Number(ctx.compactionLimitTokens || ctx.limitTokens || 256000);
       const seriesSteps = needsSparkline
-        ? active.sparklineSteps || active.recentSteps || data?.activeConversation?.recentSteps || []
+        ? active.sparklineSteps ||
+          active.recentSteps ||
+          data?.activeConversation?.sparklineSteps ||
+          data?.activeConversation?.recentSteps ||
+          []
         : [];
       const resizeHandleAria = hasMetricResize ? t('settings.str.metricResizeHandleAria') : '';
       const resizeHandleHint = hasMetricResize ? t('settings.str.metricResizeHandleHint') : '';

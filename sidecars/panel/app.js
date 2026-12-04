@@ -23237,6 +23237,26 @@ before.rootTurnPrompt !== after.rootTurnPrompt
 return false;
 }
 }
+const pSpark = pAct?.sparklineSteps;
+const nSpark = nAct?.sparklineSteps;
+if((pSpark?.length || 0)!==(nSpark?.length || 0))return false;
+for(let i = 0;pSpark !== nSpark && i <(pSpark?.length || 0);i += 1){
+const bs = pSpark[i];
+const as = nSpark[i];
+if(
+bs?.tokPerSec !== as?.tokPerSec ||
+bs?.streamTokPerSec !== as?.streamTokPerSec ||
+bs?.ttftSec !== as?.ttftSec ||
+bs?.costUsd !== as?.costUsd ||
+bs?.cacheHitPct !== as?.cacheHitPct ||
+bs?.contextTokens !== as?.contextTokens ||
+bs?.inputTokens !== as?.inputTokens ||
+bs?.cacheReadTokens !== as?.cacheReadTokens ||
+bs?.outputTokens !== as?.outputTokens
+){
+return false;
+}
+}
 
 const pRange = prev.consumption?.selectedRange;
 const nRange = next.consumption?.selectedRange;
@@ -23693,6 +23713,10 @@ nextAgents = agents.map((ag)=>(ag === mainAgent ? nextMain : ag));
 }
 let nextAgg = aggregated;
 if(hasSubagents && !Array.isArray(aggregated.recentSteps)){
+const hasAnyRecentSteps =
+Array.isArray(active.recentSteps)||
+nextAgents.some((ag)=> Array.isArray(ag?.recentSteps));
+if(hasAnyRecentSteps){
 const combined =[];
 for(const ag of nextAgents){
 const steps = ag.isMain ? ag.recentSteps || active.recentSteps ||[]: ag.recentSteps ||[];
@@ -23705,6 +23729,9 @@ combined.sort(
 (b.stepIndex || 0)-(a.stepIndex || 0)
 );
 nextAgg ={...aggregated,recentSteps: combined};
+} else if(Array.isArray(active.sparklineSteps)&& !Array.isArray(aggregated.sparklineSteps)){
+nextAgg ={...aggregated,sparklineSteps: active.sparklineSteps};
+}
 }
 cached ={mainAgent: nextMain,aggregated: nextAgg,agents: nextAgents};
 if(rawActive && typeof rawActive === 'object'){
@@ -35219,7 +35246,11 @@ const quotas = data?.quotas ||{};
 const locale = getEffectiveLocale();
 const limitTokens = Number(ctx.compactionLimitTokens || ctx.limitTokens || 256000);
 const seriesSteps = needsSparkline
-? active.sparklineSteps || active.recentSteps || data?.activeConversation?.recentSteps ||[]
+? active.sparklineSteps ||
+active.recentSteps ||
+data?.activeConversation?.sparklineSteps ||
+data?.activeConversation?.recentSteps ||
+[]
 :[];
 const resizeHandleAria = hasMetricResize ? t('settings.str.metricResizeHandleAria'): '';
 const resizeHandleHint = hasMetricResize ? t('settings.str.metricResizeHandleHint'): '';

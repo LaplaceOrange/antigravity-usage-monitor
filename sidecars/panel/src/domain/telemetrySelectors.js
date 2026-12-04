@@ -110,18 +110,25 @@ export function resolveScopedConversation(
       }
       let nextAgg = aggregated;
       if (hasSubagents && !Array.isArray(aggregated.recentSteps)) {
-        const combined = [];
-        for (const ag of nextAgents) {
-          const steps = ag.isMain ? ag.recentSteps || active.recentSteps || [] : ag.recentSteps || [];
-          for (const step of steps) combined.push(step);
+        const hasAnyRecentSteps =
+          Array.isArray(active.recentSteps) ||
+          nextAgents.some((ag) => Array.isArray(ag?.recentSteps));
+        if (hasAnyRecentSteps) {
+          const combined = [];
+          for (const ag of nextAgents) {
+            const steps = ag.isMain ? ag.recentSteps || active.recentSteps || [] : ag.recentSteps || [];
+            for (const step of steps) combined.push(step);
+          }
+          combined.sort(
+            (a, b) =>
+              (b.createdAtMs || 0) - (a.createdAtMs || 0) ||
+              (b.agentIndex || 0) - (a.agentIndex || 0) ||
+              (b.stepIndex || 0) - (a.stepIndex || 0)
+          );
+          nextAgg = { ...aggregated, recentSteps: combined };
+        } else if (Array.isArray(active.sparklineSteps) && !Array.isArray(aggregated.sparklineSteps)) {
+          nextAgg = { ...aggregated, sparklineSteps: active.sparklineSteps };
         }
-        combined.sort(
-          (a, b) =>
-            (b.createdAtMs || 0) - (a.createdAtMs || 0) ||
-            (b.agentIndex || 0) - (a.agentIndex || 0) ||
-            (b.stepIndex || 0) - (a.stepIndex || 0)
-        );
-        nextAgg = { ...aggregated, recentSteps: combined };
       }
       cached = { mainAgent: nextMain, aggregated: nextAgg, agents: nextAgents };
       if (rawActive && typeof rawActive === 'object') {

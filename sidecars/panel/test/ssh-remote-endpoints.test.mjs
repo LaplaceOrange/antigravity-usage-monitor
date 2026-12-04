@@ -3601,6 +3601,10 @@ test('Slim overlay telemetry (includeSteps=0) omits recentSteps across root+suba
   const slimPayload = JSON.parse(slimRes.body);
   assert.equal(slimPayload.stepsOmitted, true);
   assert.equal(slimPayload.activeConversation.recentSteps, undefined);
+  assert.ok(Array.isArray(slimPayload.activeConversation.sparklineSteps), 'slim telemetry must retain sparklineSteps for hover preview');
+  assert.equal(slimPayload.activeConversation.sparklineSteps.length, 18);
+  assert.equal(slimPayload.activeConversation.sparklineSteps[0].turnPrompt, undefined);
+  assert.ok(slimPayload.activeConversation.sparklineSteps[0].tokPerSec > 0);
   assert.equal(slimPayload.activeConversation.stepCount, 18);
   assert.ok(slimPayload.activeConversation.totalTokens > 0);
   for (const ag of slimPayload.activeConversation.agents || []) {
@@ -3618,6 +3622,7 @@ test('Slim overlay telemetry (includeSteps=0) omits recentSteps across root+suba
   );
   const fullPayload = JSON.parse(fullRes.body);
   assert.equal(fullPayload.stepsOmitted, undefined);
+  assert.equal(fullPayload.activeConversation.sparklineSteps, undefined, 'full payload should not duplicate sparklineSteps alongside recentSteps');
   assert.equal(fullPayload.activeConversation.recentSteps.length, 20);
   assert.equal(
     rpcCalls.filter((c) => c.method === 'GetCascadeTrajectory').length,
@@ -3913,6 +3918,103 @@ test('fetchTelemetry does not dedupe an expanded full-steps request against an i
     else globalThis.window = prevWin;
     globalThis.fetch = prevFetch;
   }
+});
+
+test('Slim overlay telemetry (includeSteps=0) caps and merges multi-agent sparklineSteps and detects sparkline changes in isEquivalentTelemetry', async () => {
+  const h = backendHarness({ userStatus: { email: 'local@example.com' } });
+  const ep = h.registerRemoteEndpoint({
+    origin: 'https://127.0.0.1:43203',
+    csrfToken: '',
+    wsUrl: 'ws://127.0.0.1:9222/devtools/page/ssh-slim-spark',
+    hostLabel: 'slim-spark-host',
+    stableHostKey: 'slim-spark-host',
+  });
+  const rootCid = '88888888-8888-4888-8888-000000000001';
+  const subCid = '88888888-8888-4888-8888-000000000002';
+  const baseMs = Date.parse('2026-12-03T12:00:00Z');
+  const makeStep = (idx, offsetMs, outTokens) => ({
+    type: 'CORTEX_STEP_TYPE_PLANNER_RESPONSE',
+    status: 'CORTEX_STEP_STATUS_DONE',
+    metadata: {
+      createdAt: new Date(baseMs + offsetMs).toISOString(),
+      completedAt: new Date(baseMs + offsetMs + 1000).toISOString(),
+      generatorModel: 'gemini-4-carbon-high',
+      sourceTrajectoryStepInfo: { stepIndex: idx },
+      modelUsage: { model: 'gemini-4-carbon-high', inputTokens: '900', outputTokens: String(outTokens) },
+    },
+  });
+  const rootSteps = Array.from({ length: 45 }, (_, i) => makeStep(i, i * 2000, 100 + i));
+  const subSteps = Array.from({ length: 45 }, (_, i) => makeStep(i, i * 2000 + 1000, 200 + i));
+
+  h.setRemoteWindowRpcInvoker(async (_ep, method, body) => {
+    if (method === 'GetUserStatus') return { userStatus: { email: 'remote@example.com' } };
+    if (method === 'RetrieveUserQuotaSummary') return { response: { groups: [] } };
+    if (method === 'GetAllCascadeTrajectories') {
+      return {
+        trajectorySummaries: {
+          [rootCid]: {
+            stepCount: rootSteps.length,
+            createdTime: new Date(baseMs).toISOString(),
+            lastModifiedTime: new Date(baseMs + 100000).toISOString(),
+            status: 'CASCADE_RUN_STATUS_IDLE',
+          },
+          [subCid]: {
+            stepCount: subSteps.length,
+            createdTime: new Date(baseMs + 500).toISOString(),
+            lastModifiedTime: new Date(baseMs + 101000).toISOString(),
+            status: 'CASCADE_RUN_STATUS_IDLE',
+            trajectoryMetadata: {
+              rootConversationId: rootCid,
+              parentConversationId: rootCid,
+              subagentSpec: { typeName: 'research', role: 'Researcher' },
+            },
+          },
+        },
+      };
+    }
+    if (method === 'GetCascadeTrajectory') {
+      const targetId = String(body?.cascadeId || '');
+      const list = targetId === subCid ? subSteps : rootSteps;
+      return {
+        numTotalSteps: list.length,
+        trajectory: { cascadeId: targetId, steps: list, generatorMetadata: [] },
+      };
+    }
+    if (method === 'GetCascadeTrajectoryGeneratorMetadata') {
+      return { generatorMetadata: [] };
+    }
+    return {};
+  });
+
+  const slimRes = await h.executeTelemetryAction(
+    { conversationId: rootCid, range: 'all', stepDetails: 'display', includeSteps: '0' },
+    { endpointId: ep.id }
+  );
+  const slimPayload = JSON.parse(slimRes.body);
+  assert.equal(slimPayload.stepsOmitted, true);
+  assert.equal(slimPayload.activeConversation.recentSteps, undefined);
+  assert.equal(slimPayload.activeConversation.hasSubagents, true);
+  const spark = slimPayload.activeConversation.sparklineSteps;
+  assert.ok(Array.isArray(spark));
+  assert.equal(spark.length, 64, 'sparklineSteps must be capped at 64 merged steps across 90 total steps');
+  // Newest step is subStep[44] (outTokens=244, 1s -> 244 tok/s), followed by rootStep[44] (144 tok/s)
+  assert.equal(spark[0].outputTokens, 244);
+  assert.equal(spark[1].outputTokens, 144);
+  for (const ag of slimPayload.activeConversation.agents || []) {
+    assert.equal(ag.recentSteps, undefined);
+  }
+
+  const { resolveScopedConversation } = await import('../src/domain/telemetrySelectors.js');
+  const { scopedConv } = resolveScopedConversation(slimPayload, 'all', 'main', true);
+  assert.equal(scopedConv.recentSteps, undefined, 'scoped aggregated view should not fabricate empty recentSteps when omitted');
+  assert.equal(scopedConv.sparklineSteps?.length, 64, 'scoped aggregated view inherits sparklineSteps for hover trend cards');
+
+  const { isEquivalentTelemetry } = await import('../src/store/telemetryReconcile.js');
+  const clonedSame = structuredClone(slimPayload);
+  assert.equal(isEquivalentTelemetry(slimPayload, clonedSame), true);
+  const clonedDiff = structuredClone(slimPayload);
+  clonedDiff.activeConversation.sparklineSteps[0].streamTokPerSec = 999;
+  assert.equal(isEquivalentTelemetry(slimPayload, clonedDiff), false, 'isEquivalentTelemetry must detect sparklineSteps changes');
 });
 
 

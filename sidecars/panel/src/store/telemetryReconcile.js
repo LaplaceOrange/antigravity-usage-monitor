@@ -709,6 +709,26 @@ export function isEquivalentTelemetry(prev, next) {
       return false;
     }
   }
+  const pSpark = pAct?.sparklineSteps;
+  const nSpark = nAct?.sparklineSteps;
+  if ((pSpark?.length || 0) !== (nSpark?.length || 0)) return false;
+  for (let i = 0; pSpark !== nSpark && i < (pSpark?.length || 0); i += 1) {
+    const bs = pSpark[i];
+    const as = nSpark[i];
+    if (
+      bs?.tokPerSec !== as?.tokPerSec ||
+      bs?.streamTokPerSec !== as?.streamTokPerSec ||
+      bs?.ttftSec !== as?.ttftSec ||
+      bs?.costUsd !== as?.costUsd ||
+      bs?.cacheHitPct !== as?.cacheHitPct ||
+      bs?.contextTokens !== as?.contextTokens ||
+      bs?.inputTokens !== as?.inputTokens ||
+      bs?.cacheReadTokens !== as?.cacheReadTokens ||
+      bs?.outputTokens !== as?.outputTokens
+    ) {
+      return false;
+    }
+  }
 
   // 5. 比对消费统计所选时间区间、当前会话累计消费和账号全局累计消费
   const pRange = prev.consumption?.selectedRange;
