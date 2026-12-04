@@ -1648,3 +1648,23 @@
 .safety-empty-state[hidden] {
   display: none;
 }
+
+.cons-matrix-text {
+  font-size: var(--fs-md);
+}
+
+.cons-hover-hint {
+  font-size: var(--fs-sm);
+}
+
+.cons-apply-range {
+  height: 26px;
+  padding: 0 10px;
+}
+
+.cons-content-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}

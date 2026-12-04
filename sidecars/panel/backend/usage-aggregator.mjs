@@ -23,6 +23,7 @@ import {
   formatUpstreamModelId,
   isArgonModelIdentifier,
   isCarbonModelIdentifier,
+  resolvePricingAt,
 } from './model-pricing.mjs';
 
 /** @typedef {ReturnType<import('./model-pricing.mjs').createStepModelResolver>} StepModelResolver */
@@ -30,6 +31,40 @@ import {
 function safeTok(val) {
   const n = Number(val);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function computeStepUsage(st, pricing) {
+  const inTok = safeTok(st.inputTokens);
+  const cacheTok = safeTok(st.cacheReadTokens);
+  const outTok = safeTok(st.outputTokens);
+  const thinkTok = safeTok(st.thinkingTokens);
+  const respTok =
+    st.responseTokens !== undefined && st.responseTokens !== null
+      ? safeTok(st.responseTokens)
+      : Math.max(0, outTok - thinkTok);
+  const stepTotalTokens = inTok + cacheTok + outTok;
+  const stepCost = computeStepCost(st, pricing);
+  const resolvedCost = Number.isFinite(stepCost) ? stepCost : 0;
+  const unpriced = stepCost === null ? 1 : 0;
+  const effectivePricing =
+    pricing && Array.isArray(pricing.phases) && pricing.phases.length > 0 && Number(st.createdAtMs) > 0
+      ? resolvePricingAt(pricing, Number(st.createdAtMs))
+      : pricing;
+  const savedCost = effectivePricing
+    ? (cacheTok / 1_000_000) * Math.max(0, effectivePricing.input - effectivePricing.cache)
+    : 0;
+  return {
+    inTok,
+    cacheTok,
+    outTok,
+    thinkTok,
+    respTok,
+    stepTotalTokens,
+    stepCost,
+    resolvedCost,
+    savedCost,
+    unpriced,
+  };
 }
 
 function normalizeOwnerAccount(val) {
@@ -366,21 +401,6 @@ function accumulateStepIntoModelMap(perModelStats, st, mInfo, stepCost) {
       (agg.upstreamModelCounts.get(formattedResp) || 0) + 1
     );
   }
-  accumulateSpeed(agg.speedAccumulator, st);
-  if (
-    !st.isCompactionStep &&
-    !st.isImageGenStep &&
-    st.measurementVersion === MEASUREMENT_VERSION &&
-    st.isComplete &&
-    Number.isFinite(st.totalDurationSec) &&
-    Number.isFinite(st.nativeTtftSec) &&
-    st.nativeTtftSec >= 0 &&
-    st.nativeTtftSec <= st.totalDurationSec + 0.01
-  ) {
-    agg.ttftSumSec += st.nativeTtftSec;
-    agg.ttftSampleCount += 1;
-  }
-
   if (st?.anomaly && Number(st.anomaly.count) > 0) {
     agg.anomalySteps += 1;
     agg.anomalyCount += Number(st.anomaly.count);
@@ -401,6 +421,23 @@ function accumulateStepIntoModelMap(perModelStats, st, mInfo, stepCost) {
       agg.anomalyByKind[st.anomaly.primaryKind] =
         (agg.anomalyByKind[st.anomaly.primaryKind] || 0) + Number(st.anomaly.count);
     }
+  }
+  if (st.isFailedAttemptStep) {
+    return;
+  }
+  accumulateSpeed(agg.speedAccumulator, st);
+  if (
+    !st.isCompactionStep &&
+    !st.isImageGenStep &&
+    st.measurementVersion === MEASUREMENT_VERSION &&
+    st.isComplete &&
+    Number.isFinite(st.totalDurationSec) &&
+    Number.isFinite(st.nativeTtftSec) &&
+    st.nativeTtftSec >= 0 &&
+    st.nativeTtftSec <= st.totalDurationSec + 0.01
+  ) {
+    agg.ttftSumSec += st.nativeTtftSec;
+    agg.ttftSampleCount += 1;
   }
 
   agg.calls += 1;
@@ -1338,7 +1375,7 @@ function computeFamilySessionBuckets({
     const entrySteps = entry.steps || [];
     for (let sIdx = 0; sIdx < entrySteps.length; sIdx++) {
       const st = entrySteps[sIdx];
-      if (!st || typeof st !== 'object') continue;
+      if (!st || typeof st !== 'object' || st.isFailedAttemptStep) continue;
       const nextSt = entrySteps[sIdx + 1] || null;
       const stepOwner = normalizeOwnerAccount(st.accountName) || entryOwner;
       const includeInQuotaPools =
@@ -1348,34 +1385,10 @@ function computeFamilySessionBuckets({
             ? true
             : stepOwner === normalizedQuotaAccount;
       const mInfo = resolveStepModel(st);
-      const inTok = safeTok(st.inputTokens);
-      const cacheTok = safeTok(st.cacheReadTokens);
-      const outTok = safeTok(st.outputTokens);
-      const thinkTok = safeTok(st.thinkingTokens);
-      const respTok =
-        st.responseTokens !== undefined && st.responseTokens !== null
-          ? safeTok(st.responseTokens)
-          : Math.max(0, outTok - thinkTok);
-      const stepTotalTokens = inTok + cacheTok + outTok;
-      const stepCost = computeStepCost(st, mInfo.pricing);
-      const resolvedCost = Number.isFinite(stepCost) ? stepCost : 0;
-      const unpriced = stepCost === null ? 1 : 0;
+      const stepUsage = computeStepUsage(st, mInfo.pricing);
+      const { stepCost } = stepUsage;
       const tMs = Number(st.createdAtMs) > 0 ? Number(st.createdAtMs) : 0;
       const qMs = resolveStepQuotaBillingMs(st, nextSt, nowMs);
-      const savedCost = mInfo.pricing
-        ? (cacheTok / 1_000_000) * Math.max(0, mInfo.pricing.input - mInfo.pricing.cache)
-        : 0;
-      const stepUsage = {
-        inTok,
-        cacheTok,
-        outTok,
-        thinkTok,
-        respTok,
-        stepTotalTokens,
-        resolvedCost,
-        savedCost,
-        unpriced,
-      };
 
       const stepPool = resolveStepPoolAssignment(
         st,
@@ -1451,6 +1464,7 @@ function sortedUsageTimestamps(entries) {
   let count = 0;
   for (const { steps } of entries) {
     for (const step of steps) {
+      if (step?.isFailedAttemptStep) continue;
       const date = Number(step?.createdAtMs);
       if (date > 0) dates[count++] = date;
     }
@@ -1474,6 +1488,7 @@ function sortedQuotaBillingTimestamps(entries, nowMs) {
   let count = 0;
   for (const { steps } of entries) {
     for (let i = 0; i < steps.length; i++) {
+      if (steps[i]?.isFailedAttemptStep) continue;
       const qMs = resolveStepQuotaBillingMs(steps[i], steps[i + 1] || null, nowMs);
       if (qMs > 0) dates[count++] = qMs;
     }
@@ -1717,7 +1732,7 @@ export function aggregateMultiWindowUsage({
     const entrySteps = entry.steps || [];
     for (let sIdx = 0; sIdx < entrySteps.length; sIdx++) {
       const st = entrySteps[sIdx];
-      if (!st || typeof st !== 'object') continue;
+      if (!st || typeof st !== 'object' || st.isFailedAttemptStep) continue;
       const nextSt = entrySteps[sIdx + 1] || null;
       const stepOwner = normalizeOwnerAccount(st.accountName) || entryOwner;
       const includeInQuotaPools =
@@ -1727,25 +1742,10 @@ export function aggregateMultiWindowUsage({
             ? true
             : stepOwner === normalizedQuotaAccount;
       const mInfo = resolveStepModel(st);
-      const inTok = safeTok(st.inputTokens);
-      const cacheTok = safeTok(st.cacheReadTokens);
-      const outTok = safeTok(st.outputTokens);
-      const thinkTok = safeTok(st.thinkingTokens);
-      const respTok =
-        st.responseTokens !== undefined && st.responseTokens !== null
-          ? safeTok(st.responseTokens)
-          : Math.max(0, outTok - thinkTok);
-      const stepTotalTokens = inTok + cacheTok + outTok;
-      const stepCost = computeStepCost(st, mInfo.pricing);
-      const resolvedCost = Number.isFinite(stepCost) ? stepCost : 0;
-      const unpriced = stepCost === null ? 1 : 0;
+      const stepUsage = computeStepUsage(st, mInfo.pricing);
+      const { inTok, cacheTok, outTok, thinkTok, respTok, stepTotalTokens, stepCost, resolvedCost, unpriced } = stepUsage;
       const tMs = Number(st.createdAtMs) > 0 ? Number(st.createdAtMs) : 0;
       const qMs = resolveStepQuotaBillingMs(st, nextSt, nowMs);
-      const savedCost = mInfo.pricing
-        ? (cacheTok / 1_000_000) * Math.max(0, mInfo.pricing.input - mInfo.pricing.cache)
-        : 0;
-      const stepUsage = { inTok, cacheTok, outTok, thinkTok, respTok, stepTotalTokens,
-        resolvedCost, savedCost, unpriced };
 
       if (tMs >= yearStartMs && tMs < nextYearStartMs) {
         let monthIdx = 11;
@@ -2187,6 +2187,7 @@ export function aggregateSelectedWindowUsage({
   modelInputs = null,
   precollectedEntries = null,
   endpoint = null,
+  nowMs: explicitNowMs = 0,
 }) {
   const isRemote = Boolean(endpoint && endpoint.isRemote);
   const endpointKey = isRemote ? String(endpoint.id || 'remote') : 'local';
@@ -2197,7 +2198,7 @@ export function aggregateSelectedWindowUsage({
         ? [activeCascadeId]
         : [];
   const familySet = new Set(rawFamilyIds.map((id) => String(id || '').toLowerCase()));
-  const nowMs = Date.now();
+  const nowMs = Number(explicitNowMs) > 0 ? Number(explicitNowMs) : Date.now();
   const selectedWindow = resolveTimeWindow(
     filterOpts.range || 'all',
     filterOpts.startMs,
@@ -2408,7 +2409,7 @@ export function aggregateSelectedWindowUsage({
 
     for (let sIdx = 0; sIdx < steps.length; sIdx++) {
       const st = steps[sIdx];
-      if (!st || typeof st !== 'object') continue;
+      if (!st || typeof st !== 'object' || st.isFailedAttemptStep) continue;
       const nextSt = steps[sIdx + 1] || null;
       const tMs = Number(st.createdAtMs) > 0 ? Number(st.createdAtMs) : 0;
       const qMs = resolveStepQuotaBillingMs(st, nextSt, nowMs);
@@ -2473,32 +2474,18 @@ export function aggregateSelectedWindowUsage({
       }
 
       mInfo ??= resolveStepModel(st);
-      const inTok = safeTok(st.inputTokens);
-      const cacheTok = safeTok(st.cacheReadTokens);
-      const outTok = safeTok(st.outputTokens);
-      const thinkTok = safeTok(st.thinkingTokens);
-      const respTok =
-        st.responseTokens !== undefined && st.responseTokens !== null
-          ? safeTok(st.responseTokens)
-          : Math.max(0, outTok - thinkTok);
-      const stepTotalTokens = inTok + cacheTok + outTok;
-      const stepCost = computeStepCost(st, mInfo.pricing);
-      const resolvedCost = Number.isFinite(stepCost) ? stepCost : 0;
-      const unpriced = stepCost === null ? 1 : 0;
-      const savedCost = mInfo.pricing
-        ? (cacheTok / 1_000_000) * Math.max(0, mInfo.pricing.input - mInfo.pricing.cache)
-        : 0;
-      const stepUsage = {
+      const stepUsage = computeStepUsage(st, mInfo.pricing);
+      const {
         inTok,
         cacheTok,
         outTok,
         thinkTok,
         respTok,
         stepTotalTokens,
+        stepCost,
         resolvedCost,
-        savedCost,
         unpriced,
-      };
+      } = stepUsage;
 
       accumulateStepIntoBucket(selectedAccountBucket, stepUsage, cascadeId);
       if (isCurrentConv) {
@@ -2746,6 +2733,7 @@ export function aggregateConsumptionPresetBundle(params) {
         : [];
   const familySet = new Set(rawFamilyIds.map((id) => String(id || '').toLowerCase()));
   const precollectedEntries = collectUsageEntriesToAggregate(familySet, endpoint);
+  const bundleNowMs = Number(params?.nowMs) > 0 ? Number(params.nowMs) : Date.now();
   const ranges = {};
   let usageRevision = usageSnapshotRevisionSeq;
 
@@ -2771,6 +2759,7 @@ export function aggregateConsumptionPresetBundle(params) {
   for (const rangeKey of CONSUMPTION_PRESET_RANGE_KEYS) {
     const agg = aggregateSelectedWindowUsage({
       ...params,
+      nowMs: bundleNowMs,
       filterOpts: { range: rangeKey },
       precollectedEntries,
     });
@@ -2783,6 +2772,7 @@ export function aggregateConsumptionPresetBundle(params) {
       if (!poolKey || poolKey === 'all') continue;
       const agg = aggregateSelectedWindowUsage({
         ...params,
+        nowMs: bundleNowMs,
         filterOpts: { range: 'cycle', pool: poolKey },
         precollectedEntries,
       });
